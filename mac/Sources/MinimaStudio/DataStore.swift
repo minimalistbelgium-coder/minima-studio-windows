@@ -12,6 +12,8 @@ final class DataStore: ObservableObject {
     @Published var members: [MissionMember] = []
     @Published var profiles: [Profile] = []
     @Published var finances: [String: MissionFinance] = [:]
+    /// Montants ajustés à la main par l'admin : mission -> (personne -> montant).
+    @Published var overrides: [String: [String: Double]] = [:]
     @Published var loaded = false
     @Published var lastError: String?
     /// Sessions en cours (admin) pour voir qui travaille.
@@ -119,6 +121,7 @@ final class DataStore: ObservableObject {
             async let vis: [VisibleSplitRow]? = try? supa.rpc("visible_splits").execute().value
             async let notifs: [AppNotification]? = fetchNotifications()
             async let st: [AppSetting]? = try? supa.from("app_settings").select().execute().value
+            async let ovr: [SplitOverride]? = admin ? (try? supa.from("split_overrides").select().execute().value) : nil
             async let hist: [FinanceHistory]? = admin ? (try? supa.from("finance_history").select().order("doc_date").execute().value) : nil
             async let vers: [MissionVersion]? = try? supa.from("mission_versions").select()
                 .order("created_at", ascending: true).execute().value
@@ -156,6 +159,9 @@ final class DataStore: ObservableObject {
             put(\.deliveryLink, settings.first { $0.key == "delivery_link" }?.value)
             put(\.invoiceLink, settings.first { $0.key == "invoice_link" }?.value)
             put(\.historyUntil, settings.first { $0.key == "history_until" }?.value.flatMap(BillMonth.parse))
+            if let o = await ovr {
+                put(\.overrides, Dictionary(grouping: o, by: \.mission_id).mapValues { Dictionary($0.map { ($0.user_id, $0.amount) }, uniquingKeysWith: { a, _ in a }) })
+            }
             if let h = await hist { put(\.history, h) }
             if let v = await vers { put(\.versions, v) }
             if let v = await ai { put(\.aiWork, v) }
@@ -255,6 +261,20 @@ final class DataStore: ObservableObject {
 
     func deleteMission(_ m: Mission) async throws {
         try await supa.from("missions").delete().eq("id", value: m.id).execute()
+        await reload()
+    }
+
+    /// Fixe à la main le montant de chacun sur une mission (remplace les montants précédents).
+    func setOverrides(mission missionId: String, amounts: [String: Double]) async throws {
+        try await supa.from("split_overrides").delete().eq("mission_id", value: missionId).execute()
+        let rows = amounts.map { SplitOverride(mission_id: missionId, user_id: $0.key, amount: ($0.value * 100).rounded() / 100) }
+        if !rows.isEmpty { try await supa.from("split_overrides").insert(rows).execute() }
+        await reload()
+    }
+
+    /// Revient au calcul au temps.
+    func clearOverrides(mission missionId: String) async throws {
+        try await supa.from("split_overrides").delete().eq("mission_id", value: missionId).execute()
         await reload()
     }
 

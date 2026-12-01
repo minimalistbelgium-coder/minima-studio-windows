@@ -51,6 +51,8 @@ private struct MissionDetail: View {
     @State private var rushes = ""
     @State private var editingRushes = false
     @State private var split: [SplitRow] = []
+    @State private var adjusting = false
+    @State private var adjustValues: [String: String] = [:]
     @State private var busy = false
     @State private var editingDelivery = false
     @State private var delivery = ""
@@ -506,7 +508,10 @@ private struct MissionDetail: View {
         let budget = mission.editor_budget ?? 0
         let price = data.finances[mission.id]?.client_price
         return VStack(alignment: .leading, spacing: 0) {
-            CardTitle(text: "Répartition") { Tag(text: "Calcul auto", color: Theme.blue) }
+            CardTitle(text: "Répartition") {
+                if data.overrides[mission.id] != nil { Tag(text: "Ajustée à la main", color: Theme.amber) }
+                else { Tag(text: "Calcul auto", color: Theme.blue) }
+            }
                 .padding(.bottom, 14)
             Muted("Budget de la mission")
             HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -534,11 +539,15 @@ private struct MissionDetail: View {
                     HStack { Spacer(); Tag(text: ps.label, color: ps.color) }.padding(.bottom, 6)
                 }
             }
-            if rows.isEmpty {
+            if data.overrides[mission.id] != nil {
+                Muted("Montants fixés à la main. Ils restent tels quels, même si du temps est ajouté.", size: 12)
+                    .padding(.top, 10).fixedSize(horizontal: false, vertical: true)
+            } else if rows.isEmpty {
                 Muted("La répartition se calcule dès que quelqu'un a travaillé dessus.").padding(.vertical, 6)
             } else {
                 Muted(formula(rows), size: 12).padding(.top, 10).fixedSize(horizontal: false, vertical: true)
             }
+            adjustSection(rows)
             if let p = price {
                 Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 12)
                 kv(dot: nil, "Prix client", Money.eur(p))
@@ -548,6 +557,89 @@ private struct MissionDetail: View {
         }
         .card()
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.blue.opacity(0.35)))
+    }
+
+    // MARK: ajustement manuel (admin)
+
+    private func adjustPeople(_ rows: [SplitRow]) -> [String] {
+        var ids = data.memberIds(of: mission.id)
+        for r in rows where !ids.contains(r.user_id) { ids.append(r.user_id) }
+        return ids.filter { data.profile($0) != nil }
+    }
+
+    private func amountText(_ v: Double) -> String {
+        let r = (v * 100).rounded() / 100
+        return r == r.rounded() ? String(Int(r)) : String(format: "%.2f", r).replacingOccurrences(of: ".", with: ",")
+    }
+
+    private func startAdjust(_ rows: [SplitRow]) {
+        var vals: [String: String] = [:]
+        for u in adjustPeople(rows) {
+            let v = data.overrides[mission.id]?[u] ?? rows.first { $0.user_id == u }?.amount ?? 0
+            vals[u] = amountText(v)
+        }
+        adjustValues = vals
+        adjusting = true
+    }
+
+    private func saveAdjust() {
+        var amounts: [String: Double] = [:]
+        for (u, t) in adjustValues {
+            let clean = t.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: ",", with: ".")
+            guard let v = Double(clean.isEmpty ? "0" : clean), v >= 0 else {
+                app.showToast("Montant non reconnu. Écris par exemple 150 ou 87,50.")
+                return
+            }
+            amounts[u] = v
+        }
+        let id = mission.id
+        run {
+            try await data.setOverrides(mission: id, amounts: amounts)
+            split = await data.split(for: id)
+            adjusting = false
+            app.showToast("Répartition ajustée")
+        }
+    }
+
+    @ViewBuilder
+    private func adjustSection(_ rows: [SplitRow]) -> some View {
+        if adjusting {
+            VStack(alignment: .leading, spacing: 8) {
+                Muted("Montant de chacun pour cette mission, en euros HTVA. Mets 0 pour quelqu'un qui ne doit rien recevoir.", size: 12)
+                    .fixedSize(horizontal: false, vertical: true)
+                ForEach(adjustPeople(rows), id: \.self) { u in
+                    HStack(spacing: 8) {
+                        Text(name(u)).font(.system(size: 13)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        TextField("0", text: Binding(get: { adjustValues[u] ?? "" }, set: { adjustValues[u] = $0 }))
+                            .input().frame(width: 96).multilineTextAlignment(.trailing)
+                        Muted("€", size: 13)
+                    }
+                }
+                HStack(spacing: 8) {
+                    Button("Enregistrer") { saveAdjust() }.buttonStyle(PrimaryButton()).disabled(busy)
+                    Button("Annuler") { adjusting = false }.buttonStyle(SecondaryButton())
+                }
+                .padding(.top, 4)
+            }
+            .padding(.top, 12)
+        } else {
+            HStack(spacing: 8) {
+                Button("Ajuster les montants") { startAdjust(rows) }.buttonStyle(SecondaryButton())
+                if data.overrides[mission.id] != nil {
+                    Button("Revenir au calcul auto") {
+                        let id = mission.id
+                        run {
+                            try await data.clearOverrides(mission: id)
+                            split = await data.split(for: id)
+                            app.showToast("Répartition recalculée selon le temps")
+                        }
+                    }
+                    .buttonStyle(SecondaryButton())
+                }
+            }
+            .padding(.top, 12)
+        }
     }
 
     private func formula(_ rows: [SplitRow]) -> String {

@@ -237,6 +237,13 @@ struct MissionMember: Codable, Hashable {
     let user_id: String
 }
 
+/// Montant fixé à la main par l'admin pour une personne sur une mission (prime sur le calcul au temps).
+struct SplitOverride: Codable, Hashable {
+    let mission_id: String
+    let user_id: String
+    let amount: Double
+}
+
 struct SplitRow: Codable, Hashable, Identifiable {
     let user_id: String
     let seconds: Double?

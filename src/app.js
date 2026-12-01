@@ -260,6 +260,7 @@ async function loadAll() {
   if (isAdmin()) S.posts = r[10]?.error ? (S.posts || []) : r[10]?.data || [];
   if (isAdmin()) { const ca = await sb.from('client_access').select('*'); S.access = ca.error ? [] : ca.data || []; } else S.access = [];
   // Historique comptable (factures et sous-traitance d'avant l'app), réservé à l'admin
+  if (isAdmin()) { const o = await sb.from('split_overrides').select('*'); S.overrides = {}; (o.error ? [] : o.data || []).forEach((x) => { (S.overrides[x.mission_id] ||= {})[x.user_id] = Number(x.amount); }); } else S.overrides = {};
   if (isAdmin()) { const h = await sb.from('finance_history').select('*').order('doc_date'); S.history = h.error ? [] : h.data || []; } else S.history = [];
   // Montages faits par Claude (table absente ou vide : on ignore sans erreur)
   const ai = await sb.from('ai_work').select('*').order('ended_at', { ascending: false });
@@ -1786,6 +1787,18 @@ function timeStrip(m) {
     ${cs ? `<div class="claude-saved">${claudeAvatar(18)}<span>Claude t'a fait gagner environ <b>${hm(cs.saved)}</b> sur ce montage</span><span class="lbl">par rapport à la moyenne des ${cs.ref.n} dernier${cs.ref.n > 1 ? 's' : ''} épisode${cs.ref.n > 1 ? 's' : ''} monté${cs.ref.n > 1 ? 's' : ''} à la main (${hm(cs.ref.secs)})</span></div>` : by.__claude?.secs ? '<div class="claude-saved"><span class="lbl">Pas encore assez d\'épisodes montés à la main pour estimer le temps gagné.</span></div>' : ''}${tools}</div>`;
 }
 
+// Ajustement manuel de la répartition (admin) : quand quelqu'un n'a pas lancé son chrono, on fixe les montants soi-même.
+function adjustBlock(m, rows) {
+  const ov = S.overrides?.[m.id];
+  if (S.adjust !== m.id) return `<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm" data-act="adjust" data-id="${m.id}">Ajuster les montants</button>${ov ? `<button class="btn sm" data-act="adjustreset" data-id="${m.id}">Revenir au calcul auto</button>` : ''}</div>`;
+  const ids = [...new Set([...memberIds(m.id), ...rows.map((r) => r.u)])].filter((u) => profile(u));
+  const cur = (u) => { const v = ov?.[u] ?? rows.find((r) => r.u === u)?.amount ?? 0; return String(Math.round(v * 100) / 100).replace('.', ','); };
+  return `<form id="adjust-form" data-id="${m.id}" style="margin-top:12px">
+    <p class="hint" style="margin:0 0 8px">Montant de chacun pour cette mission, en euros HTVA. Mets 0 pour quelqu'un qui ne doit rien recevoir.</p>
+    ${ids.map((u) => `<label class="kv" style="gap:10px"><span class="row" style="gap:6px">${avatar(profile(u), 22)}${esc(u === S.me.id ? 'Toi' : firstName(profile(u)))}</span><span class="row" style="gap:4px"><input class="in" name="u_${u}" inputmode="decimal" value="${cur(u)}" style="width:96px;min-height:36px;text-align:right" aria-label="Montant pour ${esc(firstName(profile(u)))}"><span class="lbl">€</span></span></label>`).join('')}
+    <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri sm" type="submit">Enregistrer</button><button class="btn sm" type="button" data-act="adjustcancel">Annuler</button></div>
+  </form>`;
+}
 function teamDetail(m) {
   const rows = split(m);
   const ses = missionSessions(m.id).filter((s) => isAdmin() || s.user_id === S.me.id);
@@ -1798,10 +1811,11 @@ function teamDetail(m) {
     : `<div class="lbl">Statut</div><div style="margin-top:8px">${statusPill(m.status)}</div>`;
   const me = rows.find((r) => r.u === S.me.id); const share = myShare(m);
   const right = isAdmin()
-    ? `<div class="card" style="border-color:rgba(198,255,0,.35)"><div class="card-head"><h2>Répartition</h2>${pill('Calcul auto', '#C6FF00')}</div>
+    ? `<div class="card" style="border-color:rgba(198,255,0,.35)"><div class="card-head"><h2>Répartition</h2>${S.overrides?.[m.id] ? pill('Ajustée à la main', '#F5A524') : pill('Calcul auto', '#C6FF00')}</div>
         <div class="lbl">Budget montage</div><div class="big" style="margin:6px 0 14px">${eur(m.editor_budget)}</div>
         ${rows.length ? `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:8px">${rows.map((r, i) => `<div style="width:${(100 * r.amount) / (rows.reduce((a, x) => a + x.amount, 0) || 1)}%;background:${profile(r.u)?.role === 'admin' ? '#4C8DFF' : AV[i % AV.length]}"></div>`).join('')}</div>` : '<div class="lbl">Pas encore de temps enregistré.</div>'}
         ${rows.map((r) => { const ps = profile(r.u)?.role !== 'admin' ? payState(m, r.u) : null; return `<div class="kv"><span>${esc(r.u === S.me.id ? 'Toi' : firstName(profile(r.u)))} · ${Math.round(r.pct)} % <span class="lbl">${hm(r.secs)}</span></span><span class="row" style="gap:6px">${ps && billMonth(m) ? pill(ps[0], ps[1]) : ''}<span class="mono" style="font-weight:600">${eur(Math.round(r.amount * 100) / 100)}</span></span></div>`; }).join('')}
+        ${adjustBlock(m, rows)}
         ${m.margin_split && rows.some((r) => profile(r.u)?.role === 'admin') && rows.some((r) => profile(r.u)?.role !== 'admin') ? `<p class="hint" style="margin:8px 0 4px">Ton temps compte ×${String(m.admin_weight || 1.2).replace('.', ',')} et se prend d'abord sur ta marge : la part du monteur ne baisse que si tu la dépasses.</p>` : ''}
         ${f?.client_price != null ? `<div class="kv"><span>Prix client</span><span class="mono">${eur(f.client_price)}</span></div><div class="kv"><span>Ta marge</span><span class="mono" style="font-weight:600;color:var(--green)">${eur(Math.round(f.client_price - editorPayout(m)))}</span></div>
           <div class="kv"><span>Facture au client</span><button class="btn sm ${f.invoiced ? 'ok' : ''}" data-act="invoice" data-id="${m.id}" aria-pressed="${!!f.invoiced}">${f.invoiced ? `${small(I.check)}Client facturé` : 'Facturer le client'}</button></div>` : '<div class="kv"><span class="lbl">Prix client non renseigné</span><button class="btn sm" data-act="edit" data-id="' + m.id + '">Ajouter</button></div>'}
@@ -2400,6 +2414,13 @@ const ACTIONS = {
     fail(await sb.from('mission_comments').delete().eq('id', t.dataset.id));
     await loadComments(t.dataset.m); renderSheet(true); toast('Message supprimé');
   },
+  adjust(t) { S.adjust = t.dataset.id; renderSheet(true); },
+  adjustcancel() { S.adjust = null; renderSheet(true); },
+  async adjustreset(t) {
+    if (!(await dialog({ title: 'Revenir au calcul auto ?', body: 'Les montants saisis à la main sont retirés : la répartition se refait selon le temps enregistré.', ok: 'Revenir au calcul auto' }))) return;
+    fail(await sb.from('split_overrides').delete().eq('mission_id', t.dataset.id));
+    S.adjust = null; await refresh(); toast('Répartition recalculée selon le temps');
+  },
   allsessions(t) { S.allSes = t.dataset.id; renderSheet(true); },
   async delsession(t) {
     const x = S.sessions.find((s) => s.id === t.dataset.id); if (!x) return;
@@ -2600,6 +2621,17 @@ document.addEventListener('submit', async (e) => {
       const extra = ids.filter((x) => x !== cid);
       if (extra.length) fail(await sb.from('client_access').insert(extra.map((x) => ({ user_id: uid, client_id: x }))));
       closeSheet(); await refresh(); toast('Membre mis à jour');
+    } else if (f.id === 'adjust-form') {
+      const mid = f.dataset.id; const rowsIn = [];
+      for (const el of f.elements) {
+        if (!el.name || !el.name.startsWith('u_')) continue;
+        const v = Number(String(el.value).replace(/\s/g, '').replace(',', '.'));
+        if (!Number.isFinite(v) || v < 0) return toast('Montant non reconnu. Écris par exemple 150 ou 87,50.');
+        rowsIn.push({ mission_id: mid, user_id: el.name.slice(2), amount: Math.round(v * 100) / 100 });
+      }
+      fail(await sb.from('split_overrides').delete().eq('mission_id', mid));
+      fail(await sb.from('split_overrides').insert(rowsIn));
+      S.adjust = null; await refresh(); toast('Répartition ajustée');
     } else if (f.id === 'client-form') {
       const row = { name: f.elements.name.value.trim(), color: f.elements.color.value };
       fail(f.dataset.id ? await sb.from('clients').update(row).eq('id', f.dataset.id) : await sb.from('clients').insert(row));

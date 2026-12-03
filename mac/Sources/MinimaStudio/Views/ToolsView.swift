@@ -88,140 +88,409 @@ private final class ByteMeter: NSObject, URLSessionDataDelegate {
     }
 }
 
+struct SpeedRecord: Codable, Identifiable, Hashable {
+    var id: Double { at }
+    let at: Double
+    let down: Double?
+    let up: Double?
+    let ping: Double?
+    let isp: String?
+}
+
+private let coloNames = ["BRU": "Bruxelles", "AMS": "Amsterdam", "CDG": "Paris", "MRS": "Marseille", "LYS": "Lyon",
+                         "FRA": "Francfort", "DUS": "Düsseldorf", "HAM": "Hambourg", "LHR": "Londres", "MAN": "Manchester",
+                         "LUX": "Luxembourg", "ZRH": "Zurich", "GVA": "Genève", "MAD": "Madrid", "BCN": "Barcelone",
+                         "MXP": "Milan", "FCO": "Rome", "VIE": "Vienne", "PRG": "Prague", "WAW": "Varsovie",
+                         "CPH": "Copenhague", "ARN": "Stockholm", "OSL": "Oslo", "HEL": "Helsinki", "DUB": "Dublin", "LIS": "Lisbonne"]
+
 @MainActor
 final class NetSpeedModel: ObservableObject {
     enum Phase { case idle, ping, down, up, done, failed }
     @Published var phase: Phase = .idle
     @Published var ping: Double?
     @Published var jitter: Double?
+    @Published var pingDown: Double?
+    @Published var pingUp: Double?
     @Published var down: Double?
     @Published var up: Double?
     @Published var live: Double = 0
-    @Published var place: String?
+    @Published var downSeries: [Double] = []
+    @Published var upSeries: [Double] = []
+    @Published var bigScale = false
+    @Published var colo: String?
+    @Published var isp: String?
+    @Published var ip: String?
+    @Published var city: String?
     @Published var error: String?
+    @Published var history: [SpeedRecord] = []
+    private var loadedSamples: [Double] = []
 
     private static let base = "https://speed.cloudflare.com"
+    private static let histKey = "speedHistory"
+    private let session: URLSession = {
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        cfg.urlCache = nil
+        return URLSession(configuration: cfg)
+    }()
+
+    init() {
+        if let d = UserDefaults.standard.data(forKey: Self.histKey),
+           let h = try? JSONDecoder().decode([SpeedRecord].self, from: d) { history = h }
+    }
 
     var running: Bool { phase == .ping || phase == .down || phase == .up }
+    var server: String { colo.map { "\(coloNames[$0] ?? $0) · Cloudflare" } ?? "Cloudflare" }
+
+    func clearHistory() { history = []; UserDefaults.standard.removeObject(forKey: Self.histKey) }
 
     func run() {
         guard !running else { return }
         Task { await go() }
     }
 
+    private func pingOnce() async throws -> Double {
+        let url = URL(string: "\(Self.base)/__down?bytes=0&r=\(Int.random(in: 0...9_999_999))")!
+        let start = Date()
+        let (_, resp) = try await session.data(from: url)
+        if colo == nil, let h = resp as? HTTPURLResponse { colo = h.value(forHTTPHeaderField: "cf-meta-colo") }
+        return Date().timeIntervalSince(start) * 1000
+    }
+
+    private func loadInfo() async {
+        struct Who: Decodable { struct Conn: Decodable { let isp: String?; let org: String? }; let ip: String?; let city: String?; let country: String?; let connection: Conn? }
+        guard let url = URL(string: "https://ipwho.is/?fields=ip,city,country,connection"),
+              let (data, _) = try? await session.data(from: url),
+              let w = try? JSONDecoder().decode(Who.self, from: data) else { return }
+        ip = w.ip
+        isp = w.connection?.isp ?? w.connection?.org
+        city = [w.city, w.country].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private static func median(_ a: [Double]) -> Double? { a.isEmpty ? nil : a.sorted()[a.count / 2] }
+    private static func percentile(_ a: [Double], _ p: Double) -> Double? {
+        guard !a.isEmpty else { return nil }
+        let s = a.sorted(); return s[min(s.count - 1, Int(p * Double(s.count)))]
+    }
+
     private func go() async {
-        error = nil; ping = nil; jitter = nil; down = nil; up = nil; live = 0
-        let cfg = URLSessionConfiguration.ephemeral
-        cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
-        cfg.urlCache = nil
-        let session = URLSession(configuration: cfg)
-        defer { session.invalidateAndCancel() }
+        error = nil; ping = nil; jitter = nil; pingDown = nil; pingUp = nil; down = nil; up = nil
+        live = 0; downSeries = []; upSeries = []; bigScale = false
+        Task { await loadInfo() }
         do {
             phase = .ping
             var times: [Double] = []
-            for i in 0..<9 {
-                let url = URL(string: "\(Self.base)/__down?bytes=0&r=\(i)\(Int.random(in: 0...999_999))")!
-                let start = Date()
-                let (_, resp) = try await session.data(from: url)
-                times.append(Date().timeIntervalSince(start) * 1000)
-                if place == nil, let h = resp as? HTTPURLResponse { place = h.value(forHTTPHeaderField: "cf-meta-colo") }
+            for _ in 0..<12 {
+                times.append(try await pingOnce())
+                ping = Self.median(Array(times.dropFirst()))
             }
-            times.removeFirst() // la première ouvre la connexion
-            let sorted = times.sorted()
-            ping = sorted[sorted.count / 2]
-            jitter = zip(times.dropFirst(), times).map { abs($0 - $1) }.reduce(0, +) / Double(max(times.count - 1, 1))
+            let t = Array(times.dropFirst()) // la première ouvre la connexion
+            ping = Self.median(t)
+            jitter = zip(t.dropFirst(), t).map { abs($0 - $1) }.reduce(0, +) / Double(max(t.count - 1, 1))
 
             phase = .down
-            down = await measure(upload: false)
-            phase = .up
-            up = await measure(upload: true)
+            let d = await measure(upload: false)
+            down = d.speed; pingDown = d.loaded
+            phase = .up; live = 0
+            let u = await measure(upload: true)
+            up = u.speed; pingUp = u.loaded
             phase = .done
+            history.insert(SpeedRecord(at: Date().timeIntervalSince1970, down: down, up: up, ping: ping, isp: isp), at: 0)
+            history = Array(history.prefix(12))
+            if let data = try? JSONEncoder().encode(history) { UserDefaults.standard.set(data, forKey: Self.histKey) }
         } catch {
-            self.error = "Test impossible : \(error.localizedDescription). Vérifie que tu es bien connecté à internet."
+            self.error = "Test impossible. Vérifie que tu es bien connecté à internet."
             phase = .failed
         }
     }
 
-    /// 10 secondes de transfert sur plusieurs connexions ; les 2 premières secondes (montée en régime) ne comptent pas.
-    private func measure(upload: Bool) async -> Double? {
-        live = 0
+    /// 12 s de transfert sur 6 à 8 connexions. On garde le 90e centile du débit sur des fenêtres d'une seconde,
+    /// après 2 s de montée en régime, et on mesure la latence pendant la charge.
+    private func measure(upload: Bool) async -> (speed: Double?, loaded: Double?) {
         let meter = ByteMeter()
         let cfg = URLSessionConfiguration.ephemeral
         cfg.requestCachePolicy = .reloadIgnoringLocalAndRemoteCacheData
         cfg.urlCache = nil
-        cfg.httpMaximumConnectionsPerHost = 8
-        let session = URLSession(configuration: cfg, delegate: meter, delegateQueue: nil)
-        let payload = upload ? Data(count: 16_000_000) : Data()
+        cfg.httpMaximumConnectionsPerHost = 10
+        let s = URLSession(configuration: cfg, delegate: meter, delegateQueue: nil)
+        var payload = Data(count: upload ? 10_000_000 : 0)
+        if upload { payload.withUnsafeMutableBytes { arc4random_buf($0.baseAddress, $0.count) } }
+        let body = payload
         let start: () -> Void = { [weak meter] in
             guard let meter, !meter.isStopped else { return }
             if upload {
-                var req = URLRequest(url: URL(string: "\(NetSpeedModel.base)/__up")!)
+                var req = URLRequest(url: URL(string: "\(NetSpeedModel.base)/__up?r=\(Int.random(in: 0...9_999_999))")!)
                 req.httpMethod = "POST"
                 req.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
-                session.uploadTask(with: req, from: payload).resume()
+                s.uploadTask(with: req, from: body).resume()
             } else {
-                session.dataTask(with: URL(string: "\(NetSpeedModel.base)/__down?bytes=200000000&r=\(Int.random(in: 0...999_999))")!).resume()
+                s.dataTask(with: URL(string: "\(NetSpeedModel.base)/__down?bytes=50000000&r=\(Int.random(in: 0...9_999_999))")!).resume()
             }
         }
         meter.restart = start
-        for _ in 0..<(upload ? 4 : 6) { start() }
+        for _ in 0..<(upload ? 6 : 8) { start() }
 
-        let t0 = Date()
-        var markBytes: Int64 = 0
-        var markTime: Date?
-        while Date().timeIntervalSince(t0) < 10 {
-            try? await Task.sleep(nanoseconds: 250_000_000)
-            let elapsed = Date().timeIntervalSince(t0)
-            if markTime == nil && elapsed >= 2 { markTime = Date(); markBytes = meter.bytes }
-            if let mt = markTime {
-                let dt = Date().timeIntervalSince(mt)
-                if dt > 0.2 { live = Double(meter.bytes - markBytes) * 8 / dt / 1_000_000 }
-            } else if elapsed > 0 {
-                live = Double(meter.bytes) * 8 / elapsed / 1_000_000
+        loadedSamples = []
+        let pinger = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            while !Task.isCancelled {
+                guard let self else { return }
+                if let v = try? await self.pingOnce() { self.loadedSamples.append(v) }
+                try? await Task.sleep(nanoseconds: 400_000_000)
             }
         }
-        let endBytes = meter.bytes
-        let dt = markTime.map { Date().timeIntervalSince($0) } ?? 0
+
+        let t0 = Date()
+        var marks: [(Double, Int64)] = []
+        var windows: [Double] = []
+        while Date().timeIntervalSince(t0) < 12 {
+            try? await Task.sleep(nanoseconds: 200_000_000)
+            let el = Date().timeIntervalSince(t0)
+            let b = meter.bytes
+            marks.append((el, b))
+            let ref = marks.first { $0.0 >= el - 1 } ?? marks[0]
+            let inst = el - ref.0 > 0.15 ? Double(b - ref.1) * 8 / (el - ref.0) / 1_000_000 : Double(b) * 8 / el / 1_000_000
+            if el >= 2 { windows.append(inst) }
+            live = inst
+            if upload { upSeries.append(inst) } else { downSeries.append(inst) }
+            if inst > 900 { bigScale = true }
+        }
+        pinger.cancel()
         meter.stop()
-        session.invalidateAndCancel()
-        guard dt > 0, endBytes > markBytes else { return nil }
-        return Double(endBytes - markBytes) * 8 / dt / 1_000_000
+        s.invalidateAndCancel()
+        return (Self.percentile(windows, 0.9), Self.median(loadedSamples))
     }
+}
+
+/// Compteur à aiguille, échelle non linéaire comme les tests en ligne.
+private struct SpeedGauge: View {
+    let value: Double
+    let active: Bool
+    let big: Bool
+    let color: Color
+
+    private var scale: [Double] { big ? [0, 10, 50, 100, 250, 500, 1000, 2500, 5000] : [0, 5, 10, 50, 100, 250, 500, 750, 1000] }
+    private func frac(_ v: Double) -> Double {
+        let s = scale
+        guard v > 0 else { return 0 }
+        for i in 1..<s.count where v <= s[i] { return (Double(i - 1) + (v - s[i - 1]) / (s[i] - s[i - 1])) / Double(s.count - 1) }
+        return 1
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let size = min(g.size.width, g.size.height / 0.92)
+            let r = size / 2 - 14
+            let c = CGPoint(x: g.size.width / 2, y: size / 2 + 6)
+            let f = active ? frac(value) : 0
+            ZStack {
+                Arc(fraction: 1).stroke(Theme.line, style: StrokeStyle(lineWidth: 15, lineCap: .round))
+                    .frame(width: r * 2, height: r * 2).position(c)
+                Arc(fraction: f).stroke(color, style: StrokeStyle(lineWidth: 15, lineCap: .round))
+                    .shadow(color: color.opacity(0.55), radius: 9)
+                    .opacity(f > 0 ? 1 : 0)
+                    .frame(width: r * 2, height: r * 2).position(c)
+                    .animation(.linear(duration: 0.2), value: f)
+                ForEach(Array(scale.enumerated()), id: \.offset) { i, v in
+                    let a = (-135 + Double(i) / Double(scale.count - 1) * 270) * .pi / 180
+                    Text(v >= 1000 ? "\(Int(v / 1000))k" : "\(Int(v))")
+                        .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        .position(x: c.x + (r - 30) * sin(a), y: c.y - (r - 30) * cos(a))
+                }
+                if active {
+                    Capsule().fill(color).frame(width: 4, height: r - 16)
+                        .offset(y: -(r - 16) / 2)
+                        .rotationEffect(.degrees(-135 + f * 270))
+                        .position(c)
+                        .animation(.linear(duration: 0.2), value: f)
+                }
+            }
+        }
+    }
+
+    struct Arc: Shape {
+        var fraction: Double
+        var animatableData: Double { get { fraction } set { fraction = newValue } }
+        func path(in rect: CGRect) -> Path {
+            var p = Path()
+            p.addArc(center: CGPoint(x: rect.midX, y: rect.midY), radius: rect.width / 2,
+                     startAngle: .degrees(135), endAngle: .degrees(135 + 270 * max(0, min(1, fraction))), clockwise: false)
+            return p
+        }
+    }
+}
+
+private struct Spark: View {
+    let values: [Double]
+    let color: Color
+    var body: some View {
+        GeometryReader { g in
+            let maxV = max(values.max() ?? 1, 1)
+            let pts = values.enumerated().map { i, v in
+                CGPoint(x: g.size.width * CGFloat(i) / CGFloat(max(values.count - 1, 1)),
+                        y: g.size.height - 3 - (g.size.height - 6) * CGFloat(v / maxV))
+            }
+            if pts.count > 1 {
+                Path { p in
+                    p.move(to: CGPoint(x: 0, y: g.size.height)); pts.forEach { p.addLine(to: $0) }
+                    p.addLine(to: CGPoint(x: g.size.width, y: g.size.height)); p.closeSubpath()
+                }.fill(color.opacity(0.16))
+                Path { p in p.addLines(pts) }.stroke(color, lineWidth: 2)
+            }
+        }
+        .frame(height: 44)
+    }
+}
+
+private func speedText(_ v: Double?) -> String {
+    guard let v else { return "–" }
+    if v >= 100 { return num(v.rounded()) }
+    let f = NumberFormatter(); f.locale = Locale(identifier: "fr_BE")
+    f.minimumFractionDigits = v < 10 ? 2 : 1; f.maximumFractionDigits = f.minimumFractionDigits
+    return f.string(from: NSNumber(value: v)) ?? "–"
 }
 
 struct NetSpeedPane: View {
     @StateObject private var m = NetSpeedModel()
+    @Environment(\.layoutWidth) private var width
+
+    private var gaugeColor: Color { m.phase == .up ? Theme.violet : Theme.blue }
 
     var body: some View {
         Page {
             PageHeader(kicker: "Outils", title: "Débit internet") {
-                Button(m.running ? "Test en cours…" : (m.phase == .idle ? "Lancer le test" : "Relancer le test")) { m.run() }
-                    .buttonStyle(PrimaryButton()).disabled(m.running)
-            }
-            StatGrid {
-                BigStat(label: "Ping", value: num(m.ping), unit: "ms", active: m.phase == .ping)
-                BigStat(label: "Descendant", value: m.phase == .down ? num(m.live) : num(m.down), unit: "Mb/s", active: m.phase == .down)
-                BigStat(label: "Montant", value: m.phase == .up ? num(m.live) : num(m.up), unit: "Mb/s", active: m.phase == .up)
-            }
-            VStack(alignment: .leading, spacing: 8) {
-                switch m.phase {
-                case .idle:
-                    Muted("Le test dure environ 25 secondes : latence, puis 10 secondes de téléchargement et 10 secondes d'envoi. Il passe par le réseau de Cloudflare, sans compte ni publicité.")
-                case .ping: HStack(spacing: 8) { ProgressView().controlSize(.small); Muted("Mesure de la latence…") }
-                case .down: HStack(spacing: 8) { ProgressView().controlSize(.small); Muted("Téléchargement en cours…") }
-                case .up: HStack(spacing: 8) { ProgressView().controlSize(.small); Muted("Envoi en cours…") }
-                case .failed: Text(m.error ?? "").font(.system(size: 13)).foregroundStyle(Theme.dangerText)
-                case .done:
-                    if let up = m.up, up > 0 {
-                        Text("Envoyer 10 Go de rushes prendrait environ \(durationText(seconds: 10_000 * 8 / up)).")
-                            .font(.system(size: 14, weight: .medium))
-                    }
-                    if let j = m.jitter { Muted("Gigue : \(num(j)) ms\(m.place.map { " · serveur de test : \($0)" } ?? "").") }
+                if m.phase != .idle {
+                    Button(m.running ? "Test en cours…" : "Relancer le test") { m.run() }
+                        .buttonStyle(SecondaryButton()).disabled(m.running)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            let wide = width > 760
+            let layout = wide ? AnyLayout(HStackLayout(alignment: .center, spacing: 28)) : AnyLayout(VStackLayout(spacing: 18))
+            layout {
+                gaugeBlock.frame(width: wide ? 340 : min(width, 340), height: 310)
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 12) {
+                        tile("Téléchargement", "arrow.down", Theme.blue, m.phase == .down ? m.live : m.down, m.downSeries, m.phase == .down)
+                        tile("Envoi", "arrow.up", Theme.violet, m.phase == .up ? m.live : m.up, m.upSeries, m.phase == .up)
+                    }
+                    HStack(spacing: 10) {
+                        pingCell("Ping au repos", m.ping)
+                        pingCell("Ping en ↓", m.pingDown)
+                        pingCell("Ping en ↑", m.pingUp)
+                        pingCell("Gigue", m.jitter)
+                    }
+                    Rectangle().fill(Theme.line).frame(height: 1)
+                    HStack(alignment: .top, spacing: 10) {
+                        infoCell("Opérateur", m.isp ?? "–", m.ip ?? "")
+                        infoCell("Serveur de mesure", m.server, m.city.map { "Tu es à \($0)" } ?? "")
+                    }
+                    note
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
             .card()
+            if !m.history.isEmpty { historyCard }
+            Muted("Mesure sur le réseau de Cloudflare, gratuit et sans compte. Pour un résultat fiable, branche-toi en câble si possible et évite les gros téléchargements pendant le test.")
         }
+    }
+
+    @ViewBuilder private var gaugeBlock: some View {
+        ZStack {
+            SpeedGauge(value: m.live, active: m.phase == .down || m.phase == .up, big: m.bigScale, color: gaugeColor)
+            if m.running {
+                VStack(spacing: 4) {
+                    Text(m.phase == .ping ? num(m.ping) : speedText(m.live))
+                        .font(.system(size: 44, weight: .semibold)).monospacedDigit().tracking(-1)
+                    Muted(m.phase == .ping ? "ms · latence" : m.phase == .down ? "Mb/s · téléchargement" : "Mb/s · envoi", size: 13)
+                }
+                .offset(y: 20)
+            } else {
+                Button { m.run() } label: {
+                    Text(m.phase == .idle ? "GO" : "Relancer")
+                        .font(.system(size: m.phase == .idle ? 30 : 16, weight: .bold))
+                        .foregroundStyle(Theme.onAccent)
+                        .frame(width: 120, height: 120)
+                        .background(Circle().fill(Theme.lime))
+                        .overlay(Circle().stroke(Theme.lime.opacity(0.22), lineWidth: 10).padding(-5))
+                        .shadow(color: Theme.lime.opacity(0.45), radius: 18, y: 6)
+                }
+                .buttonStyle(.plain)
+                .offset(y: 6)
+            }
+        }
+    }
+
+    private func tile(_ label: String, _ icon: String, _ color: Color, _ value: Double?, _ series: [Double], _ on: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                Image(systemName: icon).font(.system(size: 11, weight: .bold)).foregroundStyle(color)
+                Muted(label); Muted("Mb/s").opacity(0.7)
+            }
+            Text(speedText(value)).font(.system(size: 30, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Spark(values: series, color: color)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.card.opacity(0.6)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(on ? color.opacity(0.5) : Theme.line))
+    }
+
+    private func pingCell(_ label: String, _ v: Double?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Muted(label).lineLimit(1)
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text(num(v)).font(.system(size: 20, weight: .semibold)).monospacedDigit()
+                Muted("ms", size: 12)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func infoCell(_ label: String, _ value: String, _ sub: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Muted(label)
+            Text(value).font(.system(size: 14.5, weight: .semibold)).lineLimit(1)
+            if !sub.isEmpty { Muted(sub).lineLimit(1) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var note: some View {
+        if m.phase == .failed {
+            Text(m.error ?? "").font(.system(size: 13)).foregroundStyle(Theme.dangerText)
+        } else if m.phase == .done, let up = m.up, up > 0 {
+            Text("Envoyer 10 Go de rushes prendrait environ \(durationText(seconds: 10_000 * 8 / up)), en télécharger 10 Go environ \(durationText(seconds: 10_000 * 8 / max(m.down ?? 1, 1))).")
+                .font(.system(size: 14, weight: .medium)).fixedSize(horizontal: false, vertical: true)
+            if let p = m.ping, let pd = m.pingDown {
+                let bloat = pd - p
+                Muted(bloat < 30 ? "La latence reste stable sous la charge : bon pour les appels vidéo pendant un envoi."
+                      : bloat < 100 ? "La latence monte un peu quand la ligne est chargée."
+                      : "La latence monte beaucoup quand la ligne est chargée : les appels vidéo peuvent saccader pendant un gros envoi.")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var historyCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                CardTitle("Tests précédents")
+                Spacer()
+                Button("Effacer") { m.clearHistory() }.buttonStyle(SecondaryButton())
+            }
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 8) {
+                GridRow { Muted("Date"); Muted("↓ Mb/s"); Muted("↑ Mb/s"); Muted("Ping") }
+                ForEach(m.history) { h in
+                    GridRow {
+                        Text(Date(timeIntervalSince1970: h.at).formatted(.dateTime.day().month(.abbreviated).hour().minute())).font(.system(size: 13))
+                        Text(speedText(h.down)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                        Text(speedText(h.up)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                        Text("\(num(h.ping)) ms").font(.system(size: 13)).monospacedDigit()
+                    }
+                }
+            }
+        }
+        .card()
     }
 }
 

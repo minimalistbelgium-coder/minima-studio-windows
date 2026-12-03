@@ -1,0 +1,81 @@
+1891:CoreData: error: Failed to create NSXPCConnection
+1892:CoreData: error: Failed to create NSXPCConnection
+1893:CoreData: error: Failed to create NSXPCConnection
+1894:CoreData: error: addPersistentStoreWithType:configuration:URL:options:error: returned error NSCocoaErrorDomain (134060)
+1895:CoreData: error: userInfo:
+1896:CoreData: error: 	Problem : Unable to send to server; failed after 8 attempts.
+1897:CoreData: error: storeType: NSXPCStore
+1898:CoreData: error: configuration: (null)
+1899:CoreData: error: URL: file:///Users/runner/Library/Application%20Support/AddressBook/AddressBook-v22.abcddb
+1906:CoreData: error: Failed to create NSXPCConnection
+1907:CoreData: error: Failed to create NSXPCConnection
+1908:CoreData: error: Failed to create NSXPCConnection
+1909:CoreData: error: Failed to create NSXPCConnection
+1910:CoreData: error: Failed to create NSXPCConnection
+1911:2026-12-03 21:02:08.705 xctest[10581:33154] CoreData: XPC: sendMessage: failed #0
+1912:CoreData: error: Failed to create NSXPCConnection
+1913:2026-12-03 21:02:08.717 xctest[10581:33154] CoreData: XPC: sendMessage: failed #1
+1914:CoreData: error: Failed to create NSXPCConnection
+1915:2026-12-03 21:02:11.841 xctest[10581:33154] CoreData: XPC: sendMessage: failed #2
+1917:CoreData: error: Failed to create NSXPCConnection
+1918:2026-12-03 21:02:14.946 xctest[10581:33154] CoreData: XPC: sendMessage: failed #3
+1919:CoreData: error: Failed to create NSXPCConnection
+1920:2026-12-03 21:02:18.078 xctest[10581:33154] CoreData: XPC: sendMessage: failed #4
+1921:CoreData: error: Failed to create NSXPCConnection
+1922:2026-12-03 21:02:21.136 xctest[10581:33154] CoreData: XPC: sendMessage: failed #5
+1923:CoreData: error: Failed to create NSXPCConnection
+1924:2026-12-03 21:02:24.167 xctest[10581:33154] CoreData: XPC: sendMessage: failed #6
+1925:CoreData: error: Failed to create NSXPCConnection
+1926:2026-12-03 21:02:27.338 xctest[10581:33154] CoreData: XPC: sendMessage: failed #7
+1933:2026-12-03 21:02:30.345 xctest[10581:33154] CoreData: XPC: Unable to load metadata: Error Domain=NSCocoaErrorDomain Code=134060 "A Core Data error occurred." UserInfo={Problem=Unable to send to server; failed after 8 attempts.}
+1934:CoreData: error: Failed to create NSXPCConnection
+1935:CoreData: error: Failed to create NSXPCConnection
+1936:CoreData: error: Failed to create NSXPCConnection
+1937:CoreData: error: Failed to create NSXPCConnection
+1938:CoreData: error: addPersistentStoreWithType:configuration:URL:options:error: returned error NSCocoaErrorDomain (134060)
+1939:CoreData: error: userInfo:
+1940:CoreData: error: 	Problem : Unable to send to server; failed after 8 attempts.
+1941:CoreData: error: storeType: NSXPCStore
+1942:CoreData: error: configuration: (null)
+1943:CoreData: error: URL: file:///Users/runner/Library/Application%20Support/AddressBook/AddressBook-v22.abcddb
+1949:CoreData: error: Failed to create NSXPCConnection
+1950:CoreData: error: Failed to create NSXPCConnection
+1951:CoreData: error: Failed to create NSXPCConnection
+1952:CoreData: error: Failed to create NSXPCConnection
+1953:CoreData: error: Failed to create NSXPCConnection
+1954:2026-12-03 21:02:30.383 xctest[10581:33154] CoreData: XPC: sendMessage: failed #0
+1955:CoreData: error: Failed to create NSXPCConnection
+1956:2026-12-03 21:02:30.387 xctest[10581:33154] CoreData: XPC: sendMessage: failed #1
+1957:CoreData: error: Failed to create NSXPCConnection
+1958:2026-12-03 21:02:33.433 xctest[10581:33154] CoreData: XPC: sendMessage: failed #2
+1960:CoreData: error: Failed to create NSXPCConnection
+1961:2026-12-03 21:02:36.596 xctest[10581:33154] CoreData: XPC: sendMessage: failed #3
+1962:CoreData: error: Failed to create NSXPCConnection
+1963:2026-12-03 21:02:39.755 xctest[10581:33154] CoreData: XPC: sendMessage: failed #4
+1964:CoreData: error: Failed to create NSXPCConnection
+1965:2026-12-03 21:02:42.885 xctest[10581:33154] CoreData: XPC: sendMessage: failed #5
+1966:CoreData: error: Failed to create NSXPCConnection
+1967:2026-12-03 21:02:45.938 xctest[10581:33154] CoreData: XPC: sendMessage: failed #6
+1968:CoreData: error: Failed to create NSXPCConnection
+1969:2026-12-03 21:02:49.050 xctest[10581:33154] CoreData: XPC: sendMessage: failed #7
+1976:2026-12-03 21:02:52.084 xctest[10581:33154] CoreData: XPC: Unable to load metadata: Error Domain=NSCocoaErrorDomain Code=134060 "A Core Data error occurred." UserInfo={Problem=Unable to send to server; failed after 8 attempts.}
+1977:CoreData: error: Failed to create NSXPCConnection
+1978:CoreData: error: Failed to create NSXPCConnection
+1979:CoreData: error: Failed to create NSXPCConnection
+1980:CoreData: error: Failed to create NSXPCConnection
+1981:CoreData: error: addPersistentStoreWithType:configuration:URL:options:error: returned error NSCocoaErrorDomain (134060)
+1982:CoreData: error: userInfo:
+1983:CoreData: error: 	Problem : Unable to send to server; failed after 8 attempts.
+1984:CoreData: error: storeType: NSXPCStore
+1985:CoreData: error: configuration: (null)
+1986:CoreData: error: URL: file:///Users/runner/Library/Application%20Support/AddressBook/AddressBook-v22.abcddb
+1992:Test Case '-[SnapshotTests.SnapshotTests testSnapshots]' passed (230.258 seconds).
+1993:Test Suite 'SnapshotTests' passed at 2026-12-03 21:04:30.269.
+1994:	 Executed 1 test, with 0 failures (0 unexpected) in 230.258 (230.259) seconds
+1995:Test Suite 'MinimaStudioPackageTests.xctest' passed at 2026-12-03 21:04:30.269.
+1996:	 Executed 1 test, with 0 failures (0 unexpected) in 230.258 (230.260) seconds
+1997:Test Suite 'All tests' passed at 2026-12-03 21:04:30.269.
+1998:	 Executed 1 test, with 0 failures (0 unexpected) in 230.258 (230.261) seconds
+2020:✔ Test run with 0 tests in 0 suites passed after 0.001 seconds.
+2021:TESTS=0
+ 32M	shots

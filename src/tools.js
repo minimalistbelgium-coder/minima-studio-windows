@@ -6,7 +6,6 @@ const BASE = 'https://speed.cloudflare.com';
 
 const st = {
   tab: (() => { try { return localStorage.getItem('toolsTab') || 'net'; } catch { return 'net'; } })(),
-  net: { phase: 'idle', ping: null, jitter: null, down: null, up: null, live: 0, place: null, error: null },
   disk: { list: null, sel: null, size: 2048, running: false, phase: 'write', pct: 0, live: 0, write: null, read: null, error: null },
   usb: { list: null, scanning: false, busy: null, log: [], error: null },
 };
@@ -22,50 +21,78 @@ function stat(label, value, unit, active) {
 }
 
 // ---------- Internet ----------
+// Mesure façon speedtest : latence au repos, téléchargement et envoi sur plusieurs connexions,
+// latence pendant la charge, gigue, opérateur et serveur. Serveurs de mesure : Cloudflare (gratuit, sans compte).
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const COLO = { BRU: 'Bruxelles', AMS: 'Amsterdam', CDG: 'Paris', MRS: 'Marseille', LYS: 'Lyon', FRA: 'Francfort', DUS: 'Düsseldorf', HAM: 'Hambourg', LHR: 'Londres', MAN: 'Manchester', LUX: 'Luxembourg', ZRH: 'Zurich', GVA: 'Genève', MAD: 'Madrid', BCN: 'Barcelone', MXP: 'Milan', FCO: 'Rome', VIE: 'Vienne', PRG: 'Prague', WAW: 'Varsovie', CPH: 'Copenhague', ARN: 'Stockholm', OSL: 'Oslo', HEL: 'Helsinki', DUB: 'Dublin', LIS: 'Lisbonne', MIA: 'Miami', IAD: 'Washington', EWR: 'New York', JFK: 'New York' };
+const SCALES = [[0, 5, 10, 50, 100, 250, 500, 750, 1000], [0, 10, 50, 100, 250, 500, 1000, 2500, 5000]];
+const HIST_KEY = 'ms-speed-history';
+const loadHist = () => { try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch { return []; } };
+const saveHist = (h) => { try { localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 12))); } catch {} };
+st.net = { phase: 'idle', ping: null, jitter: null, pingDown: null, pingUp: null, down: null, up: null, live: 0, series: { down: [], up: [] }, info: null, colo: null, error: null, scale: 0, hist: loadHist() };
+
+const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+const pctl = (a, p) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; };
+
+async function pingOnce() {
+  const t0 = performance.now();
+  const r = await fetch(`${BASE}/__down?bytes=0&r=${Math.random()}`, { cache: 'no-store' });
+  await r.arrayBuffer();
+  const d = performance.now() - t0;
+  if (!st.net.colo) st.net.colo = r.headers.get('cf-meta-colo');
+  return d;
+}
+
+async function netInfo() {
+  try {
+    const r = await fetch('https://ipwho.is/?fields=ip,city,country,connection', { cache: 'no-store' });
+    const j = await r.json();
+    if (j && j.ip) st.net.info = { ip: j.ip, isp: (j.connection && (j.connection.isp || j.connection.org)) || null, city: [j.city, j.country].filter(Boolean).join(', ') };
+  } catch (_) { /* facultatif */ }
+  liveUpdate(true);
+}
+
 async function netRun() {
   const n = st.net;
   if (['ping', 'down', 'up'].includes(n.phase)) return;
-  Object.assign(n, { phase: 'ping', ping: null, jitter: null, down: null, up: null, live: 0, error: null });
+  Object.assign(n, { phase: 'ping', ping: null, jitter: null, pingDown: null, pingUp: null, down: null, up: null, live: 0, series: { down: [], up: [] }, error: null, scale: 0 });
   rerender();
+  netInfo();
   try {
     const times = [];
-    for (let i = 0; i < 9; i++) {
-      const t0 = performance.now();
-      const r = await fetch(`${BASE}/__down?bytes=0&r=${Math.random()}`, { cache: 'no-store' });
-      await r.arrayBuffer();
-      times.push(performance.now() - t0);
-      if (!n.place) n.place = r.headers.get('cf-meta-colo');
-    }
-    times.shift();
-    const sorted = [...times].sort((a, b) => a - b);
-    n.ping = sorted[Math.floor(sorted.length / 2)];
-    n.jitter = times.slice(1).reduce((s, t, i) => s + Math.abs(t - times[i]), 0) / Math.max(times.length - 1, 1);
+    for (let i = 0; i < 12; i++) { times.push(await pingOnce()); n.ping = median(times.slice(1)); liveUpdate(); }
+    const t = times.slice(1);
+    n.ping = median(t);
+    n.jitter = t.slice(1).reduce((s, x, i) => s + Math.abs(x - t[i]), 0) / Math.max(t.length - 1, 1);
     n.phase = 'down'; rerender();
-    n.down = await measure(false);
-    n.phase = 'up'; rerender();
-    n.up = await measure(true);
+    const d = await measure(false); n.down = d.speed; n.pingDown = d.loaded;
+    n.phase = 'up'; n.live = 0; rerender();
+    const u = await measure(true); n.up = u.speed; n.pingUp = u.loaded;
     n.phase = 'done';
+    n.hist = [{ at: Date.now(), down: n.down, up: n.up, ping: n.ping, isp: n.info && n.info.isp }, ...n.hist].slice(0, 12);
+    saveHist(n.hist);
   } catch (e) {
     n.phase = 'failed'; n.error = 'Test impossible. Vérifie que tu es bien connecté à internet.';
   }
   rerender();
 }
 
-// 10 s de transfert sur plusieurs connexions ; les 2 premières secondes (montée en régime) ne comptent pas.
+// 12 s de transfert sur 6 à 8 connexions. On garde le 90e centile du débit sur des fenêtres d'une seconde,
+// après 2 s de montée en régime (même principe que les tests en ligne connus).
 async function measure(upload) {
   const n = st.net; n.live = 0;
   let bytes = 0, stop = false;
   const ctrls = new Set();
-  const payload = upload ? new Uint8Array(8_000_000) : null;
+  const payload = upload ? new Uint8Array(10_000_000) : null;
+  if (payload) for (let i = 0; i < payload.length; i += 65536) crypto.getRandomValues(payload.subarray(i, i + 65536));
   async function down() {
     while (!stop) {
       const c = new AbortController(); ctrls.add(c);
       try {
-        const r = await fetch(`${BASE}/__down?bytes=100000000&r=${Math.random()}`, { cache: 'no-store', signal: c.signal });
+        const r = await fetch(`${BASE}/__down?bytes=50000000&r=${Math.random()}`, { cache: 'no-store', signal: c.signal });
         const rd = r.body.getReader();
         for (;;) { const { done, value } = await rd.read(); if (done || stop) break; bytes += value.length; }
-      } catch (_) { /* arrêt */ } finally { ctrls.delete(c); }
+      } catch (_) { if (!stop) await sleep(200); } finally { ctrls.delete(c); }
     }
   }
   async function up() {
@@ -74,39 +101,134 @@ async function measure(upload) {
       try {
         await fetch(`${BASE}/__up?r=${Math.random()}`, { method: 'POST', body: payload, signal: c.signal, headers: { 'Content-Type': 'application/octet-stream' } });
         if (!stop) bytes += payload.length;
-      } catch (_) { /* arrêt */ } finally { ctrls.delete(c); }
+      } catch (_) { if (!stop) await sleep(200); } finally { ctrls.delete(c); }
     }
   }
-  const workers = Array.from({ length: upload ? 4 : 6 }, () => (upload ? up() : down()));
+  const loaded = [];
+  async function loadedPing() { await sleep(1500); while (!stop) { try { loaded.push(await pingOnce()); } catch (_) {} await sleep(400); } }
+  const workers = [...Array.from({ length: upload ? 6 : 8 }, () => (upload ? up() : down())), loadedPing()];
   const t0 = performance.now();
-  let markT = null, markB = 0;
-  while (performance.now() - t0 < 10000) {
-    await sleep(250);
+  const marks = []; // [temps s, octets]
+  const windows = [];
+  while (performance.now() - t0 < 12000) {
+    await sleep(200);
     const el = (performance.now() - t0) / 1000;
-    if (markT == null && el >= 2) { markT = performance.now(); markB = bytes; }
-    if (markT != null) { const dt = (performance.now() - markT) / 1000; if (dt > 0.2) n.live = ((bytes - markB) * 8) / dt / 1e6; }
-    else n.live = (bytes * 8) / el / 1e6;
-    rerender();
+    marks.push([el, bytes]);
+    const ref = marks.find((m) => m[0] >= el - 1) || marks[0];
+    const inst = el - ref[0] > 0.15 ? ((bytes - ref[1]) * 8) / (el - ref[0]) / 1e6 : (bytes * 8) / el / 1e6;
+    if (el >= 2) windows.push(inst);
+    n.live = inst;
+    n.series[upload ? 'up' : 'down'].push(inst);
+    if (inst > SCALES[0][8] * 0.9) n.scale = 1;
+    liveUpdate();
   }
-  const endB = bytes, dt = markT == null ? 0 : (performance.now() - markT) / 1000;
   stop = true; ctrls.forEach((c) => c.abort());
   await Promise.allSettled(workers);
-  return dt > 0 && endB > markB ? ((endB - markB) * 8) / dt / 1e6 : null;
+  return { speed: windows.length ? pctl(windows, 0.9) : null, loaded: median(loaded) };
+}
+
+// Aiguille : échelle non linéaire comme les compteurs de speedtest.
+function frac(v) {
+  const s = SCALES[st.net.scale];
+  if (v <= 0) return 0;
+  for (let i = 1; i < s.length; i++) if (v <= s[i]) return (i - 1 + (v - s[i - 1]) / (s[i] - s[i - 1])) / (s.length - 1);
+  return 1;
+}
+const CX = 160, CY = 160, R = 128, A0 = -135, A1 = 135;
+const pt = (deg, r) => { const a = (deg * Math.PI) / 180; return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; };
+function arc(r) { const [x0, y0] = pt(A0, r), [x1, y1] = pt(A1, r); return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 1 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`; }
+const fmtSpeed = (v) => (v == null ? '–' : v >= 100 ? Math.round(v).toLocaleString('fr-BE') : v.toLocaleString('fr-BE', { maximumFractionDigits: v < 10 ? 2 : 1, minimumFractionDigits: v < 10 ? 2 : 1 }));
+
+function gauge() {
+  const n = st.net; const run = ['ping', 'down', 'up'].includes(n.phase);
+  const color = n.phase === 'up' ? 'var(--violet)' : 'var(--blue)';
+  const s = SCALES[n.scale];
+  const ticks = s.map((v, i) => { const [x, y] = pt(A0 + (i / (s.length - 1)) * (A1 - A0), R - 30); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--muted)">${v >= 1000 ? `${v / 1000}k` : v}</text>`; }).join('');
+  const f = run && n.phase !== 'ping' ? frac(n.live) : 0;
+  const center = !run && n.phase !== 'done'
+    ? `<foreignObject x="${CX - 90}" y="${CY - 90}" width="180" height="180"><div xmlns="http://www.w3.org/1999/xhtml" class="go-wrap"><button class="go-btn" data-tool="net-run">${n.phase === 'idle' ? 'GO' : 'Relancer'}</button></div></foreignObject>`
+    : `<text id="sg-val" x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="44" font-weight="600" fill="var(--text)" style="font-variant-numeric:tabular-nums;letter-spacing:-1px">${n.phase === 'ping' ? fmt(n.ping) : n.phase === 'done' ? '' : fmtSpeed(n.live)}</text>
+       <text id="sg-unit" x="${CX}" y="${CY + 34}" text-anchor="middle" font-size="13" fill="var(--muted)">${n.phase === 'ping' ? 'ms · latence' : n.phase === 'down' ? 'Mb/s · téléchargement' : n.phase === 'up' ? 'Mb/s · envoi' : ''}</text>
+       ${n.phase === 'done' ? `<foreignObject x="${CX - 90}" y="${CY - 90}" width="180" height="180"><div xmlns="http://www.w3.org/1999/xhtml" class="go-wrap"><button class="go-btn small" data-tool="net-run">Relancer</button></div></foreignObject>` : ''}`;
+  const needle = run && n.phase !== 'ping'
+    ? `<g id="sg-needle" style="transform-origin:${CX}px ${CY}px;transform:rotate(${A0 + f * (A1 - A0)}deg);transition:transform .25s linear"><path d="M${CX - 4} ${CY} L${CX} ${CY - R + 14} L${CX + 4} ${CY} Z" fill="${color}" opacity=".9"/></g>` : '';
+  return `<svg class="speed-gauge" viewBox="0 0 320 290" role="img" aria-label="Compteur de débit">
+    <path d="${arc(R)}" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="round"/>
+    <path id="sg-arc" d="${arc(R)}" pathLength="100" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(f * 100).toFixed(2)} 200" opacity="${f > 0 ? 1 : 0}" style="transition:stroke-dasharray .25s linear;filter:drop-shadow(0 0 10px color-mix(in srgb, ${color} 55%, transparent))"/>
+    ${ticks}${needle}${center}
+  </svg>`;
+}
+
+function spark(kind) {
+  const pts = st.net.series[kind]; const w = 300, h = 54;
+  if (pts.length < 2) return `<svg viewBox="0 0 ${w} ${h}" class="speed-spark"></svg>`;
+  const max = Math.max(...pts, 1);
+  const d = pts.map((v, i) => `${((i / Math.max(pts.length - 1, 1)) * w).toFixed(1)},${(h - 4 - (v / max) * (h - 8)).toFixed(1)}`).join(' ');
+  const color = kind === 'up' ? 'var(--violet)' : 'var(--blue)';
+  return `<svg viewBox="0 0 ${w} ${h}" class="speed-spark" preserveAspectRatio="none"><polyline points="0,${h} ${d} ${w},${h}" fill="color-mix(in srgb, ${color} 16%, transparent)" stroke="none"/><polyline points="${d}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+function resultTile(kind) {
+  const n = st.net;
+  const conf = { down: ['Téléchargement', '↓', 'var(--blue)', n.down, n.pingDown], up: ['Envoi', '↑', 'var(--violet)', n.up, n.pingUp] }[kind];
+  const active = n.phase === kind;
+  const val = active ? n.live : conf[3];
+  return `<div class="card speed-tile${active ? ' on' : ''}" id="sg-tile-${kind}"><div class="lbl"><span style="color:${conf[2]};font-weight:700">${conf[1]}</span> ${conf[0]} <span style="opacity:.7">Mb/s</span></div>
+    <div class="big" id="sg-${kind}">${val == null ? '–' : fmtSpeed(val)}</div>
+    <div id="sg-spark-${kind}">${spark(kind)}</div></div>`;
 }
 
 function netPane() {
   const n = st.net; const run = ['ping', 'down', 'up'].includes(n.phase);
-  const btn = `<button class="btn pri" data-tool="net-run" ${run ? 'disabled' : ''}>${run ? 'Test en cours…' : n.phase === 'idle' ? 'Lancer le test' : 'Relancer le test'}</button>`;
-  let info = '';
-  if (n.phase === 'idle') info = '<p class="lbl">Le test dure environ 25 secondes : latence, puis 10 secondes de téléchargement et 10 secondes d\'envoi. Il passe par le réseau de Cloudflare, sans compte ni publicité.</p>';
-  else if (run) info = `<p class="lbl">${n.phase === 'ping' ? 'Mesure de la latence…' : n.phase === 'down' ? 'Téléchargement en cours…' : 'Envoi en cours…'}</p>`;
-  else if (n.phase === 'failed') info = `<p style="color:var(--red)">${esc(n.error)}</p>`;
-  else info = `${n.up ? `<p style="font-weight:500">Envoyer 10 Go de rushes prendrait environ ${dur((10000 * 8) / n.up)}.</p>` : ''}<p class="lbl" style="margin-top:6px">Gigue : ${fmt(n.jitter)} ms${n.place ? ` · serveur de test : ${esc(n.place)}` : ''}.</p>`;
-  return { btn, body: `<div class="grid">
-      ${stat('Ping', fmt(n.ping), 'ms', n.phase === 'ping')}
-      ${stat('Descendant', fmt(n.phase === 'down' ? n.live : n.down), 'Mb/s', n.phase === 'down')}
-      ${stat('Montant', fmt(n.phase === 'up' ? n.live : n.up), 'Mb/s', n.phase === 'up')}
-    </div><div class="card">${info}</div>` };
+  const btn = n.phase === 'idle' ? '' : `<button class="btn" data-tool="net-run" ${run ? 'disabled' : ''}>${run ? 'Test en cours…' : 'Relancer le test'}</button>`;
+  const server = n.colo ? `${COLO[n.colo] || n.colo} · Cloudflare` : 'Cloudflare';
+  const info = n.info || {};
+  const ping = `<div class="speed-pings">
+      <div title="Latence quand la ligne ne fait rien"><span class="lbl">Ping au repos</span><b><span id="sg-ping">${fmt(n.ping)}</span> <small>ms</small></b></div>
+      <div title="Latence pendant le téléchargement"><span class="lbl">Ping en ↓</span><b>${fmt(n.pingDown)} <small>ms</small></b></div>
+      <div title="Latence pendant l'envoi"><span class="lbl">Ping en ↑</span><b>${fmt(n.pingUp)} <small>ms</small></b></div>
+      <div title="Variation de la latence"><span class="lbl">Gigue</span><b>${fmt(n.jitter)} <small>ms</small></b></div>
+    </div>`;
+  const conn = `<div class="speed-conn">
+      <div><span class="lbl">Opérateur</span><b id="sg-isp">${esc(info.isp || '–')}</b><span class="lbl" id="sg-ip">${esc(info.ip || '')}</span></div>
+      <div><span class="lbl">Serveur de mesure</span><b id="sg-server">${esc(server)}</b><span class="lbl" id="sg-city">${esc(info.city ? `Tu es à ${info.city}` : '')}</span></div>
+    </div>`;
+  let note = '';
+  if (n.phase === 'failed') note = `<p style="color:var(--red);margin-top:12px">${esc(n.error)}</p>`;
+  else if (n.phase === 'done' && n.up) {
+    const bloat = n.ping != null && n.pingDown != null ? n.pingDown - n.ping : null;
+    note = `<p style="margin-top:14px;font-weight:500">Envoyer 10 Go de rushes prendrait environ ${dur((10000 * 8) / n.up)}, en télécharger 10 Go environ ${dur((10000 * 8) / (n.down || 1))}.</p>
+      ${bloat != null ? `<p class="lbl" style="margin-top:4px">${bloat < 30 ? 'La latence reste stable sous la charge : bon pour les appels vidéo pendant un envoi.' : bloat < 100 ? 'La latence monte un peu quand la ligne est chargée.' : 'La latence monte beaucoup quand la ligne est chargée : les appels vidéo peuvent saccader pendant un gros envoi.'}</p>` : ''}`;
+  }
+  const hist = n.hist.length ? `<div class="card"><div class="card-head"><h2>Tests précédents</h2><button class="btn sm" data-tool="net-clear">Effacer</button></div>
+      <div class="speed-hist"><div class="lbl">Date</div><div class="lbl">↓ Mb/s</div><div class="lbl">↑ Mb/s</div><div class="lbl">Ping</div>
+      ${n.hist.map((h) => `<div>${new Date(h.at).toLocaleString('fr-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div><div><b>${fmtSpeed(h.down)}</b></div><div><b>${fmtSpeed(h.up)}</b></div><div>${fmt(h.ping)} ms</div>`).join('')}</div></div>` : '';
+  return { btn, body: `<div class="card speed-main">
+      <div class="speed-gauge-wrap" id="sg-gauge">${gauge()}</div>
+      <div class="speed-side">
+        <div class="speed-tiles">${resultTile('down')}${resultTile('up')}</div>
+        ${ping}${conn}${note}
+      </div>
+    </div>${hist}
+    <p class="lbl" style="margin-top:2px">Mesure sur le réseau de Cloudflare, gratuit et sans compte. Pour un résultat fiable, branche-toi en câble si possible et évite les gros téléchargements pendant le test.</p>` };
+}
+
+// Mise à jour en direct sans tout redessiner (l'aiguille reste fluide).
+function liveUpdate(infoOnly = false) {
+  if (!window.MS || window.MS.S.route !== 'tools' || st.tab !== 'net') return;
+  const n = st.net; const $ = (id) => document.getElementById(id);
+  if (n.info) { if ($('sg-isp')) $('sg-isp').textContent = n.info.isp || '–'; if ($('sg-ip')) $('sg-ip').textContent = n.info.ip || ''; if ($('sg-city')) $('sg-city').textContent = n.info.city ? `Tu es à ${n.info.city}` : ''; }
+  if ($('sg-server') && n.colo) $('sg-server').textContent = `${COLO[n.colo] || n.colo} · Cloudflare`;
+  if (infoOnly) return;
+  if (n.phase === 'ping') { if ($('sg-val')) $('sg-val').textContent = fmt(n.ping); if ($('sg-ping')) $('sg-ping').textContent = fmt(n.ping); return; }
+  const kind = n.phase === 'up' ? 'up' : 'down';
+  const f = frac(n.live);
+  if ($('sg-val')) $('sg-val').textContent = fmtSpeed(n.live);
+  if ($('sg-needle')) $('sg-needle').style.transform = `rotate(${A0 + f * (A1 - A0)}deg)`;
+  if ($('sg-arc')) { $('sg-arc').setAttribute('stroke-dasharray', `${(f * 100).toFixed(2)} 200`); $('sg-arc').setAttribute('opacity', f > 0 ? 1 : 0); }
+  if ($(`sg-${kind}`)) $(`sg-${kind}`).textContent = fmtSpeed(n.live);
+  if ($(`sg-spark-${kind}`)) $(`sg-spark-${kind}`).innerHTML = spark(kind);
+  if (n.scale && $('sg-gauge') && !$('sg-gauge').dataset.big) { $('sg-gauge').dataset.big = '1'; $('sg-gauge').innerHTML = gauge(); }
 }
 
 // ---------- Disques (app PC) ----------
@@ -193,6 +315,7 @@ document.addEventListener('click', (e) => {
   const a = b.dataset.tool;
   if (a === 'tab') { st.tab = b.dataset.v; try { localStorage.setItem('toolsTab', st.tab); } catch {} rerender(); }
   else if (a === 'net-run') netRun();
+  else if (a === 'net-clear') { st.net.hist = []; saveHist([]); rerender(); }
   else if (a === 'disk-run') diskRun();
   else if (a === 'disk-refresh') diskLoad();
   else if (a === 'disk-size') { st.disk.size = Number(b.dataset.v); rerender(); }

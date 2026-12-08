@@ -97,6 +97,7 @@ struct ScheduledPostsCard: View {
     @State private var loaded = false
     @State private var failed = false
     @State private var editing: PostDraft?
+    @Environment(\.cardFill) private var fill
 
     private static let handles = ["fastsign.app", "agora.app.be", "agenceimage.be", "minimalist.belgium"]
 
@@ -144,7 +145,7 @@ struct ScheduledPostsCard: View {
             }
         }
         .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
         .glassCard()
         .task { await load() }
         .sheet(item: $editing) { d in

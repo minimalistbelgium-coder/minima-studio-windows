@@ -50,7 +50,8 @@ struct TodayView: View {
             }
 
             Columns(minLeft: 520, rightWidth: 320, equalHeight: true) {
-                ToDoCard(limit: 3)
+                // « À traiter » garde sa hauteur ; c'est la carte des publications qui va jusqu'en bas.
+                ToDoCard(limit: 3).environment(\.cardFill, false)
                 ScheduledPostsCard(compact: true)
             } right: {
                 WeekAgenda(missions: data.missions)

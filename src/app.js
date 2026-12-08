@@ -322,7 +322,7 @@ function routesFor() {
     const req = S.missions.filter((m) => m.status === 'requested').length;
     return [['home', 'Accueil', I.home, 0, 0, 1, 'tab'], ['projects', 'Missions', I.film, 0, req, 1, 'tab'], ['agenda', 'Agenda', I.cal, 0, 0, 0, 'tab'],
       ['clients', 'Clients', I.team, 0, agenceReq().length, 0, 'tab'], ['finance', 'Finances', I.euro, 0, 0, 1, 'tab'],
-      ['apps', 'Marques', I.apps, 0, 0, 0, ''], ['agence', 'Agence Image', I.film, 0, 0, 0, ''], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), '']),
+      ['apps', 'Marques', I.apps, 0, 0, 0, 'tab'], ['agence', 'Agence Image', I.film, 0, 0, 0, ''], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), '']),
       ['team', 'Réglages', I.gear, 0, 0, 1, 'icon']];
   }
   if (isClient()) return [['projects', 'Projets', I.home, 0, S.missions.filter((m) => awaitsClient(m) && m.delivery_url).length, 1, 'tab'], ...(S.me.client_sees_prices ? [['billing', 'Dépenses', I.euro, 0, 0, 1, 'tab']] : [])];
@@ -330,11 +330,10 @@ function routesFor() {
     ['earnings', 'Revenus', I.euro, 0, 0, 1, 'tab'], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), ''])];
 }
 // Onglet du haut qui s'allume pour la page affichée (les sous-pages allument leur onglet parent).
-const activeTab = () => (S.route === 'projects' && S.projView === 'cal' ? 'agenda' : S.route === 'agence' ? 'clients' : S.route === 'apps' ? 'finance' : S.route);
+const activeTab = () => (S.route === 'projects' && S.projView === 'cal' ? 'agenda' : S.route === 'agence' ? 'clients' : S.route);
 // Sous-onglets en haut de page (Clients : Minimalist / Agence Image ; Finances : Finances / Marques).
 function subSeg(items) { return `<div class="seg subseg" style="margin-bottom:16px">${items.map(([k, t]) => `<button class="${S.route === k ? 'on' : ''}" data-go="${k}">${t}</button>`).join('')}</div>`; }
 const CLIENT_SUB = [['clients', 'Minimalist'], ['agence', 'Agence Image']];
-const FIN_SUB = [['finance', 'Finances'], ['apps', 'Marques']];
 // Clients : d'abord la liste, puis la fiche du client (missions ou reels, factures, statistiques).
 function clientRows(ids) {
   return ids.map((c) => {
@@ -807,7 +806,7 @@ function render(anim = false) {
   const tabs = routes.filter((r) => r[5]).map(([k, t, ic, , badge]) => `<button class="${at === k ? 'on' : ''}" data-go="${k}" data-tab="1" aria-label="${t}">${ic}<span>${t}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('');
   const hasTools = routes.some((r) => r[0] === 'tools' || r[0] === 'derush');
   const toolsOn = S.route === 'tools' || S.route === 'derush';
-  const cta = isAdmin() ? `<button class="btn pri sm tn-cta" data-act="newmission">${small(I.plus)}Nouvelle mission</button>` : isClient() ? `<button class="btn pri sm tn-cta" data-go="new">${small(I.plus)}Nouvelle demande</button>` : '';
+  const cta = isAdmin() ? `<button class="btn pri sm tn-cta" data-act="newmission" aria-label="Nouvelle mission">${small(I.plus)}<span class="tn-cta-l">Nouvelle mission</span></button>` : isClient() ? `<button class="btn pri sm tn-cta" data-go="new">${small(I.plus)}<span class="tn-cta-l">Nouvelle demande</span></button>` : '';
   const role = isAdmin() ? 'Admin' : isClient() ? esc(myClientLabel() || 'Client') : 'Monteur';
   const y = window.scrollY;
   app.innerHTML = `
@@ -841,7 +840,7 @@ function page() {
     case 'home': return isAdmin() ? homeAdmin() : homeEditor();
     case 'projects': return S.projView === 'cal' ? agendaPage() : isClient() ? clientHome() : projectsPage();
     case 'agenda': return agendaPage();
-    case 'finance': return isAdmin() ? subSeg(FIN_SUB) + financePage() : financePage();
+    case 'finance': return financePage();
     case 'earnings': return earningsPage();
     case 'new': return newProjectPage();
     case 'billing': return clientBillingPage();
@@ -851,7 +850,7 @@ function page() {
     case 'tools': return window.MSTools ? window.MSTools.page() : '';
     case 'agence': return isAdmin() ? subSeg(CLIENT_SUB) + agencePage() : '';
     case 'clients': return isAdmin() ? clientsPage() : '';
-    case 'apps': if (!isAdmin()) return ''; if (!S.apps && !S.appsLoading) queueMicrotask(() => loadApps()); return subSeg(FIN_SUB) + appsPage();
+    case 'apps': if (!isAdmin()) return ''; if (!S.apps && !S.appsLoading) queueMicrotask(() => loadApps()); return appsPage();
     default: return '';
   }
 }

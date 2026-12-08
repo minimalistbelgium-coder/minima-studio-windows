@@ -203,27 +203,60 @@ struct AgenceChip: View {
 /// Chiffre d'affaires facturé sur 6 mois : barres grises, le mois en cours en violet.
 struct RevenueBars: View {
     @EnvironmentObject var data: DataStore
+    @State private var sel: Int? = nil
+
+    private func short(_ v: Double) -> String {
+        if v >= 1000 { return String(format: "%.1f k", v / 1000).replacingOccurrences(of: ".", with: ",") }
+        return "\(Int(v.rounded()))"
+    }
+
     var body: some View {
         let months = Array(data.monthlyFinance(endingAt: Date(), count: 6))
         let maxV = Swift.max(1, months.map(\.billed).max() ?? 1)
+        let idx = Swift.min(sel ?? months.count - 1, Swift.max(0, months.count - 1))
+        let total = months.reduce(0) { $0 + $1.billed }
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 TitleWithTrait(text: "Chiffre d'affaires", color: Theme.brandY)
                 Spacer()
                 Text("6 mois").font(.ms(size: 12)).foregroundStyle(Theme.muted)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                ForEach(Array(months.enumerated()), id: \.offset) { i, mo in
-                    VStack(spacing: 6) {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(i == months.count - 1 ? Theme.violet : Theme.track)
-                            .frame(height: Swift.max(4, 110 * mo.billed / maxV))
-                            .frame(height: 110, alignment: .bottom)
-                            .help("\(mo.label) : \(Money.eur(mo.billed.rounded()))")
-                        Text(mo.label).font(.ms(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity)
+            if months.indices.contains(idx) {
+                let cur = months[idx]
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Money.eur(cur.billed.rounded())).font(.mh(26)).foregroundStyle(Theme.text)
+                    Text(idx == months.count - 1 ? "\(cur.label), mois en cours" : cur.label)
+                        .font(.ms(size: 12)).foregroundStyle(Theme.muted)
                 }
+            }
+            GeometryReader { g in
+                let h = Swift.max(50, g.size.height - 40)
+                HStack(alignment: .bottom, spacing: 8) {
+                    ForEach(Array(months.enumerated()), id: \.offset) { i, mo in
+                        Button { sel = i } label: {
+                            VStack(spacing: 5) {
+                                Text(short(mo.billed))
+                                    .font(.ms(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(i == idx ? Theme.text : Theme.muted)
+                                    .lineLimit(1).minimumScaleFactor(0.7)
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(i == idx ? Theme.violet : Theme.violet.opacity(0.22))
+                                    .frame(height: Swift.max(4, h * mo.billed / maxV))
+                                Text(mo.label).font(.ms(size: 10.5)).foregroundStyle(i == idx ? Theme.text : Theme.muted).lineLimit(1)
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("\(mo.label) : \(Money.eur(mo.billed.rounded()))")
+                    }
+                }
+            }
+            .frame(minHeight: 170, maxHeight: .infinity)
+            HStack {
+                Text("Total sur 6 mois").font(.ms(size: 12)).foregroundStyle(Theme.muted)
+                Spacer()
+                Text(Money.eur(total.rounded())).font(.ms(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
             }
         }
         .card()

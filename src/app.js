@@ -321,7 +321,7 @@ function routesFor() {
   if (isAdmin()) {
     const req = S.missions.filter((m) => m.status === 'requested').length;
     return [['home', 'Accueil', I.home, 0, 0, 1, 'tab'], ['projects', 'Missions', I.film, 0, req, 1, 'tab'], ['agenda', 'Agenda', I.cal, 0, 0, 0, 'tab'],
-      ['clients', 'Clients', I.team, 0, agenceReq().length, 0, 'tab'], ['finance', 'Finances', I.euro, 0, 0, 1, 'tab'],
+      ['clients', 'Clients', I.team, 0, 0, 0, 'tab'], ['finance', 'Finances', I.euro, 0, 0, 1, 'tab'],
       ['apps', 'Marques', I.apps, 0, 0, 0, 'tab'], ['agence', 'Agence Image', I.film, 0, 0, 0, ''], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), '']),
       ['team', 'Réglages', I.gear, 0, 0, 1, 'icon']];
   }
@@ -330,10 +330,9 @@ function routesFor() {
     ['earnings', 'Revenus', I.euro, 0, 0, 1, 'tab'], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), ''])];
 }
 // Onglet du haut qui s'allume pour la page affichée (les sous-pages allument leur onglet parent).
-const activeTab = () => (S.route === 'projects' && S.projView === 'cal' ? 'agenda' : S.route === 'agence' ? 'clients' : S.route);
+const activeTab = () => (S.route === 'projects' && S.projView === 'cal' ? 'agenda' : S.route);
 // Sous-onglets en haut de page (Clients : Minimalist / Agence Image ; Finances : Finances / Marques).
 function subSeg(items) { return `<div class="seg subseg" style="margin-bottom:16px">${items.map(([k, t]) => `<button class="${S.route === k ? 'on' : ''}" data-go="${k}">${t}</button>`).join('')}</div>`; }
-const CLIENT_SUB = [['clients', 'Minimalist'], ['agence', 'Agence Image']];
 // Clients : d'abord la liste, puis la fiche du client (missions ou reels, factures, statistiques).
 function clientRows(ids) {
   return ids.map((c) => {
@@ -348,9 +347,9 @@ function clientTable(rows, ag) {
 }
 function clientsPage() {
   const ag = agenceClients();
-  if (S.cview && !ag.has(S.cview) && client(S.cview)) return `${subSeg(CLIENT_SUB)}${clientFiche(client(S.cview), false)}`;
+  if (S.cview && !ag.has(S.cview) && client(S.cview)) return clientFiche(client(S.cview), false);
   const rows = clientRows(S.clients.filter((c) => !ag.has(c.id)));
-  return `${subSeg(CLIENT_SUB)}${header('Minimalist Belgium', 'Clients', `<button class="btn" data-act="newclient">${small(I.plus)}Nouveau client</button>`)}${clientTable(rows, false)}`;
+  return `${header('Minimalist Belgium', 'Clients', `<button class="btn" data-act="newclient">${small(I.plus)}Nouveau client</button>`)}${clientTable(rows, false)}`;
 }
 function clientFiche(c, ag) {
   const ms = S.missions.filter((m) => m.client_id === c.id);
@@ -816,6 +815,7 @@ function render(anim = false) {
       <span class="tn-sep"></span>
       <div class="navs tn-tabs">${nav}</div>
       <span style="flex:1"></span>
+      ${isAdmin() ? `<button class="tn-ag ${S.route === 'agence' ? 'on' : ''}" data-go="agence" aria-label="L'Agence Image${agenceReq().length ? ` : ${agenceReq().length} reels à assigner` : ''}" title="L'Agence Image"><i>agence</i><b>image</b>${agenceReq().length ? `<span class="badge">${agenceReq().length}</span>` : ''}</button><span class="tn-sep" style="margin:0 4px"></span>` : ''}
       ${hasTools ? `<button class="tn-ic ${toolsOn ? 'on' : ''}" data-act="toolsmenu" aria-label="Outils" aria-haspopup="menu" title="Outils">${I.tools}</button>` : ''}
       <button class="tn-ic ${S.route === 'notifs' ? 'on' : ''}" data-act="notifpop" aria-haspopup="dialog" aria-label="Activité" title="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
       ${isAdmin() ? `<button class="tn-ic ${S.route === 'team' ? 'on' : ''}" data-go="team" aria-label="Réglages" title="Réglages">${I.gear}</button>` : ''}
@@ -848,7 +848,7 @@ function page() {
     case 'team': return teamPage();
     case 'derush': return window.MSDerush ? window.MSDerush.page() : '';
     case 'tools': return window.MSTools ? window.MSTools.page() : '';
-    case 'agence': return isAdmin() ? subSeg(CLIENT_SUB) + agencePage() : '';
+    case 'agence': return isAdmin() ? agencePage() : '';
     case 'clients': return isAdmin() ? clientsPage() : '';
     case 'apps': if (!isAdmin()) return ''; if (!S.apps && !S.appsLoading) queueMicrotask(() => loadApps()); return appsPage();
     default: return '';
@@ -1895,7 +1895,7 @@ function renderSheet(keep = false) {
     const sub = r ? `<div class="row" style="flex-wrap:wrap;gap:8px">${pill(r.status, SCHED_COLOR[r.status] || '#8B8D94')}<span class="lbl">${esc(r.format)} · ${esc(cap(d(r.at).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })))} à ${d(r.at).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}</span></div>` : '';
     return sheetWrap(r ? bn : 'Programme de publication', r ? r.title : 'Nouvelle publication', sub, schedForm(r), keep, true);
   }
-  if (s.type === 'account') return sheetWrap(isAdmin() ? 'Admin' : isClient() ? myClientLabel() || 'Client' : 'Monteur', 'Mon compte', '', accountBody(), keep, true);
+  if (s.type === 'account') return sheetWrap(isAdmin() ? 'Admin' : isClient() ? myClientLabel() || 'Client' : 'Monteur', 'Mon compte', '', `<div class="row acc-theme" style="justify-content:space-between;align-items:center;margin-bottom:14px"><span>Thème sombre</span>${themeToggle('a')}</div>${accountBody()}`, keep, true);
 }
 async function loadComments(id) {
   const { data } = await sb.from('mission_comments').select('*').eq('mission_id', id).order('created_at');

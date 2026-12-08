@@ -3,7 +3,7 @@ import Supabase
 
 enum Route: Hashable {
     // admin
-    case today, missions, agenda, clients, team, finances, time, apps, updates, derush, tools
+    case today, missions, agenda, clients, team, finances, time, apps, updates, derush, tools, agence
     // monteur
     case myDashboard, myMissions, myFinances
     // client
@@ -80,6 +80,7 @@ struct ShellView: View {
             case .team, .clients, .updates: SettingsHub()
             case .finances, .time: FinancesHub()
             case .apps: AppsStatsView()
+            case .agence: AgenceView()
             case .derush: DerushView()
             case .tools: ToolsView()
             default: TodayView()
@@ -278,12 +279,18 @@ private struct Sidebar: View {
         .padding(.leading, 8).padding(.vertical, 8)
     }
 
+    private var agenceBadge: Int {
+        let c = Set(data.missions.filter { ($0.brief ?? "").contains(AgenceView.marker) }.compactMap(\.client_id))
+        return data.missions.filter { $0.status == "requested" && c.contains($0.client_id ?? "") }.count
+    }
+
     @ViewBuilder private var items: some View {
             if app.isAdmin {
                 item("Accueil", "house", .today, live: data.liveSessions.count)
                 item("Missions", "film.stack", .missions, badge: data.missions.filter(\.isOpen).count)
                 item("Finances", "eurosign.circle", .finances)
                 item("Marques", "square.grid.2x2", .apps)
+                item("Agence Image", "sparkles.rectangle.stack", .agence, badge: agenceBadge)
                 item("Dérush", "scissors", .derush)
                 item("Outils", "gauge.with.dots.needle.67percent", .tools)
                 item("Réglages", "gearshape", .team)

@@ -402,7 +402,7 @@ function agencePage() {
   const req = agenceReq();
   return `<div class="ag ag-card" style="padding:22px 24px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:14px"><div><span class="ag-word" style="font-size:30px"><i>agence</i> <b>image</b></span>
     <p style="margin:8px 0 0;opacity:.75;font-size:14px">${req.length ? `${req.length} reel${req.length > 1 ? 's' : ''} à lancer. Choisis un client pour fixer le budget et le monteur : le prix habituel est proposé.` : 'Clients, scripts, factures, messages et statistiques : tout l’espace client, connecté avec ton compte Minima.'}</p></div>
-    <button class="btn" data-act="agenceopen">Ouvrir l'espace agence ↗</button></div></div>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn" data-act="agstats">Statistiques du site</button><button class="btn" data-act="agenceopen">Ouvrir l'espace agence ↗</button></div></div></div>
   <div style="margin-top:14px">${clientTable(clientRows(S.clients.filter((c) => ag.has(c.id))), true)}</div>`;
 }
 const toolsRoute = () => (window.MSTools ? [['tools', 'Outils', I.gauge, 0, 0, 0]] : []);
@@ -2472,11 +2472,11 @@ function schedForm(r) {
       ${r ? `<button class="btn danger" type="button" data-act="scheddel" data-id="${r.id}" style="flex:1">Supprimer</button>` : ''}</div></form>`;
 }
 function appsPage() {
-  const A = S.apps; const base = A?.base?.ok ? A.base : null; const store = A?.store?.ok ? A.store : null; const site = A?.site?.ok ? A.site : null;
+  const A = S.apps; const base = A?.base?.ok ? A.base : null; const store = A?.store?.ok ? A.store : null; const site = A?.site?.ok ? A.site : null; const agsite = A?.agsite?.ok ? A.agsite : null;
   const when = A?.cached || A?.at;
   const right = `<button class="btn" data-act="appsrefresh" ${S.appsLoading ? 'disabled' : ''}>${S.appsLoading ? 'Chargement…' : 'Actualiser'}</button>`;
   const tab = S.appsTab || 'summary';
-  const tabs = `<div class="tabs-bar" role="tablist">${[['summary', 'Résumé'], ['apps', 'Apps'], ['pubs', 'Publications'], ['site', 'Site']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-set="appsTab:${k}">${l}</button>`).join('')}</div>`;
+  const tabs = `<div class="tabs-bar" role="tablist">${[['summary', 'Résumé'], ['apps', 'Apps'], ['pubs', 'Publications'], ['site', 'Sites']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-set="appsTab:${k}">${l}</button>`).join('')}</div>`;
   if (!A) return `${header('Comment vont tes apps, tes comptes et ton site', 'Marques', right)}${tabs}<div class="tab-body" key="${tab}">${tab === 'pubs' ? `${postsCard(false)}<div id="apps-sched">${schedSection()}</div>` : '<div class="card"><div class="empty">Chargement des statistiques…</div></div>'}</div>`;
   const dl30 = store ? store.apps.reduce((a, x) => a + x.downloads, 0) : null;
   const proc30 = store ? store.apps.reduce((o, x) => { Object.entries(x.proceeds).forEach(([c, v]) => { o[c] = (o[c] || 0) + v; }); return o; }, {}) : null;
@@ -2496,9 +2496,13 @@ function appsPage() {
     ${appCard('MinimaClap', '#C9A400', 'clap', base.minimaclap.devices != null ? { total: base.minimaclap.devices, new30: base.minimaclap.devices_new30, active7: base.minimaclap.devices_active7, active30: base.minimaclap.devices_active30, note: 'MinimaClap n\'a pas de compte : un utilisateur = un iPhone.' } : null, [nfmt(base.minimaclap.projects30 ?? base.minimaclap.projects), `projet(s) · ${nfmt(base.minimaclap.joins30)} connexion(s) QR`])}
     ${appCard('Agora', '#6F5FBF', 'Agora', null, [nfmt(base.agora.posts30 ?? base.agora.posts), `publications suivies · ${nfmt(base.agora.translations)} traductions`])}
   </div>` : `<div class="card"><div class="empty">${esc(A?.base?.error || A?.error || 'Statistiques des apps indisponibles.')}</div></div>`;
-  const siteCard = site ? `<div class="card" style="margin-top:16px"><div class="card-head" style="padding:0 0 10px"><h2>minimalistbelgium.com · 30 jours</h2><span class="lbl">${nfmt(site.days.reduce((a, x) => a + x.visits, 0))} visites · ${nfmt(site.days.reduce((a, x) => a + x.views, 0))} pages vues</span></div>
-    ${miniBars(site.days, (x) => x.visits, (x) => `${x.d} : ${x.visits} visites`)}
-    <div class="site-cols"><div><div class="sub-h" style="padding-left:0">Pages les plus vues</div>${topList(site.pages, (k) => (k === '/' ? 'Accueil' : k))}</div><div><div class="sub-h" style="padding-left:0">Pays</div>${topList(site.countries)}</div><div><div class="sub-h" style="padding-left:0">Provenance</div>${topList(site.refs)}</div></div></div>` : '';
+  // Sites : minimalistbelgium.com et agenceimage.be (Cloudflare Web Analytics), au choix.
+  const siteKey = S.siteSel === 'ag' ? 'ag' : 'mb'; const cur = siteKey === 'ag' ? agsite : site;
+  const siteSeg = `<div class="seg" style="margin-bottom:14px"><button class="${siteKey === 'mb' ? 'on' : ''}" data-set="siteSel:mb">minimalistbelgium.com</button><button class="${siteKey === 'ag' ? 'on' : ''}" data-set="siteSel:ag">agenceimage.be</button></div>`;
+  const siteCard = cur ? `${siteSeg}<div class="card${siteKey === 'ag' ? ' ag-site' : ''}"><div class="card-head" style="padding:0 0 10px"><h2 class="h2t" style="--c:${siteKey === 'ag' ? '#253244' : 'var(--v)'}">${siteKey === 'ag' ? 'agenceimage.be' : 'minimalistbelgium.com'} · 30 jours</h2><span class="lbl">${nfmt(cur.days.reduce((a, x) => a + x.visits, 0))} visites · ${nfmt(cur.days.reduce((a, x) => a + x.views, 0))} pages vues · 7 derniers jours : ${nfmt(cur.week?.visits || 0)} visites</span></div>
+    ${cur.days.length ? miniBars(cur.days, (x) => x.visits, (x) => `${x.d} : ${x.visits} visites`) : '<div class="empty">Pas encore de visite enregistrée.</div>'}
+    <div class="site-cols"><div><div class="sub-h" style="padding-left:0">Pages les plus vues</div>${topList(cur.pages, (k) => (k === '/' ? 'Accueil' : k))}</div><div><div class="sub-h" style="padding-left:0">Pays</div>${topList(cur.countries)}</div><div><div class="sub-h" style="padding-left:0">Provenance</div>${topList(cur.refs)}</div></div></div>`
+    : (site || agsite ? `${siteSeg}<div class="card"><div class="empty">${esc((siteKey === 'ag' ? A?.agsite?.error : A?.site?.error) || 'Statistiques indisponibles pour ce site.')}</div></div>` : '');
   const dlCard = store ? `<div class="card"><div class="card-head flat"><h2>Téléchargements · 30 jours</h2><span class="lbl">${nfmt(dl30)} au total${store.lastDay ? ` · dernier rapport Apple : ${esc(dshort(fromYmd(store.lastDay)))}` : ''}</span></div>${miniBars(store.daily, (x) => x.n, (x) => `${x.d} : ${x.n} téléchargement${x.n > 1 ? 's' : ''}`)}</div>` : '';
   const visCard = site ? `<div class="card"><div class="card-head flat"><h2>Visites du site · 30 jours</h2><span class="lbl">${nfmt(site.days.reduce((a, x) => a + x.visits, 0))} visites</span></div>${miniBars(site.days, (x) => x.visits, (x) => `${x.d} : ${x.visits} visites`)}</div>` : '';
   let body;
@@ -2564,6 +2568,7 @@ async function setStatus(m, s) {
   await offerNotifyClient(m, s);
 }
 const ACTIONS = {
+  agstats() { S.route = 'apps'; S.appsTab = 'site'; S.siteSel = 'ag'; render(true); window.scrollTo(0, 0); },
   notifpop() {
     if (document.getElementById('notif-pop')) return closeNotifPop();
     closePop(); closeStMenu();

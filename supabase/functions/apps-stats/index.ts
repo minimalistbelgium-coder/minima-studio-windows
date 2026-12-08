@@ -257,11 +257,12 @@ async function schedule() {
 }
 
 // ---------- Cloudflare Web Analytics ----------
-async function website(s: Record<string, string>) {
-  if (!s.cf_api_token || !s.cf_account_id || !s.cf_site_tag) return { ok: false, missing: true };
+// host : agenceimage.be a son propre suivi Web Analytics ; on filtre sur le nom de domaine (pas besoin de son site tag).
+async function website(s: Record<string, string>, host?: string) {
+  if (!s.cf_api_token || !s.cf_account_id || (!host && !s.cf_site_tag)) return { ok: false, missing: true };
   const from = ymd(daysAgo(30)), to = ymd(new Date()), from7 = ymd(daysAgo(7));
-  const filt = (f: string) => `{siteTag: $site, date_geq: "${f}", date_leq: "${to}"}`;
-  const query = `query($acc: String!, $site: String!) { viewer { accounts(filter: {accountTag: $acc}) {
+  const filt = (f: string) => host ? `{requestHost: "${host}", date_geq: "${f}", date_leq: "${to}"}` : `{siteTag: $site, date_geq: "${f}", date_leq: "${to}"}`;
+  const query = `query($acc: String!${host ? '' : ', $site: String!'}) { viewer { accounts(filter: {accountTag: $acc}) {
     days: rumPageloadEventsAdaptiveGroups(limit: 40, filter: ${filt(from)}, orderBy: [date_ASC]) { count sum { visits } dimensions { date } }
     pages: rumPageloadEventsAdaptiveGroups(limit: 8, filter: ${filt(from)}, orderBy: [count_DESC]) { count dimensions { requestPath } }
     countries: rumPageloadEventsAdaptiveGroups(limit: 6, filter: ${filt(from)}, orderBy: [count_DESC]) { count dimensions { countryName } }
@@ -270,7 +271,7 @@ async function website(s: Record<string, string>) {
   } } }`;
   const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
     method: 'POST', headers: { Authorization: `Bearer ${s.cf_api_token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ query, variables: { acc: s.cf_account_id, site: s.cf_site_tag } }),
+    body: JSON.stringify({ query, variables: host ? { acc: s.cf_account_id } : { acc: s.cf_account_id, site: s.cf_site_tag } }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.errors?.length) return { ok: false, error: (j.errors?.[0]?.message || `Cloudflare ${r.status}`).slice(0, 200) };
@@ -351,16 +352,17 @@ Deno.serve(async (req) => {
     if (c && Date.now() - new Date(c.at).getTime() < 3600_000) return json({ ...c.data, sched: await schedule(), cached: c.at });
   }
   const s = await secrets();
-  const [base, store, site, ig, subs, ph] = await Promise.all([
+  const [base, store, site, ig, subs, ph, agsite] = await Promise.all([
     fastsign(s.fastsign_stats_key).catch((e) => ({ ok: false, error: String(e) })),
     appStore(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
     website(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
     instagram(s.fastsign_stats_key).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
     subscriptions(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
     posthog(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
+    website(s, 'agenceimage.be').catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
   ]);
   // Le programme se lit après Instagram (qui coche les posts publiés) et n'est jamais mis en cache
-  const out = { base, store, site, ig, subs, ph, at: new Date().toISOString() };
+  const out = { base, store, site, ig, subs, ph, agsite, at: new Date().toISOString() };
   await sb.from('app_stats_cache').upsert({ key: 'all', data: out, at: out.at });
   return json({ ...out, sched: await schedule() });
 });

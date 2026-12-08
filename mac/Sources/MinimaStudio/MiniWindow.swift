@@ -241,10 +241,14 @@ struct TrackerHint: View {
                 }
             default:
                 if let key = tracker.unlinkedProject {
-                    Text("Projet « \(key) » non lié").font(.system(size: 11.5)).foregroundStyle(Theme.amber).lineLimit(1)
+                    Text(tracker.relinkKey == key ? "Changer la mission du projet « \(key) »" : "Projet « \(key) » non lié")
+                        .font(.system(size: 11.5)).foregroundStyle(Theme.amber).lineLimit(1)
                     LinkProjectMenu(projectKey: key)
                 } else {
                     Text(line).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(compact ? 1 : 2)
+                    if !compact, !tracker.manual, tracker.mission != nil, tracker.projectName != nil {
+                        Button("Pas la bonne mission ?") { tracker.startRelink() }.buttonStyle(MiniButton())
+                    }
                     if !compact, case .waiting = tracker.status, tracker.premiereOpen {
                         Button("Diagnostic") { DiagnosticWindow.show(tracker: tracker) }.buttonStyle(MiniButton())
                     }
@@ -281,7 +285,7 @@ struct LinkProjectMenu: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Menu("Associer à une mission") {
+            Menu(tracker.relinkKey == projectKey ? "Choisir la bonne mission" : "Associer à une mission") {
                 ForEach(candidates) { m in
                     Button("\(data.client(m.client_id)?.name ?? "Sans client") · \(m.title)") {
                         Task { @MainActor in await tracker.link(projectKey: projectKey, to: m) }
@@ -293,13 +297,17 @@ struct LinkProjectMenu: View {
             .fixedSize()
             .padding(.horizontal, 10).frame(height: 26)
             .background(Theme.blue.opacity(0.18), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-            Button("Ignorer") { tracker.ignoreCurrentProject() }.buttonStyle(MiniButton())
+            if tracker.relinkKey == projectKey {
+                Button("Annuler") { tracker.cancelRelink() }.buttonStyle(MiniButton())
+            } else {
+                Button("Ignorer") { tracker.ignoreCurrentProject() }.buttonStyle(MiniButton())
+            }
         }
     }
 
     private var candidates: [Mission] {
         let me = app.profile?.id ?? ""
-        return data.missions.filter { $0.isOpen && (app.isAdmin || data.memberIds(of: $0.id).contains(me)) }
+        return data.missions.filter { $0.isOpen && $0.id != tracker.mission?.id && (app.isAdmin || data.memberIds(of: $0.id).contains(me)) }
     }
 }
 

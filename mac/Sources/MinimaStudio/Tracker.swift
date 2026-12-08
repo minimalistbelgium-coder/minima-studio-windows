@@ -40,6 +40,8 @@ final class Tracker: ObservableObject {
     @Published private(set) var baseSeconds: Double = 0
     @Published private(set) var manual = false
     @Published var unlinkedProject: String?
+    /// Projet que l'utilisateur veut rattacher à une autre mission (après une erreur de clic).
+    @Published var relinkKey: String?
     @Published private(set) var axTrusted = AXIsProcessTrusted()
     /// Pour l'écran Diagnostic : ce que l'app lit dans les fenêtres de Premiere.
     @Published private(set) var seenTitles: [String] = []
@@ -182,9 +184,24 @@ final class Tracker: ObservableObject {
         map[projectKey] = m.id
         UserDefaults.standard.set(map, forKey: "premiereLinks")
         unlinkedProject = nil
+        relinkKey = nil
         _ = try? await supa.rpc("link_premiere", params: ["m": m.id, "key": projectKey]).execute()
         await data?.reload()
         await tick()
+    }
+
+    /// « Pas la bonne mission ? » : rouvre le choix de mission pour le projet ouvert.
+    func startRelink() {
+        guard let name = projectName else { return }
+        let k = Self.key(for: name)
+        dismissedProjects.remove(k)
+        relinkKey = k
+        unlinkedProject = k
+    }
+
+    func cancelRelink() {
+        relinkKey = nil
+        unlinkedProject = nil
     }
 
     func ignoreCurrentProject() {
@@ -249,7 +266,7 @@ final class Tracker: ObservableObject {
             target = matchMission(key: key, data: data, userId: userId)
             if target == nil {
                 if !dismissedProjects.contains(key) && unlinkedProject != key { unlinkedProject = key }
-            } else if unlinkedProject == key {
+            } else if unlinkedProject == key && relinkKey != key {
                 unlinkedProject = nil
             }
         }
@@ -328,10 +345,12 @@ final class Tracker: ObservableObject {
     }
 
     private func matchMission(key: String, data: DataStore, userId: String) -> Mission? {
+        // Le lien enregistré sur le serveur prime : une correction faite ailleurs s'applique partout.
+        let mine = data.missions.filter { isAdminUser || data.memberIds(of: $0.id).contains(userId) }
+        if let m = mine.first(where: { ($0.premiere_key ?? "").lowercased() == key }) { return m }
         let map = UserDefaults.standard.dictionary(forKey: "premiereLinks") as? [String: String] ?? [:]
         if let id = map[key], let m = data.mission(id) { return m }
-        let mine = data.missions.filter { isAdminUser || data.memberIds(of: $0.id).contains(userId) }
-        return mine.first { ($0.premiere_key ?? "").lowercased() == key }
+        return nil
     }
 
     // MARK: Sessions en base

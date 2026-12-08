@@ -290,7 +290,7 @@ private struct SpeedGauge: View {
                     .shadow(color: color.opacity(0.55), radius: 9)
                     .opacity(f > 0 ? 1 : 0)
                     .frame(width: r * 2, height: r * 2).position(c)
-                    .animation(.linear(duration: 0.2), value: f)
+                    .animation(.spring(response: 0.7, dampingFraction: 0.9), value: f)
                 ForEach(Array(scale.enumerated()), id: \.offset) { i, v in
                     let a = (-135 + Double(i) / Double(scale.count - 1) * 270) * .pi / 180
                     Text(v >= 1000 ? "\(Int(v / 1000))k" : "\(Int(v))")
@@ -302,7 +302,7 @@ private struct SpeedGauge: View {
                         .offset(y: -(r - 16) / 2)
                         .rotationEffect(.degrees(-135 + f * 270))
                         .position(c)
-                        .animation(.linear(duration: 0.2), value: f)
+                        .animation(.spring(response: 0.7, dampingFraction: 0.9), value: f)
                 }
             }
         }

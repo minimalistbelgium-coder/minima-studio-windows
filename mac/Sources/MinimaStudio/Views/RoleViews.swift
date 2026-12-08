@@ -508,6 +508,23 @@ struct ClientProjectsView: View {
                             }
                             StatusPill(status: m.status)
                         }
+                        if ["v1_delivered", "fix_delivered"].contains(m.status), let u = m.delivery_url.flatMap(URL.init(string:)) {
+                            // Vidéo à valider : la vignette ouvre Frame.io, la validation se fait dans la fiche.
+                            Button { NSWorkspace.shared.open(u) } label: {
+                                ZStack(alignment: .bottomLeading) {
+                                    LinearGradient(colors: [Color(hex: "2C2C2E"), Color(hex: "111113")], startPoint: .topLeading, endPoint: .bottomTrailing)
+                                    Image(systemName: "play.fill").font(.ms(size: 16, weight: .bold)).foregroundStyle(Color(hex: "0A0A0A"))
+                                        .frame(width: 46, height: 46).background(Color.white.opacity(0.92), in: Circle())
+                                        .shadow(color: .black.opacity(0.35), radius: 10, y: 6)
+                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    Text("\(m.status == "fix_delivered" ? "Corrections" : "V1") · ouvrir dans Frame.io ↗").font(.ms(size: 12, weight: .bold)).foregroundStyle(.white).padding(12)
+                                }
+                                .frame(height: 150).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                            .help("Regarder la vidéo dans Frame.io")
+                        }
                         if editing == m.id {
                             HStack(spacing: 8) {
                                 TextField("Colle ton lien WeTransfer ou Drive", text: $link).input()

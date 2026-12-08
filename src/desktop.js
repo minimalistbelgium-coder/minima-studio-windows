@@ -100,17 +100,18 @@ const links = () => { try { return JSON.parse(localStorage.getItem('premiereLink
 
 function matchMission(key) {
   const { S, memberIds } = window.MS;
-  const id = links()[key];
-  const m = id && S.missions.find((x) => x.id === id);
-  if (m) return m;
+  // Le lien enregistré sur le serveur prime : une correction faite ailleurs s'applique partout.
   const mine = S.missions.filter((x) => me().role === 'admin' || memberIds(x.id).includes(me().id));
-  return mine.find((x) => (x.premiere_key || '').toLowerCase() === key) || null;
+  const byKey = mine.find((x) => (x.premiere_key || '').toLowerCase() === key);
+  if (byKey) return byKey;
+  const id = links()[key];
+  return (id && S.missions.find((x) => x.id === id)) || null;
 }
 
 async function linkProject(key, missionId) {
   const l = links(); l[key] = missionId; localStorage.setItem('premiereLinks', JSON.stringify(l));
   await window.MS.sb.rpc('link_premiere', { m: missionId, key });
-  st.unlinked = null; await window.MS.refresh();
+  st.unlinked = null; st.relink = false; await window.MS.refresh();
 }
 
 // ---------- boucle du chrono ----------
@@ -141,7 +142,7 @@ async function tick() {
     const key = keyFor(st.projectName);
     target = matchMission(key);
     if (!target && !st.dismissed.has(key)) st.unlinked = key;
-    if (target && st.unlinked === key) st.unlinked = null;
+    if (target && st.unlinked === key && !st.relink) st.unlinked = null;
   } else st.unlinked = null;
 
   if (st.mission && st.sessionId && st.mission.id !== target?.id) await endSession(0, null);
@@ -279,9 +280,10 @@ function renderCard() {
     ${st.mission && st.budget ? `<div class="tr-stats"><div><span>À LA CLÉ</span><b style="color:var(--green)">${eur(st.budget)}</b></div><div><span>RATIO</span><b>${r ? eur(Math.round(r)) + ' / h' : '–'}</b></div></div>` : ''}
     <div class="tr-line">${esc(statusLine())}</div>
     ${st.status === 'askAway' ? '<div class="tr-row"><button class="btn pri" data-tr="still">Oui, compter</button><button class="btn" data-tr="away">Non</button></div>' : ''}
-    ${st.unlinked && st.status !== 'askAway' ? `<div class="tr-link"><div class="tr-line" style="color:var(--amber)">Projet « ${esc(st.unlinked)} » non lié</div>
-      <select class="in" data-tr="link"><option value="">Associer à une mission…</option>${mine.map((m) => `<option value="${m.id}">${esc((client(m.client_id)?.name || '') + ' · ' + m.title)}</option>`).join('')}</select>
-      <button class="tr-text" data-tr="dismiss">Ignorer ce projet</button></div>` : ''}
+    ${st.unlinked && st.status !== 'askAway' ? `<div class="tr-link"><div class="tr-line" style="color:var(--amber)">${st.relink ? `Changer la mission du projet « ${esc(st.unlinked)} »` : `Projet « ${esc(st.unlinked)} » non lié`}</div>
+      <select class="in" data-tr="link"><option value="">${st.relink ? 'Choisir la bonne mission…' : 'Associer à une mission…'}</option>${mine.filter((m) => !st.relink || m.id !== st.mission?.id).map((m) => `<option value="${m.id}">${esc((client(m.client_id)?.name || '') + ' · ' + m.title)}</option>`).join('')}</select>
+      ${st.relink ? '<button class="tr-text" data-tr="relink-cancel">Annuler</button>' : '<button class="tr-text" data-tr="dismiss">Ignorer ce projet</button>'}</div>` : ''}
+    ${!st.unlinked && st.mission && !st.manual && st.projectName ? '<button class="tr-text" data-tr="relink">Pas la bonne mission ?</button>' : ''}
     ${st.manual ? '<button class="btn" data-tr="stop" style="width:100%;margin-top:8px">Arrêter le chrono</button>' : ''}
     <button class="tr-text" data-tr="diag">${st.showDiag ? 'Masquer le diagnostic' : 'Diagnostic'}</button>
     ${st.showDiag ? `<div class="tr-diag">Premiere ouvert : ${st.premiereOpen ? 'oui' : 'non'}<br>Au premier plan : ${st.premiereFront ? 'oui' : 'non'}<br>Projet : ${esc(st.projectName || 'aucun')}<br>Titres lus :<br>${st.titles.map((t) => '· ' + esc(t)).join('<br>') || 'aucun'}<br>Version : ${esc(st.version)}</div>` : ''}
@@ -300,6 +302,8 @@ async function onCardClick(e) {
   else if (a === 'away') await answerAway(false);
   else if (a === 'stop') await stopManual();
   else if (a === 'dismiss') { st.dismissed.add(st.unlinked); st.unlinked = null; renderCard(); }
+  else if (a === 'relink' && st.projectName) { const k = keyFor(st.projectName); st.dismissed.delete(k); st.relink = true; st.unlinked = k; renderCard(); }
+  else if (a === 'relink-cancel') { st.relink = false; st.unlinked = null; renderCard(); }
   else if (a === 'diag') { st.showDiag = !st.showDiag; renderCard(); }
   else if (a === 'update') await runUpdate();
 }

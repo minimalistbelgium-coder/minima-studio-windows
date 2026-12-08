@@ -22,27 +22,22 @@ struct ShellView: View {
 
     init(initialRoute: Route? = nil) { self.initialRoute = initialRoute }
 
-    /// Sous cette largeur de fenêtre, la barre latérale se replie en icônes.
+    /// Sous cette largeur de fenêtre, les onglets du haut n'affichent plus que leur icône.
     static let sidebarBreak: CGFloat = 1120
 
     var body: some View {
         GeometryReader { g in
-            // Tout découle de la largeur de la fenêtre : barre latérale, marges et dispositions des pages.
-            let compact = g.size.width < Self.sidebarBreak
-            let side: CGFloat = compact ? 76 : 248
-            let area = Swift.max(0, g.size.width - side)
-            HStack(spacing: 0) {
-                Sidebar(route: $route, compact: compact)
-                    .frame(width: side)
-                VStack(spacing: 0) {
-                    UpdateBanner()
-                    content
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .id(route)
-                        .transition(.opacity)
-                }
-                .frame(width: area)
+            // Tout découle de la largeur de la fenêtre : barre du haut, marges et dispositions des pages.
+            let area = g.size.width
+            VStack(spacing: 0) {
+                TopBar(route: $route, width: area)
+                UpdateBanner()
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .id(route)
+                    .transition(.opacity)
             }
+            .frame(width: area)
             .environment(\.compactLayout, area < 860)
             .environment(\.layoutWidth, area)
         }
@@ -51,8 +46,10 @@ struct ShellView: View {
         .onChange(of: presenter.navTick) { _ in
             if var r = presenter.navRoute {
                 // Les anciennes pages sont devenues des onglets : on ouvre la page qui les contient.
-                if r == .agenda { UserDefaults.standard.set("cal", forKey: "missionsLayout"); r = app.isAdmin ? .missions : app.isClient ? .clientProjects : .myMissions }
-                if r == .clients || r == .updates { r = .team }
+                if r == .agenda && app.isClient { UserDefaults.standard.set("cal", forKey: "missionsLayout"); r = .clientProjects }
+                if r == .clients && !app.isAdmin { r = .team }
+                if r == .updates { r = .team }
+                if r == .apps { UserDefaults.standard.set("apps", forKey: "financesTab"); r = .finances }
                 if r == .time { r = .finances }
                 if r != route { route = r }
             }
@@ -69,18 +66,14 @@ struct ShellView: View {
 
     @ViewBuilder private var content: some View {
         if !data.loaded {
-            VStack(spacing: 12) {
-                ProgressView().controlSize(.small)
-                Muted("Chargement de tes données…")
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            LoadingLogo().frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if app.isAdmin {
             switch route {
-            case .missions, .agenda: MissionsHub { MissionsView() }
-            case .team, .clients, .updates: SettingsHub()
-            case .finances, .time: FinancesHub()
-            case .apps: AppsStatsView()
-            case .agence: AgenceView()
+            case .missions: MissionsHub(fixed: "list") { MissionsView() }
+            case .agenda: MissionsHub(fixed: "cal") { MissionsView() }
+            case .team, .updates: SettingsHub()
+            case .clients, .agence: ClientsHub(agence: route == .agence)
+            case .finances, .time, .apps: FinancesHub()
             case .derush: DerushView()
             case .tools: ToolsView()
             default: TodayView()
@@ -89,7 +82,8 @@ struct ShellView: View {
             MissionsHub { ClientProjectsView() }
         } else {
             switch route {
-            case .myMissions, .agenda: MissionsHub { MyMissionsView() }
+            case .myMissions: MissionsHub(fixed: "list") { MyMissionsView() }
+            case .agenda: MissionsHub(fixed: "cal") { MyMissionsView() }
             case .myFinances: MyFinancesView()
             case .derush: DerushView()
             case .tools: ToolsView()
@@ -177,21 +171,21 @@ struct UpdateBanner: View {
     var body: some View {
         if let r = updater.updateAvailable {
             HStack(spacing: 12) {
-                Image(systemName: "arrow.down.circle.fill").font(.system(size: 16)).foregroundStyle(Theme.blue)
+                Image(systemName: "arrow.down.circle.fill").font(.ms(size: 16)).foregroundStyle(Theme.blue)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Nouvelle version \(r.version) disponible").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
+                    Text("Nouvelle version \(r.version) disponible").font(.ms(size: 13, weight: .semibold)).foregroundStyle(Theme.text)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     if let n = r.notes, !n.isEmpty {
-                        Text(n).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(n).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     if let e = updater.error {
-                        Text(e).font(.system(size: 12)).foregroundStyle(Theme.red).lineLimit(2)
+                        Text(e).font(.ms(size: 12)).foregroundStyle(Theme.red).lineLimit(2)
                     }
                 }
                 Spacer(minLength: 8)
                 if updater.installing {
                     ProgressView().controlSize(.small)
-                    Text(updater.progressText ?? "").font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
+                    Text(updater.progressText ?? "").font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
                 } else {
                     Button("Mettre à jour") { Task { @MainActor in await updater.install(r, tracker: tracker) } }
                         .buttonStyle(PrimaryButton())
@@ -206,127 +200,230 @@ struct UpdateBanner: View {
     }
 }
 
-// MARK: - Barre latérale (panneau flottant en verre)
+// MARK: - Barre du haut (pilule en verre : logo, onglets, outils, notifications, compte)
 
-private struct Sidebar: View {
+/// Logo empilé : minima / studio / petite barre aux 4 couleurs (chargement, connexion).
+struct StackedLogo: View {
+    var size: CGFloat = 44
+    var animate = false
+    @State private var drawn = false
+    var body: some View {
+        VStack(spacing: size * 0.14) {
+            Text("minima").font(.mh(size)).tracking(-size * 0.03).foregroundStyle(Theme.text)
+            Text("studio").font(.ms(size: size * 0.36, weight: .medium)).tracking(size * 0.12).foregroundStyle(Theme.muted)
+            BrandBar(width: size * 1.45, height: size * 0.11)
+                .scaleEffect(x: animate && !drawn ? 0.001 : 1, anchor: .leading)
+        }
+        .onAppear { if animate { withAnimation(.spring(response: 0.9, dampingFraction: 0.85).delay(0.1)) { drawn = true } } }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Minima Studio")
+    }
+}
+
+struct LoadingLogo: View {
+    @State private var breathe = false
+    var body: some View {
+        StackedLogo(size: 44, animate: true)
+            .scaleEffect(breathe ? 0.96 : 1).opacity(breathe ? 0.8 : 1)
+            .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { breathe = true } }
+    }
+}
+
+/// La petite barre aux 4 couleurs du logo.
+struct BrandBar: View {
+    var width: CGFloat = 38
+    var height: CGFloat = 4
+    var body: some View {
+        HStack(spacing: 0) {
+            Theme.brandY; Theme.brandR; Theme.brandV; Theme.brandG
+        }
+        .frame(width: width, height: height)
+        .clipShape(Capsule())
+    }
+}
+
+private struct TopBar: View {
     @EnvironmentObject var app: AppState
     @EnvironmentObject var data: DataStore
     @EnvironmentObject var tracker: Tracker
+    @EnvironmentObject var presenter: Presenter
     @Binding var route: Route
-    var compact = false
+    let width: CGFloat
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var toolsOpen = false
     @Namespace private var nav
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if compact {
-                VStack(spacing: 14) {
-                    AppLogo(size: 30)
-                    NotificationBell()
-                }
-                .frame(maxWidth: .infinity).padding(.top, 38).padding(.bottom, 18)
-            } else {
-                HStack(spacing: 10) {
-                    AppLogo(size: 30)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text("Minima Studio").font(.system(size: 14.5, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
-                        Text(app.profile?.roleLabel ?? "").font(.system(size: 11.5)).foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 4)
-                    NotificationBell()
-                }
-                .padding(.horizontal, 10).padding(.top, 38).padding(.bottom, 22)
-            }
-
-            // La liste défile si la fenêtre est trop basse : le pied (chrono, thème, compte) reste visible.
-            ScrollView(.vertical, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 2) { items }
-            }
-            .frame(maxHeight: .infinity)
-            .padding(.bottom, 8)
-
-            if app.isTeam && !compact {
-                TrackerCard()
-                    .padding(.bottom, 10)
-            }
-
-            ThemeToggle(compact: compact)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 10)
-
-            if let p = app.profile, compact {
-                accountMenu { AvatarView(profile: p, size: 32) }
-                    .frame(maxWidth: .infinity).padding(.bottom, 14)
-            } else if let p = app.profile {
-                HStack(spacing: 10) {
-                    AvatarView(profile: p, size: 30)
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(p.displayName).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
-                        Text("\(p.roleLabel) · v\(AppVersion.current)").font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    accountMenu { Image(systemName: "ellipsis").foregroundStyle(Theme.muted).frame(width: 24, height: 24).contentShape(Rectangle()) }
-                        .frame(width: 24)
-                }
-                .padding(10)
-                .glassCard(radius: 14)
-                .padding(.bottom, 12)
-            }
-        }
-        .padding(.horizontal, compact ? 6 : 12)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .glassSurface(RoundedRectangle(cornerRadius: 20, style: .continuous), fill: Theme.card.opacity(0.5))
-        .padding(.leading, 8).padding(.vertical, 8)
-    }
+    private struct Tab: Identifiable { let id: Route; let title: String; let icon: String; var badge = 0 }
 
     private var agenceBadge: Int {
         let c = Set(data.missions.filter { ($0.brief ?? "").contains(AgenceView.marker) }.compactMap(\.client_id))
         return data.missions.filter { $0.status == "requested" && c.contains($0.client_id ?? "") }.count
     }
 
-    @ViewBuilder private var items: some View {
-            if app.isAdmin {
-                item("Accueil", "house", .today, live: data.liveSessions.count)
-                item("Missions", "film.stack", .missions, badge: data.missions.filter(\.isOpen).count)
-                item("Finances", "eurosign.circle", .finances)
-                item("Marques", "square.grid.2x2", .apps)
-                item("Agence Image", "sparkles.rectangle.stack", .agence, badge: agenceBadge)
-                item("Dérush", "scissors", .derush)
-                item("Outils", "gauge.with.dots.needle.67percent", .tools)
-                item("Réglages", "gearshape", .team)
-            } else if app.isClient {
-                item("Projets", "film.stack", .clientProjects)
-            } else {
-                item("Accueil", "house", .myDashboard)
-                item("Missions", "film.stack", .myMissions, badge: data.missions.filter(\.isOpen).count)
-                item("Revenus", "eurosign.circle", .myFinances)
-                item("Dérush", "scissors", .derush)
-                item("Outils", "gauge.with.dots.needle.67percent", .tools)
-            }
-
+    private var tabs: [Tab] {
+        if app.isAdmin {
+            return [Tab(id: .today, title: "Accueil", icon: "house"),
+                    Tab(id: .missions, title: "Missions", icon: "film.stack", badge: data.missions.filter { $0.status == "requested" }.count),
+                    Tab(id: .agenda, title: "Agenda", icon: "calendar"),
+                    Tab(id: .clients, title: "Clients", icon: "person.2", badge: agenceBadge),
+                    Tab(id: .finances, title: "Finances", icon: "eurosign.circle")]
+        }
+        if app.isClient { return [Tab(id: .clientProjects, title: "Projets", icon: "film.stack")] }
+        return [Tab(id: .myDashboard, title: "Accueil", icon: "house"),
+                Tab(id: .myMissions, title: "Mes missions", icon: "film.stack", badge: data.missions.filter(\.isOpen).count),
+                Tab(id: .agenda, title: "Agenda", icon: "calendar"),
+                Tab(id: .myFinances, title: "Revenus", icon: "eurosign.circle")]
     }
 
-    /// Bouton du compte : un vrai bouton SwiftUI qui ouvre un popover.
-    /// (Un Menu macOS convertit son étiquette en image et perd le découpage rond de l'avatar :
-    /// la photo s'affichait en grand rectangle dans la barre réduite.)
-    private func accountMenu<L: View>(@ViewBuilder label: () -> L) -> some View {
-        AccountButton(launchAtLogin: $launchAtLogin, label: label())
-    }
-
-    @ViewBuilder
-    private func section(_ t: String) -> some View {
-        if compact {
-            Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 12).padding(.horizontal, 8)
-        } else {
-            Text(t.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.8)
-                .foregroundStyle(Theme.muted.opacity(0.85))
-                .padding(.horizontal, 10).padding(.top, 20).padding(.bottom, 6)
+    /// Onglet allumé : les sous-pages allument leur onglet parent.
+    private var active: Route {
+        switch route {
+        case .agence: return .clients
+        case .apps, .time: return .finances
+        default: return route
         }
     }
 
-    private func item(_ title: String, _ icon: String, _ r: Route, badge: Int = 0, live: Int = 0) -> some View {
-        SidebarItem(title: title, icon: icon, active: route == r, compact: compact, badge: badge, live: live, nav: nav) {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { route = r }
+    var body: some View {
+        let iconsOnly = width < 1040
+        let tight = width < 1240
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Text("minima").font(.mh(16)).tracking(-0.4).foregroundStyle(Theme.text)
+                if !tight { Text("studio").font(.ms(size: 13, weight: .medium)).foregroundStyle(Theme.muted) }
+                BrandBar(width: 30, height: 4)
+            }
+            .padding(.leading, 6)
+            .fixedSize()
+            Rectangle().fill(Theme.line).frame(width: 1, height: 22)
+
+            HStack(spacing: 2) {
+                ForEach(tabs) { t in tabButton(t, iconsOnly: iconsOnly) }
+            }
+            .padding(3)
+            .background(Theme.track, in: Capsule())
+            .fixedSize()
+
+            Spacer(minLength: 8)
+
+            if app.isTeam {
+                TrackerPill()
+                if !app.isClient { toolsButton }
+            }
+            NotificationBell()
+            if app.isAdmin { iconButton("gearshape", help: "Réglages", on: route == .team) { go(.team) } }
+            ThemeToggle(compact: true)
+            if app.isAdmin || app.isClient {
+                Rectangle().fill(Theme.line).frame(width: 1, height: 22)
+                Button { presenter.open(.new) } label: { Label(app.isAdmin ? (tight ? "Mission" : "Nouvelle mission") : "Nouvelle demande", systemImage: "plus") }
+                    .buttonStyle(PrimaryButton())
+            }
+            if let p = app.profile {
+                AccountButton(launchAtLogin: $launchAtLogin, label: AvatarView(profile: p, size: 32))
+            }
+        }
+        .padding(.horizontal, 10).frame(height: 50)
+        .background {
+            ZStack {
+                WindowDragArea()
+                Capsule().fill(.clear).glassSurface(Capsule(), fill: Theme.card.opacity(0.62))
+            }
+        }
+        .padding(.leading, 84).padding(.trailing, 14).padding(.top, 8).padding(.bottom, 4)
+        .background(WindowDragArea())
+    }
+
+    private func go(_ r: Route) { withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { route = r } }
+
+    private func tabButton(_ t: Tab, iconsOnly: Bool) -> some View {
+        let on = active == t.id
+        return Button { go(t.id) } label: {
+            HStack(spacing: 7) {
+                if iconsOnly { Image(systemName: t.icon).font(.ms(size: 13, weight: .medium)) }
+                else { Text(t.title).font(.ms(size: 13.5, weight: on ? .bold : .medium)) }
+                if t.badge > 0 {
+                    Text("\(t.badge)").font(.ms(size: 10.5, weight: .bold)).monospacedDigit()
+                        .foregroundStyle(on ? Theme.blue : .white)
+                        .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                        .background(on ? Theme.onAccent : Theme.violet, in: Capsule())
+                }
+            }
+            .foregroundStyle(on ? Theme.onAccent : Theme.text2)
+            .padding(.horizontal, iconsOnly ? 12 : 15).frame(height: 34)
+            .background {
+                if on { Capsule().fill(Theme.blue).shadow(color: .black.opacity(0.14), radius: 6, y: 3).matchedGeometryEffect(id: "tab", in: nav) }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(t.title)
+        .accessibilityLabel(t.title)
+    }
+
+    private func iconButton(_ icon: String, help: String, on: Bool = false, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.ms(size: 13.5, weight: .medium))
+                .foregroundStyle(on ? Theme.onAccent : Theme.text)
+                .frame(width: 34, height: 34)
+                .background(on ? Theme.blue : Color.clear, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain).hoverRow(radius: 17)
+        .help(help).accessibilityLabel(help)
+    }
+
+    /// Outils : Dérush, débit internet, disques, USB.
+    private var toolsButton: some View {
+        iconButton("wrench.and.screwdriver", help: "Outils", on: route == .derush || route == .tools) { toolsOpen.toggle() }
+            .popover(isPresented: $toolsOpen, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Outils").font(.ms(size: 11.5, weight: .medium)).foregroundStyle(Theme.muted).padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 4)
+                    menuRow("Dérush", "Synchro, multicam, nettoyage", "scissors", on: route == .derush) { toolsOpen = false; go(.derush) }
+                    menuRow("Outils", "Débit internet, disques, USB", "gauge.with.dots.needle.67percent", on: route == .tools) { toolsOpen = false; go(.tools) }
+                }
+                .padding(8).frame(width: 270)
+            }
+    }
+
+    private func menuRow(_ title: String, _ sub: String, _ icon: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: icon).frame(width: 18).foregroundStyle(Theme.muted)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.ms(size: 13.5, weight: .medium)).foregroundStyle(Theme.text)
+                    Text(sub).font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+                if on { Image(systemName: "checkmark").font(.ms(size: 11, weight: .bold)).foregroundStyle(Theme.text) }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 8).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).hoverRow(radius: 10)
+    }
+}
+
+/// Chrono compact dans la barre du haut : clic pour ouvrir la mission en cours.
+struct TrackerPill: View {
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var data: DataStore
+    @EnvironmentObject var tracker: Tracker
+    @EnvironmentObject var presenter: Presenter
+    @State private var open = false
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: 7) {
+                StatusDot(status: tracker.status)
+                LiveClock(tracker: tracker, size: 13)
+            }
+            .padding(.horizontal, 11).frame(height: 32)
+            .background(Theme.track, in: Capsule())
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(tracker.mission.map { "Chrono : \($0.title)" } ?? "Chrono")
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            TrackerCard().frame(width: 280).padding(10)
+                .environmentObject(app).environmentObject(data).environmentObject(tracker).environmentObject(presenter)
         }
     }
 }
@@ -346,14 +443,14 @@ private struct AccountButton<L: View>: View {
             .buttonStyle(.plain)
             .help("Mon compte")
             .accessibilityLabel("Mon compte")
-            .popover(isPresented: $open, arrowEdge: .trailing) {
+            .popover(isPresented: $open, arrowEdge: .bottom) {
                 VStack(alignment: .leading, spacing: 4) {
                     if let p = app.profile {
                         HStack(spacing: 10) {
                             AvatarView(profile: p, size: 34)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(p.displayName).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
-                                Text("\(p.roleLabel) · v\(AppVersion.current)").font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                                Text(p.displayName).font(.ms(size: 13.5, weight: .semibold)).lineLimit(1)
+                                Text("\(p.roleLabel) · v\(AppVersion.current)").font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
                             }
                         }
                         .padding(.bottom, 8)
@@ -365,24 +462,24 @@ private struct AccountButton<L: View>: View {
                             do { try LaunchAtLogin.set(v); launchAtLogin = LaunchAtLogin.isEnabled }
                             catch { app.showToast("Impossible : \(error.localizedDescription)") }
                         })) {
-                        Text("Ouvrir au démarrage du Mac").font(.system(size: 13))
+                        Text("Ouvrir au démarrage du Mac").font(.ms(size: 13))
                     }
                     .toggleStyle(.switch).controlSize(.small).padding(.vertical, 6).padding(.horizontal, 8)
                     if app.isTeam {
                         row("Mode mini (⇧⌘M)", "rectangle.inset.bottomright.filled") { MiniWindow.shared.show(app: app, data: data, tracker: tracker) }
                         row("Diagnostic du chrono", "stethoscope") { DiagnosticWindow.show(tracker: tracker) }
                         Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 4)
-                        Text("PANNEAU PREMIERE").font(.system(size: 10.5, weight: .semibold)).tracking(0.6).foregroundStyle(Theme.muted)
+                        Text("PANNEAU PREMIERE").font(.ms(size: 10.5, weight: .semibold)).tracking(0.6).foregroundStyle(Theme.muted)
                             .padding(.horizontal, 8).padding(.top, 2)
                         Text("Compte ton temps même quand l'app est fermée (Premiere 25.6+). Installe-le, puis colle ton code dans Fenêtre › Plugins UXP › Minima Studio.")
-                            .font(.system(size: 11.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                            .font(.ms(size: 11.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 8).padding(.bottom, 2)
                         row("Télécharger le panneau", "square.and.arrow.down") {
                             if let u = URL(string: "https://raw.githubusercontent.com/minimalistbelgium-coder/minima-studio-windows/main/premiere-panel/dist/minima-studio.ccx") { NSWorkspace.shared.open(u) }
                         }
                         if let code = panelCode {
                             HStack(spacing: 8) {
-                                Text(code).font(.system(size: 15, weight: .bold, design: .monospaced)).textSelection(.enabled)
+                                Text(code).font(.ms(size: 15, weight: .bold, design: .monospaced)).textSelection(.enabled)
                                 Spacer(minLength: 4)
                                 Button("Copier") {
                                     NSPasteboard.general.clearContents(); NSPasteboard.general.setString(code, forType: .string)
@@ -391,7 +488,7 @@ private struct AccountButton<L: View>: View {
                                 .buttonStyle(SecondaryButton()).controlSize(.small)
                             }
                             .padding(.horizontal, 8).padding(.vertical, 6)
-                            Text("Ce code ne s'affiche qu'une fois.").font(.system(size: 11)).foregroundStyle(Theme.muted).padding(.horizontal, 8)
+                            Text("Ce code ne s'affiche qu'une fois.").font(.ms(size: 11)).foregroundStyle(Theme.muted).padding(.horizontal, 8)
                         } else {
                             Button {
                                 Task { @MainActor in
@@ -401,7 +498,7 @@ private struct AccountButton<L: View>: View {
                             } label: {
                                 HStack(spacing: 10) {
                                     Image(systemName: "key").frame(width: 18).foregroundStyle(Theme.muted)
-                                    Text("Générer mon code").font(.system(size: 13)).foregroundStyle(Theme.text)
+                                    Text("Générer mon code").font(.ms(size: 13)).foregroundStyle(Theme.text)
                                     Spacer(minLength: 0)
                                 }
                                 .padding(.vertical, 7).padding(.horizontal, 8).contentShape(Rectangle())
@@ -421,7 +518,7 @@ private struct AccountButton<L: View>: View {
         Button { open = false; action() } label: {
             HStack(spacing: 10) {
                 Image(systemName: icon).frame(width: 18).foregroundStyle(danger ? Theme.red : Theme.muted)
-                Text(title).font(.system(size: 13)).foregroundStyle(danger ? Theme.red : Theme.text)
+                Text(title).font(.ms(size: 13)).foregroundStyle(danger ? Theme.red : Theme.text)
                 Spacer(minLength: 0)
             }
             .padding(.vertical, 7).padding(.horizontal, 8)
@@ -429,83 +526,6 @@ private struct AccountButton<L: View>: View {
         }
         .buttonStyle(.plain)
         .hoverRow(radius: 8)
-    }
-}
-
-/// Une entrée de la barre latérale : pastille active qui glisse, survol doux.
-private struct SidebarItem: View {
-    let title: String
-    let icon: String
-    let active: Bool
-    let compact: Bool
-    var badge = 0
-    var live = 0
-    let nav: Namespace.ID
-    var action: () -> Void
-    @State private var hover = false
-
-    var body: some View {
-        Button(action: action) {
-            Group {
-                if compact { compactLabel } else { wideLabel }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .onHover { hover = $0 }
-        .animation(.easeOut(duration: 0.12), value: hover)
-        .help(compact ? title : "")
-        .accessibilityLabel(title)
-    }
-
-    @ViewBuilder private func plate(_ radius: CGFloat) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        if active {
-            shape.fill(Theme.ink.opacity(0.09))
-                .overlay(shape.strokeBorder(Theme.rim.opacity(0.35), lineWidth: 0.5))
-                .matchedGeometryEffect(id: "active", in: nav)
-        } else if hover {
-            shape.fill(Theme.ink.opacity(0.045))
-        }
-    }
-
-    private var compactLabel: some View {
-        ZStack(alignment: .topTrailing) {
-            Image(systemName: icon).font(.system(size: 15))
-                .symbolVariant(active ? .fill : .none)
-                .foregroundStyle(active ? Theme.blue : Theme.muted)
-                .frame(width: 44, height: 40)
-                .background { plate(11) }
-            if live > 0 { Circle().fill(Theme.green).frame(width: 7, height: 7).offset(x: -6, y: 6) }
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private var wideLabel: some View {
-        HStack(spacing: 10) {
-            Image(systemName: icon).frame(width: 18)
-                .symbolVariant(active ? .fill : .none)
-                .foregroundStyle(active ? Theme.blue : Theme.muted)
-            Text(title).font(.system(size: 13.5, weight: active ? .semibold : .regular))
-                .foregroundStyle(active ? Theme.text : Theme.text2)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            if live > 0 {
-                HStack(spacing: 4) {
-                    Circle().fill(Theme.green).frame(width: 6, height: 6)
-                    Text("\(live)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.green)
-                }
-                .help("\(live) personne(s) en train de monter")
-            }
-            if badge > 0 {
-                Text("\(badge)").font(.system(size: 11, weight: .semibold)).monospacedDigit()
-                    .foregroundStyle(active ? Theme.text2 : Theme.muted)
-                    .padding(.horizontal, 6).frame(minWidth: 20, minHeight: 18)
-                    .background(Theme.ink.opacity(0.06), in: Capsule())
-            }
-        }
-        .padding(.horizontal, 10).frame(height: 34)
-        .background { plate(10) }
     }
 }
 
@@ -521,12 +541,12 @@ struct TrackerCard: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 7) {
                 StatusDot(status: tracker.status)
-                Text(tracker.mission?.title ?? "Chrono").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(tracker.mission?.title ?? "Chrono").font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
                 Spacer(minLength: 4)
                 Button {
                     MiniWindow.shared.show(app: app, data: data, tracker: tracker)
                 } label: {
-                    Image(systemName: "arrow.down.right.and.arrow.up.left").font(.system(size: 10.5, weight: .semibold))
+                    Image(systemName: "arrow.down.right.and.arrow.up.left").font(.ms(size: 10.5, weight: .semibold))
                 }
                 .buttonStyle(.plain).foregroundStyle(Theme.muted)
                 .help("Mode mini (⇧⌘M)")
@@ -536,12 +556,12 @@ struct TrackerCard: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
                     if let mx = tracker.maxAmount {
-                        Text(Money.eur(mx)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                        Text(Money.eur(mx)).font(.ms(size: 13, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(Theme.green).help("À la clé sur cette mission")
                     }
                     TimelineView(.periodic(from: .now, by: 5)) { ctx in
                         if let r = tracker.hourlyRate(at: ctx.date) {
-                            Text("\(Money.eur(r.rounded())) / h").font(.system(size: 10)).monospacedDigit().foregroundStyle(Theme.muted)
+                            Text("\(Money.eur(r.rounded())) / h").font(.ms(size: 10)).monospacedDigit().foregroundStyle(Theme.muted)
                         }
                     }
                 }

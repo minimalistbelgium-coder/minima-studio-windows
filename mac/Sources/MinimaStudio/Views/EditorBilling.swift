@@ -103,9 +103,9 @@ struct EditorStatementCard: View {
             HStack(spacing: 10) {
                 if admin, let p = data.profile(user) {
                     AvatarView(profile: p, size: 26).clipShape(Circle())
-                    Text(p.displayName).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                    Text(p.displayName).font(.ms(size: 15, weight: .semibold)).lineLimit(1)
                 } else {
-                    Text("Ma facture · \(monthName(month))").font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                    Text("Ma facture · \(monthName(month))").font(.ms(size: 15, weight: .semibold)).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 pill(k.kind)
@@ -114,11 +114,11 @@ struct EditorStatementCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Muted(bigLabel(k.kind), size: 12)
                     Text(money(k.kind == .paid ? (st.payment?.amount ?? 0) : k.kind == .complement ? k.rest : st.total))
-                        .font(.system(size: 30, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                        .font(.ms(size: 30, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(line(k.kind, st.payment, sent)).font(.system(size: 13)).multilineTextAlignment(.trailing)
+                    Text(line(k.kind, st.payment, sent)).font(.ms(size: 13)).multilineTextAlignment(.trailing)
                         .fixedSize(horizontal: false, vertical: true)
                     Muted("\(st.rows.count) mission\(st.rows.count > 1 ? "s" : "")", size: 12)
                 }
@@ -131,21 +131,21 @@ struct EditorStatementCard: View {
                     }
                     Rectangle().fill(Theme.line).frame(height: 1)
                     HStack {
-                        Text("Total HTVA").font(.system(size: 13.5, weight: .semibold))
+                        Text("Total HTVA").font(.ms(size: 13.5, weight: .semibold))
                         Spacer()
-                        Text(money(st.total)).font(.system(size: 14, weight: .semibold, design: .monospaced))
+                        Text(money(st.total)).font(.ms(size: 14, weight: .semibold, design: .monospaced))
                     }
                     .padding(.vertical, 10)
                     if k.kind == .complement, let p = st.payment {
                         HStack {
                             Muted("Déjà payé", size: 13)
                             Spacer()
-                            Text("−" + money(p.amount)).font(.system(size: 13, design: .monospaced)).foregroundStyle(Theme.muted)
+                            Text("−" + money(p.amount)).font(.ms(size: 13, design: .monospaced)).foregroundStyle(Theme.muted)
                         }
                         HStack {
-                            Text(admin ? "Reste à payer HTVA" : "Reste à facturer HTVA").font(.system(size: 13.5, weight: .semibold))
+                            Text(admin ? "Reste à payer HTVA" : "Reste à facturer HTVA").font(.ms(size: 13.5, weight: .semibold))
                             Spacer()
-                            Text(money(k.rest)).font(.system(size: 14, weight: .semibold, design: .monospaced))
+                            Text(money(k.rest)).font(.ms(size: 14, weight: .semibold, design: .monospaced))
                         }
                         .padding(.vertical, 8)
                     }
@@ -158,22 +158,22 @@ struct EditorStatementCard: View {
                         Rectangle().fill(Theme.line).frame(height: 1)
                         HStack(spacing: 10) {
                             Text(r.mission.deadlineDate.map { $0.formatted(Date.FormatStyle().day(.twoDigits).month(.twoDigits)) } ?? "")
-                                .font(.system(size: 12, design: .monospaced)).frame(width: 42, alignment: .leading)
+                                .font(.ms(size: 12, design: .monospaced)).frame(width: 42, alignment: .leading)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(r.mission.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                                Text(r.mission.title).font(.ms(size: 13, weight: .medium)).lineLimit(1)
                                 Text("\(Int(r.percent.rounded())) % de \(Money.eur(r.mission.editor_budget ?? 0)) · \(MissionStatus.label(r.mission.status).lowercased())\(r.estimated ? " · estimation" : "")")
-                                    .font(.system(size: 11.5)).lineLimit(1)
+                                    .font(.ms(size: 11.5)).lineLimit(1)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            Text("≈ " + Money.eur(r.amount.rounded())).font(.system(size: 13, design: .monospaced)).lineLimit(1).fixedSize()
+                            Text("≈ " + Money.eur(r.amount.rounded())).font(.ms(size: 13, design: .monospaced)).lineLimit(1).fixedSize()
                         }
                         .padding(.vertical, 7)
                     }
                     Rectangle().fill(Theme.line).frame(height: 1)
                     HStack {
-                        Text(admin ? "S'il livre tout ce mois-ci" : "Si tu livres tout ce mois-ci").font(.system(size: 13))
+                        Text(admin ? "S'il livre tout ce mois-ci" : "Si tu livres tout ce mois-ci").font(.ms(size: 13))
                         Spacer()
-                        Text("≈ " + Money.eur((st.total + pending.map(\.amount).reduce(0, +)).rounded())).font(.system(size: 13.5, weight: .semibold, design: .monospaced))
+                        Text("≈ " + Money.eur((st.total + pending.map(\.amount).reduce(0, +)).rounded())).font(.ms(size: 13.5, weight: .semibold, design: .monospaced))
                     }
                     .padding(.vertical, 8)
                 }
@@ -205,12 +205,12 @@ struct EditorStatementCard: View {
                     if canSend && sent != nil {
                         Spacer(minLength: 4)
                         Button("Pas encore envoyée") { run { try await data.unmarkInvoiceSent(user: user, month: month) } }
-                            .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.muted).underline().disabled(busy)
+                            .buttonStyle(.plain).font(.ms(size: 12)).foregroundStyle(Theme.muted).underline().disabled(busy)
                     }
                     if admin && st.payment != nil {
                         Spacer(minLength: 4)
                         Button("Annuler le paiement") { confirmUndo = true }
-                            .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.muted).underline().disabled(busy)
+                            .buttonStyle(.plain).font(.ms(size: 12)).foregroundStyle(Theme.muted).underline().disabled(busy)
                     }
                 }
             }
@@ -244,14 +244,14 @@ struct EditorStatementCard: View {
         let day = r.mission.missionDay.map { $0.formatted(Date.FormatStyle().day(.twoDigits).month(.twoDigits)) } ?? ""
         return Button { presenter.open(.existing(r.mission.id)) } label: {
             HStack(spacing: 10) {
-                Text(day).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.muted).frame(width: 42, alignment: .leading)
+                Text(day).font(.ms(size: 12, design: .monospaced)).foregroundStyle(Theme.muted).frame(width: 42, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(r.mission.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                    Text(r.mission.title).font(.ms(size: 13, weight: .medium)).lineLimit(1)
                     Text("\(Int(r.percent.rounded())) % de \(Money.eur(r.mission.editor_budget ?? 0)) · \(c?.name ?? "Sans client")\(note(r))")
-                        .font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                        .font(.ms(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(money(r.amount)).font(.system(size: 13, weight: .semibold, design: .monospaced)).lineLimit(1).fixedSize()
+                Text(money(r.amount)).font(.ms(size: 13, weight: .semibold, design: .monospaced)).lineLimit(1).fixedSize()
             }
             .padding(.vertical, 8).contentShape(Rectangle())
         }
@@ -277,7 +277,7 @@ struct EditorStatementCard: View {
             case .sent: return (admin ? "Facture reçue" : "Envoyée", Theme.blue)
             }
         }()
-        return Text(t).font(.system(size: 12, weight: .semibold)).foregroundStyle(c)
+        return Text(t).font(.ms(size: 12, weight: .semibold)).foregroundStyle(c)
             .padding(.horizontal, 10).padding(.vertical, 4)
             .background(c.opacity(0.15), in: Capsule())
     }
@@ -327,7 +327,7 @@ struct CashCard: View {
         if toPay > 0 || cashIn > 0 {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Trésorerie · \(monthName(month))").font(.system(size: 15, weight: .semibold))
+                    Text("Trésorerie · \(monthName(month))").font(.ms(size: 15, weight: .semibold))
                     Muted("Paiement des monteurs comparé à ce que les clients t'ont déjà payé", size: 12)
                 }
                 HStack(alignment: .top, spacing: 12) {
@@ -338,7 +338,7 @@ struct CashCard: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: balance >= 0 ? "checkmark.circle" : "exclamationmark.triangle").foregroundStyle(balance >= 0 ? Theme.green : Theme.red)
                     Text(verdict(balance: balance, left: max(0, toPay - paid), toPay: toPay, cashIn: cashIn, late: late.count, waiting: waiting))
-                        .font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+                        .font(.ms(size: 13)).fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(11).frame(maxWidth: .infinity, alignment: .leading)
                 .background((balance >= 0 ? Theme.green : Theme.red).opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -349,7 +349,7 @@ struct CashCard: View {
                             HStack(spacing: 10) {
                                 ClientDot(color: data.client(m.client_id)?.color)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(m.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                                    Text(m.title).font(.ms(size: 13, weight: .medium)).lineLimit(1)
                                     Muted("\(data.client(m.client_id)?.name ?? "Sans client") · \(data.finances[m.id]?.client_price.map { "client \(Money.eur($0))" } ?? "prix client à renseigner") · monteur \(Money.eur(due.rounded()))", size: 11.5).lineLimit(1)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -376,7 +376,7 @@ struct CashCard: View {
     private func figure(_ l: String, _ v: String, _ c: Color, foot: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Muted(l, size: 12).lineLimit(1)
-            Text(v).font(.system(size: 22, weight: .semibold)).monospacedDigit().foregroundStyle(c).lineLimit(1).minimumScaleFactor(0.6)
+            Text(v).font(.ms(size: 22, weight: .semibold)).monospacedDigit().foregroundStyle(c).lineLimit(1).minimumScaleFactor(0.6)
             if let foot { Muted(foot, size: 11.5).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -418,9 +418,9 @@ struct InvoiceNudge: View {
                     let first = list[0]
                     HStack(spacing: 10) {
                         Image(systemName: "doc.text").foregroundStyle(Theme.amber)
-                        Text("Ta facture \(deMois(first.month)) : ").font(.system(size: 13.5))
-                            + Text(money(first.amount)).font(.system(size: 13.5, weight: .semibold))
-                            + Text(" HTVA à facturer à Minimalist Belgium. Le détail est dans Finances.").font(.system(size: 13.5))
+                        Text("Ta facture \(deMois(first.month)) : ").font(.ms(size: 13.5))
+                            + Text(money(first.amount)).font(.ms(size: 13.5, weight: .semibold))
+                            + Text(" HTVA à facturer à Minimalist Belgium. Le détail est dans Finances.").font(.ms(size: 13.5))
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     if list.count > 1 {

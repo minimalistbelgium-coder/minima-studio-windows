@@ -9,9 +9,9 @@ struct FormField<Content: View>: View {
     @ViewBuilder var content: () -> Content
     var body: some View {
         VStack(alignment: .leading, spacing: 7) {
-            Text(label).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+            Text(label).font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
             content()
-            if let hint { Text(hint).font(.system(size: 11.5)).foregroundStyle(Theme.muted.opacity(0.8)) }
+            if let hint { Text(hint).font(.ms(size: 11.5)).foregroundStyle(Theme.muted.opacity(0.8)) }
         }
     }
 }
@@ -20,7 +20,7 @@ struct InputStyle: ViewModifier {
     func body(content: Content) -> some View {
         content
             .textFieldStyle(.plain)
-            .font(.system(size: 13.5))
+            .font(.ms(size: 13.5))
             .padding(.horizontal, 11).frame(minHeight: 34)
             .foregroundStyle(Theme.text)
             .background(Theme.card2.opacity(0.8), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -39,11 +39,11 @@ struct MultilineInput: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
-                Text(placeholder).font(.system(size: 13.5)).foregroundStyle(Theme.muted.opacity(0.7))
+                Text(placeholder).font(.ms(size: 13.5)).foregroundStyle(Theme.muted.opacity(0.7))
                     .padding(.horizontal, 11).padding(.vertical, 9)
             }
             TextEditor(text: $text)
-                .font(.system(size: 13.5))
+                .font(.ms(size: 13.5))
                 .scrollContentBackground(.hidden)
                 .padding(.horizontal, 6).padding(.vertical, 6)
         }
@@ -71,6 +71,7 @@ struct StatusPill: View {
 struct StatusMenu: View {
     let mission: Mission
     var flexible = false
+    @State private var open = false
     @EnvironmentObject var app: AppState
     @EnvironmentObject var data: DataStore
 
@@ -93,22 +94,37 @@ struct StatusMenu: View {
         if options.isEmpty {
             StatusPill(status: mission.status, flexible: flexible)
         } else {
-            Menu {
-                Text(mission.title)
-                ForEach(options, id: \.self) { s in
-                    Button { choose(s) } label: {
-                        if s == mission.status { Label(label(s), systemImage: "checkmark") } else { Text(label(s)) }
-                    }
-                    .disabled(s == mission.status)
-                }
-            } label: {
-                HStack(spacing: 3) {
+            Button { open.toggle() } label: {
+                HStack(spacing: 4) {
                     StatusPill(status: mission.status, flexible: flexible)
-                    Image(systemName: "chevron.down").font(.system(size: 8.5, weight: .bold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "chevron.down").font(.ms(size: 8.5, weight: .bold)).foregroundStyle(Theme.muted)
                 }
+                .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .buttonStyle(.plain).fixedSize()
             .help("Changer le statut")
+            .popover(isPresented: $open, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(mission.title).font(.ms(size: 11.5, weight: .medium)).foregroundStyle(Theme.muted).lineLimit(1)
+                        .padding(.horizontal, 10).padding(.top, 4).padding(.bottom, 4)
+                    ForEach(options, id: \.self) { st in
+                        let cur = st == mission.status
+                        Button { open = false; if !cur { choose(st) } } label: {
+                            HStack(spacing: 10) {
+                                Circle().fill(Color(hex: MissionStatus.color(st))).frame(width: 8, height: 8)
+                                Text(label(st)).font(.ms(size: 13.5, weight: cur ? .bold : .medium)).foregroundStyle(Theme.text)
+                                Spacer(minLength: 8)
+                                if cur { Image(systemName: "checkmark").font(.ms(size: 11, weight: .bold)).foregroundStyle(Theme.text) }
+                            }
+                            .padding(.horizontal, 10).frame(height: 34)
+                            .background(cur ? Theme.track : Color.clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).hoverRow(radius: 10)
+                    }
+                }
+                .padding(8).frame(width: 240)
+            }
         }
     }
 
@@ -161,10 +177,10 @@ struct SectionTitle: View {
     var trailing: String? = nil
     var body: some View {
         HStack {
-            Text(text).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+            Text(text).font(.mh(15)).foregroundStyle(Theme.text).lineLimit(1)
                 .layoutPriority(1)
             Spacer(minLength: 8)
-            if let trailing { Text(trailing).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.tail) }
+            if let trailing { Text(trailing).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.tail) }
         }
     }
 }
@@ -183,30 +199,30 @@ struct MissionRow: View {
             HStack(spacing: 14) {
                 RoundedRectangle(cornerRadius: 2, style: .continuous).fill(Color(hex: client?.color ?? "8B8D94")).frame(width: 3, height: 34)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(mission.title).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                    Text(mission.title).font(.ms(size: 14, weight: .medium)).lineLimit(1)
                     HStack(spacing: 6) {
                         Text(client?.name ?? "Sans client").lineLimit(1)
                         if mission.rushes_url != nil {
                             Text("·")
-                            Image(systemName: "link").font(.system(size: 10))
+                            Image(systemName: "link").font(.ms(size: 10))
                         }
                     }
-                    .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                    .font(.ms(size: 12)).foregroundStyle(Theme.muted)
                 }
                 Spacer(minLength: 12)
                 MemberStack(profiles: data.memberProfiles(of: mission.id))
                 if showMoney, let b = mission.editor_budget {
-                    Text(Money.eur(b)).font(.system(size: 13)).monospacedDigit().foregroundStyle(Theme.text2)
+                    Text(Money.eur(b)).font(.ms(size: 13)).monospacedDigit().foregroundStyle(Theme.text2)
                         .frame(width: 80, alignment: .trailing)
                 }
                 VStack(alignment: .trailing, spacing: 3) {
                     Text(DateFmt.relative(mission.deadlineDate).isEmpty ? "Sans deadline" : DateFmt.relative(mission.deadlineDate))
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.ms(size: 12.5, weight: .medium))
                         .foregroundStyle(mission.isLate ? Theme.red : Theme.text2)
                         .lineLimit(1).minimumScaleFactor(0.85)
                     if let d = mission.deadlineDate {
                         Text(d.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier: "fr_BE"))))
-                            .font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                            .font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
                             .lineLimit(1).minimumScaleFactor(0.85)
                     }
                 }
@@ -283,30 +299,30 @@ struct ChipPicker<T: Hashable>: View {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) { selection = o.value }
                 } label: {
                     HStack(spacing: 6) {
-                        Text(o.label).font(.system(size: 12.5, weight: on ? .semibold : .medium)).lineLimit(1)
+                        Text(o.label).font(.ms(size: 12.5, weight: on ? .semibold : .medium)).lineLimit(1)
                         if let c = o.count {
-                            Text("\(c)").font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                            Text("\(c)").font(.ms(size: 11, weight: .bold)).monospacedDigit()
                                 .padding(.horizontal, 6).frame(height: 17)
-                                .background((on ? Theme.blue : Color.white).opacity(on ? 0.25 : 0.07), in: Capsule())
+                                .foregroundStyle(on ? Theme.blue : .white)
+                                .background(on ? Theme.onAccent : Theme.violet, in: Capsule())
                         }
                     }
-                    .foregroundStyle(on ? Theme.text : Theme.muted)
-                    .padding(.horizontal, 13).frame(height: 30)
+                    .foregroundStyle(on ? Theme.onAccent : Theme.text2)
+                    .padding(.horizontal, 14).frame(height: 30)
                     .background {
                         if on {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Theme.ink.opacity(0.10))
-                                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Theme.rim.opacity(0.45), lineWidth: 0.5))
+                            Capsule().fill(Theme.blue)
+                                .shadow(color: .black.opacity(0.12), radius: 5, y: 2)
                                 .matchedGeometryEffect(id: "chip", in: ns)
                         }
                     }
-                    .contentShape(Rectangle())
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(3)
         .fixedSize()
-        .background { GlassBackground(shape: RoundedRectangle(cornerRadius: 11, style: .continuous), fill: Theme.card.opacity(0.6), shadow: false) }
+        .background(Theme.track, in: Capsule())
     }
 }

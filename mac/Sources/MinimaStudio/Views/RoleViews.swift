@@ -64,7 +64,7 @@ struct MyDashboardView: View {
             } right: {
                 VStack(alignment: .leading, spacing: 0) {
                     Muted("Mes gains · \(Date().formatted(.dateTime.month(.wide).locale(Locale(identifier: "fr_BE"))))")
-                    Text(Money.eur(validated.rounded())).font(.system(size: 30, weight: .semibold)).tracking(-0.5).padding(.top, 10)
+                    Text(Money.eur(validated.rounded())).font(.ms(size: 30, weight: .semibold)).tracking(-0.5).padding(.top, 10)
                         .monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
                     Muted("validés, plus \(Money.eur((earned - validated).rounded())) en attente").padding(.top, 6)
                         .fixedSize(horizontal: false, vertical: true)
@@ -154,10 +154,10 @@ struct SessionHero: View {
             .animation(.spring(response: 0.4, dampingFraction: 0.85), value: running)
         } else {
             HStack(spacing: 16) {
-                Image(systemName: "film").font(.system(size: 20)).foregroundStyle(Theme.muted)
+                Image(systemName: "film").font(.ms(size: 20)).foregroundStyle(Theme.muted)
                     .frame(width: 44, height: 44).background(Theme.card2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Aucune session en cours").font(.system(size: 15, weight: .semibold))
+                    Text("Aucune session en cours").font(.ms(size: 15, weight: .semibold))
                     Muted(next.map { "Prochaine deadline : \($0.title), \(DateFmt.deadline($0.deadlineDate).lowercased())" }
                           ?? "Ouvre ton projet dans Premiere : le chrono démarre tout seul.")
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -173,11 +173,11 @@ struct SessionHero: View {
         VStack(alignment: .leading, spacing: 0) {
             Tag(text: running ? (tracker.manual ? "Chrono manuel en cours" : "Session en cours · détectée dans Premiere Pro") : "En pause",
                 color: running ? Theme.green : Theme.amber, dot: true)
-            Text([data.client(m.client_id)?.name, m.title].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 20, weight: .semibold)).padding(.top, 14)
+            Text([data.client(m.client_id)?.name, m.title].compactMap { $0 }.joined(separator: " · ")).font(.ms(size: 20, weight: .semibold)).padding(.top, 14)
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 Text(LiveClock.format(tracker.displaySeconds(at: ctx.date)))
-                    .font(.system(size: 54, weight: .medium, design: .monospaced)).tracking(-1.5)
+                    .font(.ms(size: 54, weight: .medium, design: .monospaced)).tracking(-1.5)
                     .lineLimit(1).minimumScaleFactor(0.5)
                     .foregroundStyle(running ? Theme.green : Theme.muted)
             }
@@ -234,7 +234,7 @@ struct MyFinancesView: View {
             PageHeader(kicker: "Ce que tu factures chaque mois", title: "Mes revenus") {
                 HStack(spacing: 8) {
                     Button { shift(-1) } label: { Image(systemName: "chevron.left") }.buttonStyle(SecondaryButton())
-                    Text(label).font(.system(size: 14, weight: .medium)).lineLimit(1).frame(width: 136)
+                    Text(label).font(.ms(size: 14, weight: .medium)).lineLimit(1).frame(width: 136)
                     Button { shift(1) } label: { Image(systemName: "chevron.right") }.buttonStyle(SecondaryButton())
                 }
             }
@@ -292,9 +292,9 @@ struct MyFinancesView: View {
                     }
                     Rectangle().fill(Theme.line).frame(height: 1)
                     HStack {
-                        Text("Total à facturer").font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                        Text("Total à facturer").font(.ms(size: 14, weight: .semibold)).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text(Money.eur((total * 100).rounded() / 100)).font(.system(size: 16, weight: .semibold, design: .monospaced))
+                        Text(Money.eur((total * 100).rounded() / 100)).font(.ms(size: 16, weight: .semibold, design: .monospaced))
                             .foregroundStyle(Theme.green).lineLimit(1).fixedSize()
                     }
                     .padding(.horizontal, 20).padding(.vertical, 14)
@@ -322,32 +322,32 @@ struct MyFinancesView: View {
                         HStack(spacing: 10) {
                             ClientDot(color: c?.color)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(r.mission.title).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                                Text(r.mission.title).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
                                 Muted(c?.name ?? "Sans client", size: 12).lineLimit(1)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         StatusPill(status: r.mission.status, flexible: true).frame(width: 132, alignment: .leading)
-                        Text(TimeFmt.hm(r.seconds)).font(.system(size: 13, design: .monospaced))
+                        Text(TimeFmt.hm(r.seconds)).font(.ms(size: 13, design: .monospaced))
                             .lineLimit(1).minimumScaleFactor(0.8).frame(width: 70, alignment: .trailing)
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text(amount).font(.system(size: 13.5, weight: .semibold, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(amount).font(.ms(size: 13.5, weight: .semibold, design: .monospaced)).lineLimit(1).minimumScaleFactor(0.8)
                             if r.estimated { Muted("estimation", size: 10.5).lineLimit(1) }
                         }
                         .frame(width: 90, alignment: .trailing)
-                        Text(rate).font(.system(size: 13, design: .monospaced))
+                        Text(rate).font(.ms(size: 13, design: .monospaced))
                             .foregroundStyle(rateColor).lineLimit(1).minimumScaleFactor(0.8).frame(width: 100, alignment: .trailing)
                     }
                 } else {
                     HStack(spacing: 10) {
                         ClientDot(color: c?.color)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(r.mission.title).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                            Text(r.mission.title).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
                             Muted("\(TimeFmt.hm(r.seconds)) · \(rate)\(r.estimated ? " · estimation" : "")", size: 12).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         VStack(alignment: .trailing, spacing: 3) {
-                            Text(amount).font(.system(size: 13.5, weight: .semibold, design: .monospaced)).lineLimit(1).fixedSize()
+                            Text(amount).font(.ms(size: 13.5, weight: .semibold, design: .monospaced)).lineLimit(1).fixedSize()
                             StatusPill(status: r.mission.status)
                         }
                     }
@@ -416,26 +416,26 @@ struct EarningsList: View {
                         RoundedRectangle(cornerRadius: 2, style: .continuous).fill(Color(hex: data.client(m.client_id)?.color ?? "8B8D94")).frame(width: 3, height: 32)
                         VStack(alignment: .leading, spacing: 3) {
                             HStack(spacing: 6) {
-                                Text(m.title).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                                Text(m.title).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
                                 if live && !wide { Circle().fill(Theme.green).frame(width: 6, height: 6).help("En cours") }
                             }
                             Text("\(data.client(m.client_id)?.name ?? "Sans client") · \(DateFmt.deadline(m.deadlineDate))")
-                                .font(.system(size: 12)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).lineLimit(1)
+                                .font(.ms(size: 12)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         if wide {
                             if live { Pill(text: "En cours", color: Theme.green) }
-                            Text(TimeFmt.hm(data.mySplit[m.id]?.seconds)).font(.system(size: 12.5)).monospacedDigit().foregroundStyle(Theme.muted)
+                            Text(TimeFmt.hm(data.mySplit[m.id]?.seconds)).font(.ms(size: 12.5)).monospacedDigit().foregroundStyle(Theme.muted)
                                 .lineLimit(1).frame(width: 70, alignment: .trailing)
                         }
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text(Money.eur((share.amount * 100).rounded() / 100)).font(.system(size: 14, weight: .semibold)).monospacedDigit()
+                            Text(Money.eur((share.amount * 100).rounded() / 100)).font(.ms(size: 14, weight: .semibold)).monospacedDigit()
                                 .foregroundStyle(Theme.green).lineLimit(1).minimumScaleFactor(0.8)
                             if let b = m.editor_budget, b > 0 {
-                                Text("max \(Money.eur(b))").font(.system(size: 10.5)).monospacedDigit().foregroundStyle(Theme.muted)
+                                Text("max \(Money.eur(b))").font(.ms(size: 10.5)).monospacedDigit().foregroundStyle(Theme.muted)
                                     .lineLimit(1).minimumScaleFactor(0.8)
                             } else if share.estimated {
-                                Text("estimation").font(.system(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                                Text("estimation").font(.ms(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1)
                             }
                         }
                         .frame(width: 90, alignment: .trailing)
@@ -469,7 +469,7 @@ struct MyMissionsView: View {
                 ])
             }
             Text("Le chrono démarre tout seul quand tu travailles dans Premiere sur le projet lié à la mission. Pas besoin d'y penser.")
-                .font(.system(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                .font(.ms(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             EarningsList(missions: showDone ? done : open)
         }
     }
@@ -495,15 +495,15 @@ struct ClientProjectsView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(m.title).font(.system(size: 14, weight: .medium)).lineLimit(2).multilineTextAlignment(.leading)
+                                Text(m.title).font(.ms(size: 14, weight: .medium)).lineLimit(2).multilineTextAlignment(.leading)
                                     .fixedSize(horizontal: false, vertical: true)
-                                Text(DateFmt.deadline(m.deadlineDate)).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                                Text(DateFmt.deadline(m.deadlineDate)).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             if m.rushes_url == nil {
                                 Button("Déposer mes rushes") { editing = m.id; link = "" }.buttonStyle(SecondaryButton())
                             } else {
-                                Label("Rushes reçus", systemImage: "checkmark.circle.fill").font(.system(size: 12)).foregroundStyle(Theme.green)
+                                Label("Rushes reçus", systemImage: "checkmark.circle.fill").font(.ms(size: 12)).foregroundStyle(Theme.green)
                                     .lineLimit(1).fixedSize()
                             }
                             StatusPill(status: m.status)
@@ -546,17 +546,17 @@ struct UpdatesView: View {
             PageHeader(kicker: "Version installée : \(AppVersion.current)", title: "Mises à jour")
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("Comment ça marche").font(.system(size: 15, weight: .semibold))
+                Text("Comment ça marche").font(.ms(size: 15, weight: .semibold))
                 Text("1. Sur ton Mac, dans le Terminal : ./release.sh 0.4.0 (avec le nouveau numéro, toujours plus grand que le précédent). Le script compile, signe, et crée le .zip et le .dmg dans le dossier build.\n2. Ici, choisis le .zip créé, écris ce qui change, puis Publier.\n3. Chez tes monteurs, un bandeau « Nouvelle version disponible » apparaît : un clic et l'app se met à jour.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                    .font(.ms(size: 13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
             }
             .card()
 
             VStack(alignment: .leading, spacing: 16) {
-                Text("Publier une version").font(.system(size: 15, weight: .semibold))
+                Text("Publier une version").font(.ms(size: 15, weight: .semibold))
                 HStack(spacing: 10) {
                     Button(zipURL == nil ? "Choisir le .zip…" : "Changer") { choose() }.buttonStyle(SecondaryButton())
-                    Text(zipURL?.lastPathComponent ?? "Aucun fichier").font(.system(size: 13)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
+                    Text(zipURL?.lastPathComponent ?? "Aucun fichier").font(.ms(size: 13)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
                     if let z = zipURL, FileManager.default.fileExists(atPath: z.deletingPathExtension().appendingPathExtension("dmg").path) {
                         Pill(text: "+ installeur .dmg", color: Theme.green)
                     }
@@ -573,25 +573,25 @@ struct UpdatesView: View {
                         .disabled(zipURL == nil || version.isEmpty || publishing)
                     if let t = updater.progressText, publishing {
                         ProgressView().controlSize(.small)
-                        Text(t).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(t).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
                 if let e = updater.publishError {
-                    Text(e).font(.system(size: 12.5)).foregroundStyle(Theme.red)
+                    Text(e).font(.ms(size: 12.5)).foregroundStyle(Theme.red)
                         .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 }
             }
             .card()
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("Installer l'app chez un nouveau monteur").font(.system(size: 15, weight: .semibold))
+                Text("Installer l'app chez un nouveau monteur").font(.ms(size: 15, weight: .semibold))
                 if let l = updater.latest {
-                    Text("Dernière version publiée : \(l.version)").font(.system(size: 13)).foregroundStyle(Theme.text2)
+                    Text("Dernière version publiée : \(l.version)").font(.ms(size: 13)).foregroundStyle(Theme.text2)
                 }
                 if updater.latest?.dmg_path != nil, let url = Updater.latestDmgURL {
-                    Text("Envoie-lui ce lien, il télécharge toujours la dernière version :").font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    Text("Envoie-lui ce lien, il télécharge toujours la dernière version :").font(.ms(size: 13)).foregroundStyle(Theme.muted)
                     HStack(spacing: 8) {
-                        Text(url.absoluteString).font(.system(size: 12.5, design: .monospaced)).lineLimit(1).truncationMode(.middle)
+                        Text(url.absoluteString).font(.ms(size: 12.5, design: .monospaced)).lineLimit(1).truncationMode(.middle)
                             .textSelection(.enabled)
                             .padding(.horizontal, 10).frame(height: 32)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -604,15 +604,15 @@ struct UpdatesView: View {
                         .buttonStyle(SecondaryButton())
                     }
                 } else {
-                    Text("Publie une première version avec son .dmg pour obtenir un lien de téléchargement.").font(.system(size: 13)).foregroundStyle(Theme.muted)
+                    Text("Publie une première version avec son .dmg pour obtenir un lien de téléchargement.").font(.ms(size: 13)).foregroundStyle(Theme.muted)
                 }
             }
             .card()
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("Anciennes versions").font(.system(size: 15, weight: .semibold))
+                Text("Anciennes versions").font(.ms(size: 15, weight: .semibold))
                 Text("Les anciennes versions sont supprimées automatiquement à chaque publication. Tu peux aussi faire le ménage maintenant : seule la dernière version publiée est gardée.")
-                    .font(.system(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                    .font(.ms(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                 Button(cleaning ? "Nettoyage…" : "Supprimer les anciennes versions") {
                     guard let keep = updater.latest?.version else { return }
                     cleaning = true

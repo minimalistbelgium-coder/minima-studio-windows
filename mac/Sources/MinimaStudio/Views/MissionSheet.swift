@@ -86,7 +86,7 @@ private struct MissionDetail: View {
                             Circle().fill(Theme.green).frame(width: 8, height: 8)
                             Text(live.map { $0.user_id == me ? "Tu travailles" : "\(data.profile($0.user_id)?.firstName ?? "Quelqu'un") travaille" }
                                 .joined(separator: ", ") + " dessus en ce moment")
-                                .font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.green)
+                                .font(.ms(size: 13, weight: .medium)).foregroundStyle(Theme.green)
                         }
                         .padding(.horizontal, 12).padding(.vertical, 8)
                         .background(Theme.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -210,12 +210,12 @@ private struct MissionDetail: View {
                 }
                 if app.isAdmin { Button("Modifier", action: onEdit).buttonStyle(SecondaryButton()) }
                 Button(action: onClose) {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "xmark").font(.ms(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 30, height: 30).background(Theme.card2, in: Circle())
                 }
                 .buttonStyle(.plain).help("Fermer (Échap)")
             }
-            Text(mission.title).font(.system(size: 24, weight: .semibold)).tracking(-0.3)
+            Text(mission.title).font(.ms(size: 24, weight: .semibold)).tracking(-0.3)
                 .lineLimit(3).multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             FlowLayout(spacing: 8, lineSpacing: 6) {
@@ -225,7 +225,7 @@ private struct MissionDetail: View {
                     .foregroundStyle(mission.isLate ? Theme.red : Theme.muted)
                     .lineLimit(1).padding(.vertical, 3)
                 if let r = mission.releaseLabel {
-                    Text(r).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Color(hex: "C084FC"))
+                    Text(r).font(.ms(size: 12.5, weight: .medium)).foregroundStyle(Color(hex: "C084FC"))
                         .lineLimit(1).padding(.vertical, 3)
                 }
             }
@@ -296,7 +296,7 @@ private struct MissionDetail: View {
         let shown = comments.filter { $0.thread == currentThread }
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Échanges").font(.system(size: 15, weight: .semibold))
+                Text("Échanges").font(.ms(size: 15, weight: .semibold))
                 Spacer()
                 if app.isTeam && mission.client_id != nil {
                     Picker("", selection: $thread) {
@@ -314,20 +314,20 @@ private struct MissionDetail: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         Text(c.author == app.profile?.id ? "Toi" : (data.profile(c.author)?.firstName ?? "Client"))
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.ms(size: 13, weight: .semibold))
                         if c.kind == "approve" { Tag(text: "Validé", color: Theme.green) }
                         if c.kind == "changes" { Tag(text: "Retours", color: Theme.amber) }
                         Muted(DateFmt.parse(c.created_at).map { DateFmt.relative($0) } ?? "", size: 11.5)
                         Spacer(minLength: 0)
                         if app.isAdmin || c.author == app.profile?.id {
                             Button { commentToDelete = c } label: {
-                                Image(systemName: "trash").font(.system(size: 11)).foregroundStyle(Theme.muted)
+                                Image(systemName: "trash").font(.ms(size: 11)).foregroundStyle(Theme.muted)
                                     .frame(width: 22, height: 22).contentShape(Rectangle())
                             }
                             .buttonStyle(.plain).help("Supprimer ce message")
                         }
                     }
-                    Text(c.body).font(.system(size: 13.5)).foregroundStyle(Theme.text2).textSelection(.enabled)
+                    Text(c.body).font(.ms(size: 13.5)).foregroundStyle(Theme.text2).textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 9)
@@ -366,7 +366,7 @@ private struct MissionDetail: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle("Brief")
             if let b = mission.brief, !b.isEmpty {
-                Text(b).font(.system(size: 13.5)).foregroundStyle(Theme.text2).lineSpacing(3).textSelection(.enabled)
+                Text(b).font(.ms(size: 13.5)).foregroundStyle(Theme.text2).lineSpacing(3).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             } else if mission.files.isEmpty {
                 Muted("Pas de brief écrit pour cette mission.")
@@ -375,9 +375,9 @@ private struct MissionDetail: View {
                 Button { run { try await data.openBriefFile(f) } } label: {
                     HStack(spacing: 10) {
                         Image(systemName: "doc.richtext").foregroundStyle(Theme.red)
-                        Text(f.name).font(.system(size: 13)).lineLimit(1)
+                        Text(f.name).font(.ms(size: 13)).lineLimit(1)
                         Spacer()
-                        Text("Ouvrir").font(.system(size: 12)).foregroundStyle(Theme.blue)
+                        Text("Ouvrir").font(.ms(size: 12)).foregroundStyle(Theme.blue)
                     }
                     .padding(.horizontal, 12).frame(height: 38)
                     .background(Theme.card2, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -410,18 +410,18 @@ private struct MissionDetail: View {
                 HStack(spacing: 10) {
                     if let p = data.profile(s.user_id) { AvatarView(profile: p, size: 22) }
                     Text(s.user_id == app.profile?.id ? "Toi" : (data.profile(s.user_id)?.firstName ?? "?"))
-                        .font(.system(size: 13.5)).lineLimit(1)
+                        .font(.ms(size: 13.5)).lineLimit(1)
                     if s.source == "manual" { Muted("chrono manuel", size: 11.5).lineLimit(1) }
                     if s.isLiveNow { Tag(text: "En cours", color: Theme.green, dot: true) }
                     Spacer(minLength: 8)
                     Muted(sessionRange(s), size: 12).lineLimit(1).minimumScaleFactor(0.85)
-                    Text(durationText(s)).font(.system(size: 13, design: .monospaced))
+                    Text(durationText(s)).font(.ms(size: 13, design: .monospaced))
                         .foregroundStyle(Double(s.duration_sec ?? 0) < DataStore.minSplitSeconds ? Theme.muted : Theme.text)
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(width: 64, alignment: .trailing)
                     if app.isAdmin {
                         Button { sessionToDelete = s } label: {
-                            Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.muted)
+                            Image(systemName: "xmark").font(.ms(size: 10, weight: .bold)).foregroundStyle(Theme.muted)
                                 .frame(width: 22, height: 22).contentShape(Circle())
                         }
                         .buttonStyle(.plain).help("Supprimer cette session")
@@ -431,7 +431,7 @@ private struct MissionDetail: View {
             }
             if list.count > 10 && !allSessions {
                 Button("Voir les \(list.count - 10) autres sessions") { allSessions = true }
-                    .buttonStyle(.plain).font(.system(size: 12.5)).foregroundStyle(Theme.blue).padding(.top, 6)
+                    .buttonStyle(.plain).font(.ms(size: 12.5)).foregroundStyle(Theme.blue).padding(.top, 6)
             }
             if app.isAdmin {
                 Muted("Une session de moins de 2 minutes (mission ouverte par erreur) ne compte pas dans la répartition. Tu peux aussi supprimer une session avec la croix.", size: 11.5)
@@ -458,7 +458,7 @@ private struct MissionDetail: View {
         HStack(spacing: 10) {
             Image(systemName: "film").foregroundStyle(Theme.muted)
             if let k = mission.premiere_key {
-                Text("Projet Premiere lié : \(k).prproj").font(.system(size: 12.5)).foregroundStyle(Theme.text2)
+                Text("Projet Premiere lié : \(k).prproj").font(.ms(size: 12.5)).foregroundStyle(Theme.text2)
                     .lineLimit(2).truncationMode(.middle)
             } else {
                 Muted("Aucun projet Premiere lié. Ouvre ton projet dans Premiere, l'app te proposera de l'associer.")
@@ -487,10 +487,10 @@ private struct MissionDetail: View {
             ForEach(rows) { r in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(name(r.user_id)).font(.system(size: 13.5)).lineLimit(1)
+                        Text(name(r.user_id)).font(.ms(size: 13.5)).lineLimit(1)
                         if shared && data.profile(r.user_id)?.role == "admin" { Muted("(× \(weightLabel))", size: 12).lineLimit(1).fixedSize() }
                         Spacer(minLength: 8)
-                        Text(TimeFmt.hm(r.seconds)).font(.system(size: 13, design: .monospaced)).lineLimit(1).fixedSize()
+                        Text(TimeFmt.hm(r.seconds)).font(.ms(size: 13, design: .monospaced)).lineLimit(1).fixedSize()
                     }
                     ThinBar(value: maxS > 0 ? (r.seconds ?? 0) / maxS : 0, color: color(for: r.user_id, in: rows), height: 8)
                 }
@@ -515,7 +515,7 @@ private struct MissionDetail: View {
                 .padding(.bottom, 14)
             Muted("Budget de la mission")
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(Money.eur(budget)).font(.system(size: 30, weight: .semibold)).tracking(-0.5)
+                Text(Money.eur(budget)).font(.ms(size: 30, weight: .semibold)).tracking(-0.5)
                     .lineLimit(1).minimumScaleFactor(0.6)
                 Muted("HTVA", size: 13).lineLimit(1).fixedSize()
             }
@@ -609,7 +609,7 @@ private struct MissionDetail: View {
                     .fixedSize(horizontal: false, vertical: true)
                 ForEach(adjustPeople(rows), id: \.self) { u in
                     HStack(spacing: 8) {
-                        Text(name(u)).font(.system(size: 13)).lineLimit(1)
+                        Text(name(u)).font(.ms(size: 13)).lineLimit(1)
                         Spacer(minLength: 8)
                         TextField("0", text: Binding(get: { adjustValues[u] ?? "" }, set: { adjustValues[u] = $0 }))
                             .input().frame(width: 96).multilineTextAlignment(.trailing)
@@ -658,7 +658,7 @@ private struct MissionDetail: View {
         let rate = secs >= 300 ? share.amount / (secs / 3600) : nil
         return VStack(alignment: .leading, spacing: 0) {
             Muted("Budget de la mission")
-            Text(mission.editor_budget.map(Money.eur) ?? "–").font(.system(size: 30, weight: .semibold)).tracking(-0.5)
+            Text(mission.editor_budget.map(Money.eur) ?? "–").font(.ms(size: 30, weight: .semibold)).tracking(-0.5)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .padding(.top, 6).padding(.bottom, 14)
             kv(dot: Theme.green, share.estimated ? "Ta part (estimation)" : "Ta part", Money.eur((share.amount * 100).rounded() / 100),
@@ -669,7 +669,7 @@ private struct MissionDetail: View {
                 VStack(spacing: 0) {
                     Rectangle().fill(Theme.line).frame(height: 1)
                     HStack(spacing: 8) {
-                        Text("Paiement").font(.system(size: 13.5))
+                        Text("Paiement").font(.ms(size: 13.5))
                         Spacer(minLength: 8)
                         Tag(text: ps.label, color: ps.color)
                         if !ps.detail.isEmpty { Muted(ps.detail, size: 12).lineLimit(1) }
@@ -692,7 +692,7 @@ private struct MissionDetail: View {
             ForEach(people) { p in
                 HStack(spacing: 10) {
                     AvatarView(profile: p, size: 26)
-                    Text(p.id == me ? "\(p.firstName) (toi)" : p.firstName).font(.system(size: 13.5)).lineLimit(1)
+                    Text(p.id == me ? "\(p.firstName) (toi)" : p.firstName).font(.ms(size: 13.5)).lineLimit(1)
                     Spacer(minLength: 8)
                     Muted(p.roleLabel, size: 12).lineLimit(1).fixedSize()
                 }
@@ -700,7 +700,7 @@ private struct MissionDetail: View {
             if mission.hasClaude {
                 HStack(spacing: 10) {
                     ClaudeBadge(size: 26)
-                    Text("Claude").font(.system(size: 13.5)).lineLimit(1)
+                    Text("Claude").font(.ms(size: 13.5)).lineLimit(1)
                     Spacer(minLength: 8)
                     Muted("Monteur IA", size: 12).lineLimit(1).fixedSize()
                 }
@@ -714,9 +714,9 @@ private struct MissionDetail: View {
             Rectangle().fill(Theme.line).frame(height: 1)
             HStack(spacing: 8) {
                 if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
-                Text(label).font(.system(size: 13.5)).lineLimit(1).minimumScaleFactor(0.85)
+                Text(label).font(.ms(size: 13.5)).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 8)
-                Text(value).font(.system(size: 13.5, weight: bold ? .semibold : .regular, design: .monospaced)).foregroundStyle(color)
+                Text(value).font(.ms(size: 13.5, weight: bold ? .semibold : .regular, design: .monospaced)).foregroundStyle(color)
                     .lineLimit(1).fixedSize()
             }
             .padding(.vertical, 10)
@@ -751,11 +751,11 @@ private struct MissionDetail: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: icon).foregroundStyle(color)
-                Text(title).font(.system(size: 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                Text(title).font(.ms(size: 13.5, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
                 Spacer(minLength: 4)
                 if canEdit && !editing.wrappedValue {
                     Button(url == nil ? "Ajouter" : "Modifier") { text.wrappedValue = url ?? ""; editing.wrappedValue = true }
-                        .buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.blue).lineLimit(1).fixedSize()
+                        .buttonStyle(.plain).font(.ms(size: 12)).foregroundStyle(Theme.blue).lineLimit(1).fixedSize()
                 }
             }
             if editing.wrappedValue {
@@ -770,9 +770,9 @@ private struct MissionDetail: View {
             } else if let url {
                 Button { Links.open(url) } label: {
                     HStack(spacing: 8) {
-                        Text(action).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                        Text(action).font(.ms(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.85)
                         Spacer(minLength: 4)
-                        Image(systemName: "arrow.up.right").font(.system(size: 11, weight: .bold))
+                        Image(systemName: "arrow.up.right").font(.ms(size: 11, weight: .bold))
                     }
                     .foregroundStyle(color)
                     .padding(.horizontal, 12).frame(height: 38)
@@ -780,13 +780,13 @@ private struct MissionDetail: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                Text(url).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                Text(url).font(.ms(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
             } else {
-                Text(empty).font(.system(size: 13)).foregroundStyle(Theme.muted)
+                Text(empty).font(.ms(size: 13)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true).frame(minHeight: 38)
             }
             if let footnote, !editing.wrappedValue {
-                Text(footnote).font(.system(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
+                Text(footnote).font(.ms(size: 11)).foregroundStyle(Theme.muted.opacity(0.8))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -796,8 +796,8 @@ private struct MissionDetail: View {
 
     private func info(_ label: String, _ value: String, color: Color = Theme.text) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
-            Text(value).font(.system(size: 14, weight: .semibold)).foregroundStyle(color).lineLimit(1)
+            Text(label).font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
+            Text(value).font(.ms(size: 14, weight: .semibold)).foregroundStyle(color).lineLimit(1)
         }
         .card(padding: 14)
     }
@@ -902,8 +902,8 @@ struct MissionEditor: View {
         return HStack(spacing: 10) {
             Image(systemName: "sparkles").foregroundStyle(Theme.blue)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Prix habituel pour \(sug.key)").font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                Text(parts.joined(separator: " · ") + " · d'après les \(sug.count) dernières").font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text("Prix habituel pour \(sug.key)").font(.ms(size: 13, weight: .semibold)).lineLimit(1)
+                Text(parts.joined(separator: " · ") + " · d'après les \(sug.count) dernières").font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
             }
             Spacer(minLength: 8)
             Button("Utiliser") {
@@ -927,10 +927,10 @@ struct MissionEditor: View {
         VStack(spacing: 0) {
             HStack {
                 Text(mission == nil ? "Nouvelle mission" : "Modifier la mission")
-                    .font(.system(size: 22, weight: .semibold)).lineLimit(1)
+                    .font(.ms(size: 22, weight: .semibold)).lineLimit(1)
                 Spacer()
                 Button(action: onCancel) {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "xmark").font(.ms(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 28, height: 28).background(Theme.card2, in: Circle())
                 }
                 .buttonStyle(.plain)
@@ -1155,9 +1155,9 @@ struct EditorSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Text("\(number)").font(.system(size: 11.5, weight: .bold)).foregroundStyle(Theme.blue)
+                Text("\(number)").font(.ms(size: 11.5, weight: .bold)).foregroundStyle(Theme.blue)
                     .frame(width: 22, height: 22).background(Theme.blue.opacity(0.15), in: Circle())
-                Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Text(title).font(.ms(size: 15, weight: .semibold)).lineLimit(1)
             }
             VStack(alignment: .leading, spacing: 16) { content() }
         }
@@ -1169,7 +1169,7 @@ struct MoneyField: View {
     @Binding var text: String
     var body: some View {
         HStack(spacing: 6) {
-            TextField("0", text: $text).textFieldStyle(.plain).font(.system(size: 15, weight: .medium)).monospacedDigit()
+            TextField("0", text: $text).textFieldStyle(.plain).font(.ms(size: 15, weight: .medium)).monospacedDigit()
             Text("€").foregroundStyle(Theme.muted)
         }
         .padding(.horizontal, 12).frame(height: 38)
@@ -1190,27 +1190,27 @@ struct TeamPicker: View {
         let admins = data.team.filter { $0.role == "admin" && $0.id != app.profile?.id }
         VStack(alignment: .leading, spacing: 12) {
             if !me.isEmpty {
-                Text("Moi").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                Text("Moi").font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                 grid(me)
-                Text(soloHint).font(.system(size: 11.5)).foregroundStyle(Theme.muted.opacity(0.85))
+                Text(soloHint).font(.ms(size: 11.5)).foregroundStyle(Theme.muted.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
             if editors.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "person.badge.plus").foregroundStyle(Theme.muted)
                     Text("Aucun monteur dans l'équipe pour l'instant. Ajoute-les dans l'onglet Équipe.")
-                        .font(.system(size: 12.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                        .font(.ms(size: 12.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text("Monteurs").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                Text("Monteurs").font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                 grid(editors)
             }
             if !admins.isEmpty {
-                Text("Admins").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                Text("Admins").font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                 grid(admins)
             }
             if app.isAdmin {
-                Text("Monteur IA").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                Text("Monteur IA").font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                 claudeButton
             }
         }
@@ -1225,12 +1225,12 @@ struct TeamPicker: View {
                 HStack(spacing: 10) {
                     ClaudeBadge(size: 28)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("Claude").font(.system(size: 13, weight: .medium)).lineLimit(1)
-                        Text("Montage par l'IA").font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text("Claude").font(.ms(size: 13, weight: .medium)).lineLimit(1)
+                        Text("Montage par l'IA").font(.ms(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 16))
+                        .font(.ms(size: 16))
                         .foregroundStyle(on ? MissionTimeStrip.claudeColor : Theme.muted)
                 }
                 .padding(.horizontal, 10).frame(height: 48)
@@ -1261,12 +1261,12 @@ struct TeamPicker: View {
                         AvatarView(profile: p, size: 28)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(p.id == app.profile?.id ? "Je monte moi-même" : p.displayName)
-                                .font(.system(size: 13, weight: .medium)).lineLimit(1)
-                            Text(openCount(p)).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
+                                .font(.ms(size: 13, weight: .medium)).lineLimit(1)
+                            Text(openCount(p)).font(.ms(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                         }
                         Spacer(minLength: 4)
                         Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                            .font(.system(size: 16))
+                            .font(.ms(size: 16))
                             .foregroundStyle(on ? Theme.blue : Theme.muted)
                     }
                     .padding(.horizontal, 10).frame(height: 48)
@@ -1339,15 +1339,15 @@ struct DeadlinePicker: View {
                     quick("Dans 1 sem.", dayOffset: 7)
                 }
                 Toggle(noneLabel, isOn: Binding(get: { !enabled }, set: { enabled = !$0 }))
-                    .toggleStyle(.checkbox).font(.system(size: 12.5)).fixedSize()
+                    .toggleStyle(.checkbox).font(.ms(size: 12.5)).fixedSize()
                     .frame(height: 28).padding(.leading, 6)
             }
 
             if enabled && !withTime {
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(dayLabel).font(.system(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                        Text(relativeToAnchor).font(.system(size: 13.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(dayLabel).font(.ms(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(relativeToAnchor).font(.ms(size: 13.5)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                     calendarView.frame(maxWidth: 320)
                 }
@@ -1361,10 +1361,10 @@ struct DeadlinePicker: View {
                     calendarView.frame(width: 300)
                     VStack(alignment: .leading, spacing: 14) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(dayLabel).font(.system(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                            Text("à \(timeLabel) · \(DateFmt.relative(date))").font(.system(size: 13.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                            Text(dayLabel).font(.ms(size: 20, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                            Text("à \(timeLabel) · \(DateFmt.relative(date))").font(.ms(size: 13.5)).foregroundStyle(Theme.muted).lineLimit(1)
                         }
-                        Text("Heure").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
+                        Text("Heure").font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.muted)
                         LazyVGrid(columns: Array(repeating: GridItem(.fixed(62), spacing: 6), count: 4), alignment: .leading, spacing: 6) {
                             ForEach([9, 10, 12, 14, 16, 18, 20, 23], id: \.self) { h in
                                 hourChip(h)
@@ -1394,7 +1394,7 @@ struct DeadlinePicker: View {
             HStack {
                 Button { shiftMonth(-1) } label: { Image(systemName: "chevron.left") }.buttonStyle(.plain)
                 Spacer()
-                Text(monthLabel).font(.system(size: 14, weight: .semibold))
+                Text(monthLabel).font(.ms(size: 14, weight: .semibold))
                 Spacer()
                 Button { shiftMonth(1) } label: { Image(systemName: "chevron.right") }.buttonStyle(.plain)
             }
@@ -1403,7 +1403,7 @@ struct DeadlinePicker: View {
 
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 7), spacing: 4) {
                 ForEach(["L", "M", "M", "J", "V", "S", "D"].indices, id: \.self) { i in
-                    Text(["L", "M", "M", "J", "V", "S", "D"][i]).font(.system(size: 11, weight: .medium)).foregroundStyle(Theme.muted)
+                    Text(["L", "M", "M", "J", "V", "S", "D"][i]).font(.ms(size: 11, weight: .medium)).foregroundStyle(Theme.muted)
                         .frame(height: 20)
                 }
                 ForEach(Array(days.enumerated()), id: \.offset) { _, d in
@@ -1422,7 +1422,7 @@ struct DeadlinePicker: View {
         let isMarked = marked.map { cal.isDate(d, inSameDayAs: $0) } ?? false
         return Button { setDay(d) } label: {
             Text("\(cal.component(.day, from: d))")
-                .font(.system(size: 13, weight: selected ? .bold : .regular))
+                .font(.ms(size: 13, weight: selected ? .bold : .regular))
                 .foregroundStyle(selected ? Theme.onAccent : (past ? Theme.muted.opacity(0.6) : Theme.text))
                 .frame(width: 36, height: 36)
                 .background(selected ? accent : Color.clear, in: Circle())
@@ -1498,7 +1498,7 @@ struct DeadlinePicker: View {
     private func hourChip(_ h: Int) -> some View {
         let on = cal.component(.hour, from: date) == h && cal.component(.minute, from: date) == 0
         return Button { setTime(hour: h, minute: 0) } label: {
-            Text(String(format: "%02d:00", h)).font(.system(size: 12.5, weight: .medium)).monospacedDigit()
+            Text(String(format: "%02d:00", h)).font(.ms(size: 12.5, weight: .medium)).monospacedDigit()
                 .frame(width: 62, height: 30)
                 .foregroundStyle(on ? Theme.onAccent : Theme.text)
                 .background(on ? accent : Theme.card2, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -1519,7 +1519,7 @@ struct DeadlinePicker: View {
             setDay(target)
             month = cal.dateInterval(of: .month, for: date)?.start ?? month
         } label: {
-            Text(label).font(.system(size: 12, weight: .medium)).lineLimit(1).fixedSize()
+            Text(label).font(.ms(size: 12, weight: .medium)).lineLimit(1).fixedSize()
                 .padding(.horizontal, 10).frame(height: 28)
                 .background(Theme.card2, in: Capsule())
                 .overlay(Capsule().stroke(Theme.ink.opacity(0.08)))
@@ -1566,11 +1566,11 @@ struct DateBlock<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                Image(systemName: icon).font(.system(size: 13, weight: .semibold)).foregroundStyle(color)
+                Image(systemName: icon).font(.ms(size: 13, weight: .semibold)).foregroundStyle(color)
                     .frame(width: 30, height: 30).background(color.opacity(0.15), in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(title).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(title).font(.ms(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(subtitle).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
             }
             content()
@@ -1606,7 +1606,7 @@ struct ClientPicker: View {
             if all.count > 8 {
                 HStack(spacing: 8) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.muted)
-                    TextField("Chercher un client", text: $query).textFieldStyle(.plain).font(.system(size: 13))
+                    TextField("Chercher un client", text: $query).textFieldStyle(.plain).font(.ms(size: 13))
                 }
                 .padding(.horizontal, 10).frame(height: 34)
                 .background(Theme.card2, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
@@ -1615,9 +1615,9 @@ struct ClientPicker: View {
                 ForEach(shown) { c in tile(c) }
                 Button(action: onNew) {
                     HStack(spacing: 10) {
-                        Image(systemName: "plus").font(.system(size: 12, weight: .bold)).foregroundStyle(Theme.blue)
+                        Image(systemName: "plus").font(.ms(size: 12, weight: .bold)).foregroundStyle(Theme.blue)
                             .frame(width: 28, height: 28).background(Theme.blue.opacity(0.12), in: Circle())
-                        Text("Nouveau client").font(.system(size: 13, weight: .medium)).lineLimit(1)
+                        Text("Nouveau client").font(.ms(size: 13, weight: .medium)).lineLimit(1)
                         Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 10).frame(height: 48)
@@ -1629,7 +1629,7 @@ struct ClientPicker: View {
             }
             if q.isEmpty && all.count > 8 {
                 Button(showAll ? "Voir moins" : "Voir les \(all.count) clients") { withAnimation(.easeOut(duration: 0.2)) { showAll.toggle() } }
-                    .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.blue)
+                    .buttonStyle(.plain).font(.ms(size: 12.5, weight: .medium)).foregroundStyle(Theme.blue)
             }
         }
     }
@@ -1640,14 +1640,14 @@ struct ClientPicker: View {
         let n = data.missions.filter { $0.client_id == c.id }.count
         return Button { selected = on ? "" : c.id } label: {
             HStack(spacing: 10) {
-                Text(String(c.name.prefix(1)).uppercased()).font(.system(size: 12.5, weight: .bold)).foregroundStyle(.white)
+                Text(String(c.name.prefix(1)).uppercased()).font(.ms(size: 12.5, weight: .bold)).foregroundStyle(.white)
                     .frame(width: 28, height: 28).background(color, in: Circle())
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(c.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                    Text(n == 0 ? "Aucune mission" : "\(n) mission\(n > 1 ? "s" : "")").font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(c.name).font(.ms(size: 13, weight: .medium)).lineLimit(1)
+                    Text(n == 0 ? "Aucune mission" : "\(n) mission\(n > 1 ? "s" : "")").font(.ms(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 Spacer(minLength: 4)
-                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 16))
+                Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.ms(size: 16))
                     .foregroundStyle(on ? color : Theme.muted)
             }
             .padding(.horizontal, 10).frame(height: 48)
@@ -1681,8 +1681,8 @@ struct AttachmentsField: View {
             }
             Button(action: choose) {
                 VStack(spacing: 6) {
-                    Image(systemName: "doc.badge.plus").font(.system(size: 20)).foregroundStyle(Theme.blue)
-                    Text("Glisse un PDF ici ou clique pour choisir").font(.system(size: 12.5)).foregroundStyle(Theme.text2)
+                    Image(systemName: "doc.badge.plus").font(.ms(size: 20)).foregroundStyle(Theme.blue)
+                    Text("Glisse un PDF ici ou clique pour choisir").font(.ms(size: 12.5)).foregroundStyle(Theme.text2)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
                 .frame(maxWidth: .infinity).frame(height: 76)
@@ -1707,7 +1707,7 @@ struct AttachmentsField: View {
     private func fileRow(name: String, isNew: Bool, onRemove: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "doc.richtext").foregroundStyle(Theme.red)
-            Text(name).font(.system(size: 13)).lineLimit(1)
+            Text(name).font(.ms(size: 13)).lineLimit(1)
             if isNew { Pill(text: "à envoyer", color: Theme.blue) }
             Spacer()
             Button(action: onRemove) { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }
@@ -1760,8 +1760,8 @@ struct EditorStatusMenu: View {
         } label: {
             HStack(spacing: 8) {
                 Circle().fill(Color(hex: MissionStatus.color(current))).frame(width: 8, height: 8)
-                Text("Où j'en suis : \(MissionStatus.label(current))").font(.system(size: 13, weight: .semibold))
-                Image(systemName: "chevron.up.chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.muted)
+                Text("Où j'en suis : \(MissionStatus.label(current))").font(.ms(size: 13, weight: .semibold))
+                Image(systemName: "chevron.up.chevron.down").font(.ms(size: 10, weight: .bold)).foregroundStyle(Theme.muted)
             }
         }
         .menuStyle(.borderlessButton)

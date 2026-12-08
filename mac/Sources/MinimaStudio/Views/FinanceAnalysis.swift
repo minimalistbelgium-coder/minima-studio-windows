@@ -74,7 +74,7 @@ struct FinanceAnalysis: View {
                         .init(value: "m", label: "Mois"), .init(value: "q", label: "Trimestre"),
                         .init(value: "y", label: "Année"), .init(value: "12", label: "12 mois"),
                     ])
-                    Text(periodLabel).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(periodLabel).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
                     Spacer(minLength: 8)
                     Button { exportCSV(list, secsBy) } label: { Label("Exporter en CSV", systemImage: "square.and.arrow.up") }
                         .buttonStyle(SecondaryButton())
@@ -134,8 +134,8 @@ struct FinanceAnalysis: View {
         let mx = Swift.max(1, pts.map(val).max() ?? 1)
         return VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.85)
-                Text(sub).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                Text(title).font(.ms(size: 15, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.85)
+                Text(sub).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
             }
             HStack(alignment: .bottom, spacing: 6) {
                 ForEach(pts) { p in
@@ -143,7 +143,7 @@ struct FinanceAnalysis: View {
                     VStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 5, style: .continuous).fill(color.opacity(0.9))
                             .frame(height: Swift.max(2, 120 * v / mx))
-                        Text(String(p.label.prefix(1)).uppercased()).font(.system(size: 10.5)).foregroundStyle(Theme.muted)
+                        Text(String(p.label.prefix(1)).uppercased()).font(.ms(size: 10.5)).foregroundStyle(Theme.muted)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                     .help("\(p.label) : \(fmt(val(p)))")
@@ -162,13 +162,13 @@ struct FinanceAnalysis: View {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 Circle().fill(color).frame(width: 8, height: 8)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
-                    Text(sub).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(name).font(.ms(size: 13.5, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text(sub).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(value).font(.system(size: 13.5, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.text).lineLimit(1)
-                    if !small.isEmpty { Text(small).font(.system(size: 11.5)).monospacedDigit().foregroundStyle(Theme.muted).lineLimit(1) }
+                    Text(value).font(.ms(size: 13.5, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.text).lineLimit(1)
+                    if !small.isEmpty { Text(small).font(.ms(size: 11.5)).monospacedDigit().foregroundStyle(Theme.muted).lineLimit(1) }
                 }
                 .layoutPriority(1)
             }
@@ -249,12 +249,12 @@ struct FinanceAnalysis: View {
                     HStack(spacing: 12) {
                         Circle().fill(Color(hex: data.client(r.m.client_id ?? "")?.color ?? "8B8D94")).frame(width: 8, height: 8)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(r.m.title).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
+                            Text(r.m.title).font(.ms(size: 13.5, weight: .medium)).foregroundStyle(Theme.text).lineLimit(1)
                             Text("\(data.client(r.m.client_id ?? "")?.name ?? "Sans client") · \(TimeFmt.hm(r.secs)) de montage · marge \(Money.eur(r.margin.rounded()))")
-                                .font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                                .font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("\(Int(r.rate.rounded())) €/h").font(.system(size: 13.5, weight: .semibold)).monospacedDigit()
+                        Text("\(Int(r.rate.rounded())) €/h").font(.ms(size: 13.5, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(r.rate >= 0 ? Theme.green : Theme.red).layoutPriority(1)
                     }
                     .padding(.horizontal, 18).padding(.vertical, 12).contentShape(Rectangle())
@@ -269,11 +269,11 @@ struct FinanceAnalysis: View {
         let f: (Double) -> String = { money ? Money.eur($0.rounded()) : String(Int($0)) }
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Theme.text)
-                Text("\(f(b)) l'an dernier").font(.system(size: 12)).foregroundStyle(Theme.muted)
+                Text(title).font(.ms(size: 13.5, weight: .medium)).foregroundStyle(Theme.text)
+                Text("\(f(b)) l'an dernier").font(.ms(size: 12)).foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Text("\(f(a))\(b > 0 ? " · \(a >= b ? "+" : "−") \(abs(pct(a - b, b))) %" : "")").font(.system(size: 13.5, weight: .semibold)).monospacedDigit()
+            Text("\(f(a))\(b > 0 ? " · \(a >= b ? "+" : "−") \(abs(pct(a - b, b))) %" : "")").font(.ms(size: 13.5, weight: .semibold)).monospacedDigit()
                 .foregroundStyle(a >= b ? Theme.green : Theme.red)
         }
         .padding(.horizontal, 18).padding(.vertical, 12)

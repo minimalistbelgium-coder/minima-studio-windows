@@ -29,7 +29,7 @@ struct FinancesView: View {
     @EnvironmentObject var data: DataStore
     @State private var month: Date
     @State private var wideScope = false
-    @State private var tab: FinanceTab = .missions
+    @State private var tab: FinanceTab = .analysis
     @State private var onlyToInvoice = false
     @EnvironmentObject var presenter: Presenter
     @Environment(\.pageScroller) private var scroller
@@ -65,17 +65,17 @@ struct FinancesView: View {
             PageHeader(kicker: "Qui te doit, à qui tu dois · visible uniquement par toi", title: "Finances") {
                 HStack(spacing: 8) {
                     Button { shift(-1) } label: { Image(systemName: "chevron.left") }.buttonStyle(SecondaryButton()).help("Mois précédent")
-                    Text(monthKey(month)).font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.85).frame(width: 140)
+                    Text(monthKey(month)).font(.ms(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.85).frame(width: 140)
                     Button { shift(1) } label: { Image(systemName: "chevron.right") }.buttonStyle(SecondaryButton()).help("Mois suivant")
                 }
             }
 
             ChipPicker(selection: $tab, options: [
-                .init(value: FinanceTab.missions, label: "À facturer", count: toInvoice.isEmpty ? nil : toInvoice.count),
-                .init(value: FinanceTab.payouts, label: "À payer"),
+                .init(value: FinanceTab.analysis, label: "Analyse"),
                 .init(value: FinanceTab.overview, label: "Bilan"),
                 .init(value: FinanceTab.charts, label: "Graphiques"),
-                .init(value: FinanceTab.analysis, label: "Analyse"),
+                .init(value: FinanceTab.missions, label: "À facturer", count: toInvoice.isEmpty ? nil : toInvoice.count),
+                .init(value: FinanceTab.payouts, label: "À payer"),
             ])
 
             switch tab {
@@ -150,8 +150,8 @@ struct FinancesView: View {
                         let c = ms.map { data.editorPayout($0) }.reduce(0, +)
                         HStack(spacing: 12) {
                             ClientDot(color: data.client(k)?.color, size: 9)
-                            Text(data.client(k)?.name ?? "Sans client").font(.system(size: 13.5, weight: .medium)).lineLimit(1)
-                            Text("\(ms.count)").font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
+                            Text(data.client(k)?.name ?? "Sans client").font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
+                            Text("\(ms.count)").font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
                             Spacer(minLength: 8)
                             moneyCol(r)
                             moneyCol(c)
@@ -167,7 +167,7 @@ struct FinancesView: View {
                 EditorPayoutsSection(month: month, showCash: false)
             case .charts:
                 HStack(spacing: 12) {
-                    Text("Répartition").font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
+                    Text("Répartition").font(.ms(size: 15, weight: .semibold)).foregroundStyle(Theme.text).lineLimit(1)
                     Spacer(minLength: 8)
                     ChipPicker(selection: $wideScope, options: [
                         .init(value: false, label: monthKey(month)),
@@ -203,7 +203,7 @@ struct FinancesView: View {
                 Button { presenter.open(.existing(m.id)) } label: {
                     HStack(spacing: 10) {
                         ClientDot(color: data.client(m.client_id)?.color)
-                        Text(m.title).font(.system(size: 13.5)).lineLimit(1)
+                        Text(m.title).font(.ms(size: 13.5)).lineLimit(1)
                         StatusPill(status: m.status)
                         Spacer(minLength: 0)
                     }
@@ -211,7 +211,7 @@ struct FinancesView: View {
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Text(p.map(Money.eur) ?? "–").font(.system(size: 13)).monospacedDigit()
+                Text(p.map(Money.eur) ?? "–").font(.ms(size: 13)).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.8).frame(width: 90, alignment: .trailing)
                 moneyCol(b)
                 if let p { moneyCol(p - b, color: p - b >= 0 ? Theme.green : Theme.red, bold: true) }
@@ -227,7 +227,7 @@ struct FinancesView: View {
                     Button { presenter.open(.existing(m.id)) } label: {
                         HStack(spacing: 10) {
                             ClientDot(color: data.client(m.client_id)?.color)
-                            Text(m.title).font(.system(size: 13.5)).lineLimit(1)
+                            Text(m.title).font(.ms(size: 13.5)).lineLimit(1)
                             Spacer(minLength: 0)
                         }
                         .contentShape(Rectangle())
@@ -239,10 +239,10 @@ struct FinancesView: View {
                 HStack(spacing: 10) {
                     StatusPill(status: m.status)
                     Spacer(minLength: 4)
-                    Text("\(p.map(Money.eur) ?? "–") · \(Money.eur(b))").font(.system(size: 12.5)).monospacedDigit()
+                    Text("\(p.map(Money.eur) ?? "–") · \(Money.eur(b))").font(.ms(size: 12.5)).monospacedDigit()
                         .foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.8)
                     if let p {
-                        Text(Money.eur(p - b)).font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
+                        Text(Money.eur(p - b)).font(.ms(size: 12.5, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(p - b >= 0 ? Theme.green : Theme.red).lineLimit(1).fixedSize()
                     }
                 }
@@ -254,7 +254,7 @@ struct FinancesView: View {
     }
 
     private func moneyCol(_ v: Double, color: Color = Theme.text2, bold: Bool = false) -> some View {
-        Text(Money.eur(v)).font(.system(size: 13, weight: bold ? .semibold : .regular)).monospacedDigit()
+        Text(Money.eur(v)).font(.ms(size: 13, weight: bold ? .semibold : .regular)).monospacedDigit()
             .lineLimit(1).minimumScaleFactor(0.8)
             .foregroundStyle(color).frame(width: 90, alignment: .trailing)
     }
@@ -286,13 +286,13 @@ struct HistoryCard: View {
         let monteurs = l.filter { $0.kind == "monteur" }
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Factures · \(monthKey(month))").font(.system(size: 15, weight: .semibold))
+                Text("Factures · \(monthKey(month))").font(.ms(size: 15, weight: .semibold))
                 Muted("Reprises de ta compta (HTVA). Ce sont elles qui comptent dans les totaux de ce mois.", size: 12.5)
             }
             .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 10)
             ForEach(ventes) { row($0) }
             if !monteurs.isEmpty {
-                Text("SOUS-TRAITANCE MONTAGE").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text("SOUS-TRAITANCE MONTAGE").font(.ms(size: 11, weight: .semibold)).foregroundStyle(Theme.muted)
                     .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 6)
                 ForEach(monteurs) { row($0) }
             }
@@ -310,12 +310,12 @@ struct HistoryCard: View {
             HStack(spacing: 10) {
                 Circle().fill(isCost ? Theme.amber : Theme.blue).frame(width: 8, height: 8)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(h.label ?? h.party).font(.system(size: 13.5)).lineLimit(1)
+                    Text(h.label ?? h.party).font(.ms(size: 13.5)).lineLimit(1)
                     Muted("\(h.party) · \(what) · \(date)", size: 12).lineLimit(1)
                 }
                 Spacer(minLength: 8)
                 if !isCost && !h.paid { Tag(text: "Pas payée", color: Theme.amber) }
-                Text((isCost ? "−" : "") + Money.eur(h.amount)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
+                Text((isCost ? "−" : "") + Money.eur(h.amount)).font(.ms(size: 13, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(isCost ? Theme.muted : Theme.text).lineLimit(1).fixedSize()
             }
             .padding(.horizontal, 16).padding(.vertical, 10)
@@ -340,9 +340,9 @@ struct TimeView: View {
 
             if loaded && sessions.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Pas encore de temps enregistré").font(.system(size: 15, weight: .semibold))
+                    Text("Pas encore de temps enregistré").font(.ms(size: 15, weight: .semibold))
                     Text("Le suivi automatique dans Premiere Pro arrive à la prochaine étape. Dès qu'il est installé, chaque minute passée sur un projet lié à une mission apparaîtra ici, et la répartition des budgets se calculera toute seule.")
-                        .font(.system(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                        .font(.ms(size: 13)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 .card()
             } else if !loaded {
@@ -365,11 +365,11 @@ struct TimeView: View {
                         let secs = Double((byUser[uid] ?? []).compactMap(\.duration_sec).reduce(0, +))
                         HStack(spacing: 12) {
                             if let p = data.profile(uid) { AvatarView(profile: p, size: 26) }
-                            Text(data.profile(uid)?.displayName ?? "Inconnu").font(.system(size: 13.5)).lineLimit(1)
+                            Text(data.profile(uid)?.displayName ?? "Inconnu").font(.ms(size: 13.5)).lineLimit(1)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             ThinBar(value: total > 0 ? secs / total : 0, color: Theme.blue)
                                 .frame(minWidth: 60, maxWidth: 220)
-                            Text(TimeFmt.hm(secs)).font(.system(size: 13)).monospacedDigit().lineLimit(1).frame(width: 80, alignment: .trailing)
+                            Text(TimeFmt.hm(secs)).font(.ms(size: 13)).monospacedDigit().lineLimit(1).frame(width: 80, alignment: .trailing)
                         }
                         .padding(.horizontal, 16).padding(.vertical, 11)
                     }
@@ -387,10 +387,10 @@ struct TimeView: View {
                         let m = data.mission(mid)
                         HStack(spacing: 12) {
                             ClientDot(color: data.client(m?.client_id)?.color)
-                            Text(m?.title ?? "Mission supprimée").font(.system(size: 13.5)).lineLimit(1)
+                            Text(m?.title ?? "Mission supprimée").font(.ms(size: 13.5)).lineLimit(1)
                             Spacer(minLength: 8)
-                            Text(TimeFmt.hm(secs)).font(.system(size: 13)).monospacedDigit().lineLimit(1).frame(width: 80, alignment: .trailing)
-                            Text(hourly(m?.editor_budget, secs)).font(.system(size: 13)).monospacedDigit()
+                            Text(TimeFmt.hm(secs)).font(.ms(size: 13)).monospacedDigit().lineLimit(1).frame(width: 80, alignment: .trailing)
+                            Text(hourly(m?.editor_budget, secs)).font(.ms(size: 13)).monospacedDigit()
                                 .foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.8).frame(width: 90, alignment: .trailing)
                         }
                         .padding(.horizontal, 16).padding(.vertical, 11)
@@ -437,12 +437,12 @@ private struct UnbilledCard: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Pas encore facturé").font(.system(size: 15, weight: .semibold))
+                    Text("Pas encore facturé").font(.ms(size: 15, weight: .semibold))
                     Muted("Depuis \(monthKey(unbilledFrom(data)).lowercased()) · avant, c'est la compta · HTVA", size: 12)
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 3) {
-                    Text(Money.eur(sum(ready).rounded())).font(.system(size: 22, weight: .bold)).monospacedDigit()
+                    Text(Money.eur(sum(ready).rounded())).font(.ms(size: 22, weight: .bold)).monospacedDigit()
                     Muted("\(ready.count) à facturer" + (soon.isEmpty ? "" : " · + \(Money.eur(sum(soon).rounded())) bientôt"), size: 12).lineLimit(1)
                 }
             }
@@ -468,7 +468,7 @@ private struct UnbilledCard: View {
     }
 
     private func header(_ t: String) -> some View {
-        Text(t.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
+        Text(t.uppercased()).font(.ms(size: 10.5, weight: .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
             .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 4)
     }
 
@@ -486,15 +486,15 @@ private struct UnbilledCard: View {
                     HStack(spacing: 10) {
                         ClientDot(color: data.client(m.client_id)?.color)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(m.title).font(.system(size: 13.5)).lineLimit(1)
-                            Text(sub).font(.system(size: 12)).foregroundStyle(old ? Theme.amber : Theme.muted).lineLimit(1)
+                            Text(m.title).font(.ms(size: 13.5)).lineLimit(1)
+                            Text(sub).font(.ms(size: 12)).foregroundStyle(old ? Theme.amber : Theme.muted).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                Text(p.map(Money.eur) ?? "–").font(.system(size: 13, weight: .semibold)).monospacedDigit().lineLimit(1).fixedSize()
+                Text(p.map(Money.eur) ?? "–").font(.ms(size: 13, weight: .semibold)).monospacedDigit().lineLimit(1).fixedSize()
                 if ready, p != nil {
                     InvoicedButton(on: false) { onInvoice(m, p) }
                 }
@@ -513,8 +513,8 @@ private struct InvoicedButton: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: on ? "checkmark.circle.fill" : "doc.text")
-                    .font(.system(size: 11, weight: .semibold))
-                Text(on ? "Client facturé" : "Facturer le client").font(.system(size: 11.5, weight: .semibold)).lineLimit(1)
+                    .font(.ms(size: 11, weight: .semibold))
+                Text(on ? "Client facturé" : "Facturer le client").font(.ms(size: 11.5, weight: .semibold)).lineLimit(1)
             }
             .fixedSize()
             .foregroundStyle(on ? Theme.green : Theme.amber)

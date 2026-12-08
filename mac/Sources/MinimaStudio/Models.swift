@@ -272,18 +272,18 @@ enum MissionStatus {
     }
     static func color(_ s: String) -> String {
         switch s {
-        case "requested": return "F472B6"
+        case "requested": return "E0C200"
         case "assigned": return "8B8D94"
-        case "editing": return "C6FF00"
-        case "v1_delivered": return "A78BFA"
-        case "revisions": return "F5A524"
-        case "fix_delivered": return "C084FC"
-        case "validated": return "3DD68C"
-        case "paid": return "2DD4BF"
+        case "editing": return "1F8A4C"
+        case "v1_delivered": return "6F5FBF"
+        case "revisions": return "FF1A1A"
+        case "fix_delivered": return "6F5FBF"
+        case "validated": return "064F00"
+        case "paid": return "8B8D94"
         default: return "8B8D94"
         }
     }
-}
+}}
 
 extension DateFmt {
     static func iso(_ d: Date) -> String {

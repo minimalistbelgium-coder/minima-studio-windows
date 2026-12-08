@@ -22,7 +22,7 @@ struct AgenceView: View {
                     .buttonStyle(PrimaryButton()).disabled(opening)
             }
             Text("Clients, scripts, factures, messages et statistiques : tout l'espace client, connecté avec ton compte Minima.")
-                .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                .font(.ms(size: 12.5)).foregroundStyle(Theme.muted)
             block("Reels à lancer", toLaunch, empty: "Aucun reel en attente.",
                   note: "Chaque reel prévu dans l'espace client arrive ici. Ouvre-le pour fixer le budget et choisir le monteur : le prix habituel est proposé.")
             if !running.isEmpty { block("En cours", running, empty: "", note: nil) }
@@ -31,21 +31,21 @@ struct AgenceView: View {
 
     private func block(_ title: String, _ list: [Mission], empty: String, note: String?) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 13, weight: .semibold))
-            if let note { Text(note).font(.system(size: 11.5)).foregroundStyle(Theme.muted) }
+            Text(title).font(.ms(size: 13, weight: .semibold))
+            if let note { Text(note).font(.ms(size: 11.5)).foregroundStyle(Theme.muted) }
             if list.isEmpty {
-                Text(empty).font(.system(size: 12)).foregroundStyle(Theme.muted).padding(.vertical, 6)
+                Text(empty).font(.ms(size: 12)).foregroundStyle(Theme.muted).padding(.vertical, 6)
             }
             ForEach(list, id: \.id) { m in
                 Button { presenter.open(.existing(m.id)) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(m.title).font(.system(size: 12.5, weight: .medium))
+                            Text(m.title).font(.ms(size: 12.5, weight: .medium))
                             Text([data.client(m.client_id)?.name, m.rushes_url == nil ? "pas encore de rushes" : "rushes reçus"].compactMap { $0 }.joined(separator: " · "))
-                                .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                                .font(.ms(size: 11)).foregroundStyle(Theme.muted)
                         }
                         Spacer()
-                        Image(systemName: "chevron.right").font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        Image(systemName: "chevron.right").font(.ms(size: 11)).foregroundStyle(Theme.muted)
                     }
                     .padding(.vertical, 8).padding(.horizontal, 10)
                     .contentShape(Rectangle())

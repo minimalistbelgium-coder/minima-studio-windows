@@ -50,8 +50,8 @@ struct PostEditor: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(draft.rowId == nil ? "Programme de publication" : (Self.brands[draft.handle]?.0 ?? draft.handle))
-                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
-                    Text(draft.rowId == nil ? "Nouvelle publication" : draft.title).font(.system(size: 18, weight: .semibold)).lineLimit(2)
+                        .font(.ms(size: 12)).foregroundStyle(Theme.muted)
+                    Text(draft.rowId == nil ? "Nouvelle publication" : draft.title).font(.ms(size: 18, weight: .semibold)).lineLimit(2)
                 }
                 Spacer()
                 Button { dismiss() } label: { Image(systemName: "xmark") }.buttonStyle(SecondaryButton())
@@ -93,7 +93,7 @@ struct PostEditor: View {
                     FormField(label: "Lien du post") {
                         TextField("https://www.instagram.com/p/…", text: $draft.url).input()
                     }
-                    if let error { Text(error).font(.system(size: 12.5)).foregroundStyle(Theme.red) }
+                    if let error { Text(error).font(.ms(size: 12.5)).foregroundStyle(Theme.red) }
                 }
                 .padding(20)
             }
@@ -128,10 +128,10 @@ struct PostEditor: View {
                     AsyncImage(url: URL(string: m["img"] as? String ?? "")) { $0.resizable().scaledToFill() } placeholder: { Theme.card2 }
                         .frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Publié sur Instagram").font(.system(size: 14, weight: .semibold))
+                        Text("Publié sur Instagram").font(.ms(size: 14, weight: .semibold))
                         Text("♥ \(Int((m["likes"] as? NSNumber)?.doubleValue ?? 0)) · \(Int((m["comments"] as? NSNumber)?.doubleValue ?? 0)) commentaires")
-                            .font(.system(size: 12.5)).foregroundStyle(Theme.muted)
-                        Text("Ouvrir le post ↗").font(.system(size: 12.5)).foregroundStyle(Color.accentColor)
+                            .font(.ms(size: 12.5)).foregroundStyle(Theme.muted)
+                        Text("Ouvrir le post ↗").font(.ms(size: 12.5)).foregroundStyle(Color.accentColor)
                     }
                     Spacer()
                 }
@@ -143,11 +143,11 @@ struct PostEditor: View {
             HStack(spacing: 12) {
                 Group {
                     if let preview { Image(nsImage: preview).resizable().scaledToFill() }
-                    else { Image(systemName: f.hasDirectoryPath ? "folder" : "film").font(.system(size: 26)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.card2) }
+                    else { Image(systemName: f.hasDirectoryPath ? "folder" : "film").font(.ms(size: 26)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.card2) }
                 }
                 .frame(width: 84, height: 84).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(f.lastPathComponent).font(.system(size: 13, weight: .semibold)).lineLimit(2)
+                    Text(f.lastPathComponent).font(.ms(size: 13, weight: .semibold)).lineLimit(2)
                     HStack(spacing: 8) {
                         Button("Ouvrir") { NSWorkspace.shared.open(f) }.buttonStyle(SecondaryButton())
                         Button("Afficher dans le Finder") { NSWorkspace.shared.activateFileViewerSelecting([f]) }.buttonStyle(SecondaryButton())

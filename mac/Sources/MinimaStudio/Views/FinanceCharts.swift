@@ -22,12 +22,12 @@ private struct Readout: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 5) {
                 if let dot { Circle().fill(dot).frame(width: 7, height: 7) }
-                Text(label.uppercased()).font(.system(size: 10, weight: .semibold)).tracking(0.6)
+                Text(label.uppercased()).font(.ms(size: 10, weight: .semibold)).tracking(0.6)
                     .foregroundStyle(Theme.muted).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: 13)
-            Text(value).font(.system(size: 17, weight: .semibold)).monospacedDigit().foregroundStyle(color)
+            Text(value).font(.ms(size: 17, weight: .semibold)).monospacedDigit().foregroundStyle(color)
                 .lineLimit(1).minimumScaleFactor(0.6)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: 22)
@@ -147,7 +147,7 @@ struct FinanceTrendCard: View {
             AxisMarks(position: .leading) { v in
                 AxisGridLine().foregroundStyle(Theme.line)
                 AxisValueLabel {
-                    if let d = v.as(Double.self) { Text(Money.short(d)).font(.system(size: 10.5)).foregroundStyle(Theme.muted) }
+                    if let d = v.as(Double.self) { Text(Money.short(d)).font(.ms(size: 10.5)).foregroundStyle(Theme.muted) }
                 }
             }
         }
@@ -156,7 +156,7 @@ struct FinanceTrendCard: View {
                 AxisValueLabel {
                     if let s = v.as(String.self) {
                         // Même graisse pour tous les mois : seule la couleur signale le mois choisi.
-                        Text(s).font(.system(size: 11, weight: .medium))
+                        Text(s).font(.ms(size: 11, weight: .medium))
                             .foregroundStyle(s == selected?.label ? Theme.blue : Theme.muted)
                     }
                 }
@@ -294,7 +294,7 @@ struct SliceBarsCard: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: title) { Muted(Money.eur(total.rounded()), size: 12.5).lineLimit(1).fixedSize() }
             // Ligne de détail toujours présente, sur une seule ligne : sa hauteur ne change pas au survol.
-            Text(detail ?? " ").font(.system(size: 12)).foregroundStyle(Theme.muted)
+            Text(detail ?? " ").font(.ms(size: 12)).foregroundStyle(Theme.muted)
                 .lineLimit(1).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(height: 16)
@@ -343,9 +343,9 @@ struct SliceBarsCard: View {
         let share = top > 0 ? CGFloat(s.value / top) : 0
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 8) {
-                Text(s.name).font(.system(size: 12.5)).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.tail)
+                Text(s.name).font(.ms(size: 12.5)).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text(Money.eur(s.value.rounded())).font(.system(size: 12, weight: .medium)).monospacedDigit()
+                Text(Money.eur(s.value.rounded())).font(.ms(size: 12, weight: .medium)).monospacedDigit()
                     .foregroundStyle(Theme.text2).lineLimit(1).fixedSize()
             }
             GeometryReader { g in
@@ -456,7 +456,7 @@ struct DailyEarningsCard: View {
             AxisMarks(position: .leading) { v in
                 AxisGridLine().foregroundStyle(Theme.line)
                 AxisValueLabel {
-                    if let d = v.as(Double.self) { Text(Money.short(d)).font(.system(size: 10.5)).foregroundStyle(Theme.muted) }
+                    if let d = v.as(Double.self) { Text(Money.short(d)).font(.ms(size: 10.5)).foregroundStyle(Theme.muted) }
                 }
             }
         }
@@ -465,7 +465,7 @@ struct DailyEarningsCard: View {
                 AxisValueLabel {
                     if let d = v.as(Date.self) {
                         Text(d.formatted(.dateTime.day().month(.abbreviated).locale(Self.fr)))
-                            .font(.system(size: 10.5)).foregroundStyle(Theme.muted)
+                            .font(.ms(size: 10.5)).foregroundStyle(Theme.muted)
                     }
                 }
             }

@@ -18,11 +18,10 @@ struct LoginView: View {
         VStack(spacing: 0) {
             Spacer()
             VStack(spacing: 22) {
-                AppLogo(size: 84)
+                StackedLogo(size: 40)
                 VStack(spacing: 8) {
-                    Text("Minima Studio").font(.system(size: 30, weight: .semibold))
                     Text("Missions, deadlines et temps de montage de l'équipe.")
-                        .font(.system(size: 14)).foregroundStyle(Theme.muted)
+                        .font(.ms(size: 14)).foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 }
                 Button {
@@ -39,7 +38,7 @@ struct LoginView: View {
                 .padding(.top, 8)
 
                 if let err = app.authError {
-                    Text(err).font(.system(size: 12.5)).foregroundStyle(Theme.red)
+                    Text(err).font(.ms(size: 12.5)).foregroundStyle(Theme.red)
                         .multilineTextAlignment(.center).frame(maxWidth: 380)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
@@ -49,7 +48,7 @@ struct LoginView: View {
             .glassCard(radius: 28)
             .padding(.horizontal, 24)
             Spacer()
-            Text("Minimalist Belgium").font(.system(size: 12)).foregroundStyle(Theme.muted).padding(.bottom, 24)
+            Text("Minimalist Belgium").font(.ms(size: 12)).foregroundStyle(Theme.muted).padding(.bottom, 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topTrailing) { ThemeToggle(compact: true).padding(.top, 14).padding(.trailing, 18) }
@@ -63,9 +62,9 @@ struct PendingView: View {
     var body: some View {
         VStack(spacing: 18) {
             AppLogo(size: 64)
-            Text("Accès en attente").font(.system(size: 24, weight: .semibold))
+            Text("Accès en attente").font(.ms(size: 24, weight: .semibold))
             Text("Ton compte \(app.profile?.email ?? app.session?.user.email ?? "") n'est pas encore dans l'équipe.\nDemande à Gaston de t'ajouter, puis clique sur Réessayer.")
-                .font(.system(size: 14)).foregroundStyle(Theme.muted)
+                .font(.ms(size: 14)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 420)

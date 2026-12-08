@@ -16,30 +16,41 @@ extension EnvironmentValues {
 /// Missions : le même contenu en liste ou en calendrier.
 struct MissionsHub<L: View>: View {
     @AppStorage("missionsLayout") private var layout = "list"
+    /// Missions et Agenda sont deux onglets du haut : la page est alors fixée, sans sélecteur.
+    var fixed: String? = nil
     @ViewBuilder var list: () -> L
 
     var body: some View {
-        Group {
-            if layout == "cal" { AgendaView() } else { list() }
+        if let fixed {
+            if fixed == "cal" { AgendaView() } else { list() }
+        } else {
+            Group {
+                if layout == "cal" { AgendaView() } else { list() }
+            }
+            .environment(\.pageTabs, AnyView(ChipPicker(selection: $layout, options: [
+                .init(value: "list", label: "Liste"),
+                .init(value: "cal", label: "Calendrier"),
+            ])))
         }
-        .environment(\.pageTabs, AnyView(ChipPicker(selection: $layout, options: [
-            .init(value: "list", label: "Liste"),
-            .init(value: "cal", label: "Calendrier"),
-        ])))
     }
 }
 
 /// Finances : l'argent, et le temps de montage qui explique la rentabilité.
 struct FinancesHub: View {
-    @State private var tab = "money"
+    @AppStorage("financesTab") private var tab = "money"
 
     var body: some View {
         Group {
-            if tab == "time" { TimeView() } else { FinancesView() }
+            switch tab {
+            case "time": TimeView()
+            case "apps": AppsStatsView()
+            default: FinancesView()
+            }
         }
         .environment(\.pageTabs, AnyView(ChipPicker(selection: $tab, options: [
             .init(value: "money", label: "Finances"),
             .init(value: "time", label: "Temps de montage"),
+            .init(value: "apps", label: "Marques"),
         ])))
     }
 }

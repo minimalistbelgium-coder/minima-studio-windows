@@ -180,7 +180,7 @@ struct AgendaView: View {
         HStack(spacing: 8) {
             AgendaNavButton(icon: "chevron.left") { withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { shift(-1) } }
             Text(mode == "week" ? AgendaCal.weekLabel(anchor) : AgendaCal.monthLabel(anchor))
-                .font(.system(size: 17, weight: .semibold))
+                .font(.ms(size: 17, weight: .semibold))
                 .lineLimit(1).minimumScaleFactor(0.8)
                 .frame(width: 190)
             AgendaNavButton(icon: "chevron.right") { withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { shift(1) } }
@@ -246,7 +246,7 @@ struct AgendaView: View {
         if !list.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("Sorties à venir").font(.system(size: 15, weight: .semibold)).foregroundStyle(AgendaCal.release).lineLimit(1)
+                    Text("Sorties à venir").font(.ms(size: 15, weight: .semibold)).foregroundStyle(AgendaCal.release).lineLimit(1)
                     Spacer()
                     Muted("\(list.count)")
                 }
@@ -268,7 +268,7 @@ struct AgendaView: View {
                     HStack(spacing: 0) {
                         ForEach(AgendaCal.weekdays, id: \.self) { d in
                             Text(d.uppercased())
-                                .font(.system(size: 10.5, weight: .semibold)).tracking(0.6)
+                                .font(.ms(size: 10.5, weight: .semibold)).tracking(0.6)
                                 .foregroundStyle(Theme.muted).lineLimit(1)
                                 .padding(.horizontal, narrow ? 6 : 10).padding(.vertical, 9)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -335,7 +335,7 @@ struct AgendaNavButton: View {
     var action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.text2)
+            Image(systemName: icon).font(.ms(size: 11, weight: .bold)).foregroundStyle(Theme.text2)
                 .frame(width: 32, height: 32)
                 .glassButton(tint: nil, radius: 16, prominent: false)
                 .contentShape(Circle())
@@ -359,9 +359,9 @@ struct AgendaFilterChip: View {
             HStack(spacing: 7) {
                 if let profile { AvatarView(profile: profile, size: 18) }
                 if let dot { Circle().fill(dot).frame(width: 8, height: 8) }
-                Text(label).font(.system(size: 12.5, weight: on ? .semibold : .medium)).lineLimit(1)
+                Text(label).font(.ms(size: 12.5, weight: on ? .semibold : .medium)).lineLimit(1)
                 if count > 0 {
-                    Text("\(count)").font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                    Text("\(count)").font(.ms(size: 11, weight: .semibold)).monospacedDigit()
                         .padding(.horizontal, 6).frame(height: 17)
                         .background(Theme.ink.opacity(0.1), in: Capsule())
                 }
@@ -401,7 +401,7 @@ struct AgendaDayCell: View {
         let extra = missions.count - room
         VStack(alignment: .leading, spacing: 4) {
             Text("\(AgendaCal.cal.component(.day, from: day))")
-                .font(.system(size: 12.5, weight: today ? .bold : .medium)).monospacedDigit()
+                .font(.ms(size: 12.5, weight: today ? .bold : .medium)).monospacedDigit()
                 .foregroundStyle(today ? Theme.onAccent : Theme.text2)
                 .frame(width: 24, height: 24)
                 .background(today ? Theme.lime : Color.clear, in: Circle())
@@ -436,10 +436,10 @@ struct AgendaChip: View {
         Button { presenter.open(.existing(mission.id)) } label: {
             HStack(spacing: 5) {
                 if showTime {
-                    Text(AgendaCal.time(mission.deadlineDate)).font(.system(size: 10)).monospacedDigit()
+                    Text(AgendaCal.time(mission.deadlineDate)).font(.ms(size: 10)).monospacedDigit()
                         .foregroundStyle(Theme.text2.opacity(0.8)).lineLimit(1).fixedSize()
                 }
-                Text((done ? "✓ " : "") + mission.title).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
+                Text((done ? "✓ " : "") + mission.title).font(.ms(size: 11.5, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.leading, 9).padding(.trailing, 5).frame(height: 21)
@@ -466,9 +466,9 @@ struct AgendaReleaseChip: View {
         Button { presenter.open(.existing(mission.id)) } label: {
             HStack(spacing: 5) {
                 if showLabel {
-                    Text("Sortie").font(.system(size: 10, weight: .semibold)).foregroundStyle(color).lineLimit(1).fixedSize()
+                    Text("Sortie").font(.ms(size: 10, weight: .semibold)).foregroundStyle(color).lineLimit(1).fixedSize()
                 }
-                Text(mission.title).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
+                Text(mission.title).font(.ms(size: 11.5, weight: .medium)).lineLimit(1)
                 Spacer(minLength: 0)
             }
             .padding(.leading, 9).padding(.trailing, 5).frame(height: 21)
@@ -493,17 +493,17 @@ struct AgendaReleaseRow: View {
         Button { presenter.open(.existing(mission.id)) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Sortie").font(.system(size: 12.5, weight: .semibold)).foregroundStyle(color).lineLimit(1)
+                    Text("Sortie").font(.ms(size: 12.5, weight: .semibold)).foregroundStyle(color).lineLimit(1)
                     if showDate, let d = mission.releaseDate {
-                        Text(AgendaCal.short(d)).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(AgendaCal.short(d)).font(.ms(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
                 .frame(width: showDate ? 92 : 44, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(mission.title).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                    Text(mission.title).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
                     Text([data.client(mission.client_id)?.name, mission.isOpen ? "montage pas encore validé" : "montage validé"]
                         .compactMap { $0 }.joined(separator: " · "))
-                        .font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                        .font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -531,16 +531,16 @@ struct AgendaRow: View {
         Button { presenter.open(.existing(mission.id)) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(AgendaCal.time(mission.deadlineDate)).font(.system(size: 12.5, weight: .medium)).monospacedDigit()
+                    Text(AgendaCal.time(mission.deadlineDate)).font(.ms(size: 12.5, weight: .medium)).monospacedDigit()
                         .foregroundStyle(Theme.text2).lineLimit(1)
                     if showDate, let d = mission.deadlineDate {
-                        Text(AgendaCal.short(d)).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(AgendaCal.short(d)).font(.ms(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }
                 .frame(width: showDate ? 92 : 44, alignment: .leading)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(mission.title).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
-                    Text(subtitle(client)).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(mission.title).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
+                    Text(subtitle(client)).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 if !app.isClient { MemberStack(profiles: data.memberProfiles(of: mission.id), size: 20) }
@@ -612,14 +612,14 @@ struct AgendaWeek: View {
         let weekday = d.formatted(.dateTime.weekday(.abbreviated).locale(AgendaCal.fr)).uppercased()
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(weekday).font(.system(size: 10.5, weight: .semibold)).tracking(0.6).foregroundStyle(Theme.muted)
+                Text(weekday).font(.ms(size: 10.5, weight: .semibold)).tracking(0.6).foregroundStyle(Theme.muted)
                     .lineLimit(1).fixedSize()
-                Text("\(AgendaCal.cal.component(.day, from: d))").font(.system(size: 17, weight: .semibold))
+                Text("\(AgendaCal.cal.component(.day, from: d))").font(.ms(size: 17, weight: .semibold))
                     .foregroundStyle(today ? Theme.blue : Theme.text).lineLimit(1).fixedSize()
                 Spacer(minLength: 0)
                 if app.isAdmin {
                     Button { presenter.openNew(on: d) } label: {
-                        Image(systemName: "plus").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.muted)
+                        Image(systemName: "plus").font(.ms(size: 10, weight: .bold)).foregroundStyle(Theme.muted)
                             .frame(width: 22, height: 22).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain).help("Nouvelle mission ce jour")
@@ -628,7 +628,7 @@ struct AgendaWeek: View {
             Rectangle().fill(Theme.line).frame(height: 1)
             ForEach(releases[d] ?? []) { m in AgendaReleaseChip(mission: m, showLabel: true) }
             if list.isEmpty && (releases[d] ?? []).isEmpty {
-                Text("Libre").font(.system(size: 12)).foregroundStyle(Theme.muted.opacity(0.5)).padding(.vertical, 4)
+                Text("Libre").font(.ms(size: 12)).foregroundStyle(Theme.muted.opacity(0.5)).padding(.vertical, 4)
             }
             ForEach(list) { m in AgendaWeekCard(mission: m) }
             Spacer(minLength: 0)
@@ -652,11 +652,11 @@ struct AgendaWeekCard: View {
         Button { presenter.open(.existing(mission.id)) } label: {
             VStack(alignment: .leading, spacing: 5) {
                 Text((client?.name ?? "Sans client").uppercased())
-                    .font(.system(size: 10, weight: .semibold)).tracking(0.3)
+                    .font(.ms(size: 10, weight: .semibold)).tracking(0.3)
                     .foregroundStyle(color.mix(white: 0.4)).lineLimit(1)
-                Text(mission.title).font(.system(size: 12.5, weight: .medium)).lineLimit(2).multilineTextAlignment(.leading)
+                Text(mission.title).font(.ms(size: 12.5, weight: .medium)).lineLimit(2).multilineTextAlignment(.leading)
                 HStack(spacing: 6) {
-                    Text(AgendaCal.time(mission.deadlineDate)).font(.system(size: 11)).monospacedDigit().foregroundStyle(Theme.text2)
+                    Text(AgendaCal.time(mission.deadlineDate)).font(.ms(size: 11)).monospacedDigit().foregroundStyle(Theme.text2)
                         .lineLimit(1).fixedSize()
                     Spacer(minLength: 0)
                     if !app.isClient { MemberStack(profiles: data.memberProfiles(of: mission.id), size: 18) }
@@ -727,7 +727,7 @@ struct AgendaList: View {
             ForEach(list) { b in
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Text(b.id).font(.system(size: 15, weight: .semibold)).foregroundStyle(b.late ? Theme.red : Theme.text).lineLimit(1)
+                        Text(b.id).font(.ms(size: 15, weight: .semibold)).foregroundStyle(b.late ? Theme.red : Theme.text).lineLimit(1)
                         Spacer()
                         Muted("\(b.items.count)")
                     }

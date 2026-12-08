@@ -173,19 +173,11 @@ struct AmbientBackground: View {
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         let dark = scheme == .dark
-        // Métal poli (comme l'icône) : dégradé gris, un reflet doux en diagonale, une lueur lime très légère.
+        // Crème (ou nuit) avec deux halos très doux : la DA Minimalist, sans dégradé appuyé.
         ZStack {
-            LinearGradient(colors: dark
-                           ? [Color(hex: "3A3F47"), Color(hex: "2A2E35"), Color(hex: "1D2025"), Color(hex: "272B31")]
-                           : [Color(hex: "EEF0F3"), Color(hex: "D6DAE0"), Color(hex: "C4C9D1"), Color(hex: "D9DDE2")],
-                           startPoint: .topLeading, endPoint: .bottomTrailing)
-            LinearGradient(stops: [.init(color: .white.opacity(0), location: 0.22),
-                                   .init(color: .white.opacity(dark ? 0.055 : 0.5), location: 0.38),
-                                   .init(color: .white.opacity(dark ? 0.015 : 0.12), location: 0.47),
-                                   .init(color: .white.opacity(0), location: 0.58)],
-                           startPoint: UnitPoint(x: 0, y: 0.1), endPoint: UnitPoint(x: 1, y: 0.9))
-            RadialGradient(colors: [Theme.lime.opacity(dark ? 0.09 : 0.16), Theme.lime.opacity(0)],
-                           center: UnitPoint(x: 0.92, y: -0.1), startRadius: 0, endRadius: 640)
+            Theme.bg
+            RadialGradient(colors: [Color.white.opacity(dark ? 0.04 : 0.7), .clear], center: UnitPoint(x: 0.15, y: 0), startRadius: 0, endRadius: 700)
+            RadialGradient(colors: [Theme.brandV.opacity(dark ? 0.10 : 0.06), .clear], center: UnitPoint(x: 1, y: 0.05), startRadius: 0, endRadius: 620)
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
@@ -229,7 +221,7 @@ struct ThemeToggle: View {
                     .scaleEffect(dark ? 1 : 0.3)
                     .opacity(dark ? 1 : 0)
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(.ms(size: 13, weight: .semibold))
             .frame(width: 34, height: 34)
             .glassButton(tint: nil, radius: 17, prominent: false)
             .contentShape(Circle())
@@ -246,7 +238,7 @@ struct ThemeToggle: View {
                 let on = m == mode
                 Button { choose(m) } label: {
                     Image(systemName: m.icon)
-                        .font(.system(size: 11.5, weight: .semibold))
+                        .font(.ms(size: 11.5, weight: .semibold))
                         .foregroundStyle(on ? tint(m) : Theme.muted)
                         .rotationEffect(.degrees(on ? 0 : (m == .light ? -70 : (m == .dark ? 30 : 0))))
                         .scaleEffect(on ? 1.08 : 0.9)

@@ -167,7 +167,7 @@ struct CardTitle<Trailing: View>: View {
     @ViewBuilder var trailing: () -> Trailing
     var body: some View {
         HStack(alignment: .center) {
-            Text(text).font(.system(size: 15, weight: .semibold)).foregroundStyle(Theme.text)
+            Text(text).font(.mh(15)).foregroundStyle(Theme.text)
                 .lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             trailing().layoutPriority(1)
@@ -183,7 +183,7 @@ struct Muted: View {
     let text: String
     var size: CGFloat = 12.5
     init(_ text: String, size: CGFloat = 12.5) { self.text = text; self.size = size }
-    var body: some View { Text(text).font(.system(size: size)).foregroundStyle(Theme.muted) }
+    var body: some View { Text(text).font(.ms(size: size)).foregroundStyle(Theme.muted) }
 }
 
 /// Pastille arrondie colorée (fond teinté, texte clair).
@@ -194,7 +194,7 @@ struct Tag: View {
     var body: some View {
         HStack(spacing: 6) {
             if dot { Circle().fill(color).frame(width: 7, height: 7) }
-            Text(text).font(.system(size: 12, weight: .medium)).lineLimit(1)
+            Text(text).font(.ms(size: 12, weight: .medium)).lineLimit(1)
         }
         .foregroundStyle(color.mix(white: 0.45))
         .padding(.horizontal, 9).padding(.vertical, 3.5)
@@ -245,9 +245,9 @@ struct ClientFilterBar: View {
         } label: {
             HStack(spacing: 7) {
                 if let color { Circle().fill(Color(hex: color)).frame(width: 8, height: 8) }
-                else { Image(systemName: "square.grid.2x2").font(.system(size: 10.5, weight: .semibold)) }
-                Text(name).font(.system(size: 12.5, weight: on ? .semibold : .medium)).lineLimit(1)
-                Text("\(count)").font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                else { Image(systemName: "square.grid.2x2").font(.ms(size: 10.5, weight: .semibold)) }
+                Text(name).font(.ms(size: 12.5, weight: on ? .semibold : .medium)).lineLimit(1)
+                Text("\(count)").font(.ms(size: 11, weight: .semibold)).monospacedDigit()
                     .foregroundStyle(on ? Theme.text : Theme.muted)
             }
             .foregroundStyle(on ? Theme.text : Theme.text2)
@@ -291,7 +291,7 @@ struct WeekAgenda: View {
                     Muted(rangeLabel(days)).lineLimit(1).fixedSize()
                     navButton("chevron.left") { withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) { weekOffset -= 1 } }
                     if weekOffset != 0 {
-                        Button("Aujourd'hui") { weekOffset = 0 }.buttonStyle(.plain).font(.system(size: 12)).foregroundStyle(Theme.blue)
+                        Button("Aujourd'hui") { weekOffset = 0 }.buttonStyle(.plain).font(.ms(size: 12)).foregroundStyle(Theme.blue)
                             .lineLimit(1).fixedSize()
                     }
                     navButton("chevron.right") { withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) { weekOffset += 1 } }
@@ -312,7 +312,7 @@ struct WeekAgenda: View {
         let today = cal.isDateInToday(d)
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
-                Text(dayLabel(d)).font(.system(size: 12.5, weight: .medium)).foregroundStyle(today ? Theme.blue : Theme.text).lineLimit(1)
+                Text(dayLabel(d)).font(.ms(size: 12.5, weight: .medium)).foregroundStyle(today ? Theme.blue : Theme.text).lineLimit(1)
                 if today { Circle().fill(Theme.blue).frame(width: 5, height: 5) }
             }
             if list.isEmpty {
@@ -330,10 +330,10 @@ struct WeekAgenda: View {
         return Button { presenter.open(.existing(m.id)) } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Tag(text: c?.name ?? "Sans client", color: color)
-                Text(m.title).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
+                Text(m.title).font(.ms(size: 13, weight: .medium)).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
                 HStack(spacing: 6) {
                     if showPeople, !people.isEmpty { MemberStack(profiles: people, size: 18) }
-                    Text(chipFoot(m)).font(.system(size: 11.5)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).lineLimit(1)
+                    Text(chipFoot(m)).font(.ms(size: 11.5)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).lineLimit(1)
                 }
             }
             .padding(10)
@@ -368,7 +368,7 @@ struct WeekAgenda: View {
 
     private func navButton(_ icon: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 10.5, weight: .bold)).foregroundStyle(Theme.text2)
+            Image(systemName: icon).font(.ms(size: 10.5, weight: .bold)).foregroundStyle(Theme.text2)
                 .frame(width: 26, height: 26).background(Theme.ink.opacity(0.07), in: Circle())
                 .contentShape(Circle())
         }
@@ -394,7 +394,7 @@ struct StepProgress: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Capsule().fill(color).frame(height: 4)
                     Text(now ? MissionStatus.label(mission.status) : MissionStatus.label(s))
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.ms(size: 13, weight: .medium))
                         .foregroundStyle(now ? color.mix(white: 0.35) : (done ? Theme.text : Theme.muted))
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                     Muted(notes[s] ?? (done || now ? "" : "En attente"), size: 11.5).lineLimit(1)

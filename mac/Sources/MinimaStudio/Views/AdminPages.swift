@@ -20,38 +20,41 @@ struct TodayView: View {
         let monthName = Date().formatted(.dateTime.month(.wide).locale(Locale(identifier: "fr_BE")))
 
         Page {
-            PageHeader(kicker: DateFmt.todayLabel(), title: "Bonjour \(app.profile?.firstName ?? "")") {
-                Button { presenter.open(.new) } label: { Label("Nouvelle mission", systemImage: "plus") }
-                    .buttonStyle(PrimaryButton())
-            }
+            PageHeader(kicker: DateFmt.todayLabel(), title: "Bonjour \(app.profile?.firstName ?? "")", timecode: true) { EmptyView() }
+
+            LiveBar()
 
             let owed = data.payees.flatMap { data.unpaidMonths(user: $0.id) }
             let owedSum = owed.map(\.amount).reduce(0, +)
             StatGrid {
-                StatCard(label: "Facturé aux clients · \(monthName)", value: Money.eur(billed),
-                         foot: trend(billed, billedPrev), footColor: billed >= billedPrev ? Theme.green : Theme.amber,
-                         action: { presenter.go(.finances, financeTab: .missions, month: Date()) })
+                StatCard(label: "Facturé · \(monthName)", value: Money.eur(billed),
+                         foot: trend(billed, billedPrev) ?? "\(month.count) mission\(month.count > 1 ? "s" : "")",
+                         action: { presenter.go(.finances, financeTab: .missions, month: Date()) }, dot: Theme.brandY)
                 StatCard(label: "Monteurs à payer", value: Money.eur(owedSum.rounded()),
                          foot: owedSum > 0 ? "Mois terminés pas encore payés" : "Tout le monde est payé",
-                         footColor: owedSum > 0 ? Theme.amber : Theme.green,
-                         action: { presenter.go(.finances, financeTab: .payouts, month: owed.map(\.month).min() ?? Calendar.current.date(byAdding: .month, value: -1, to: Date())) })
+                         action: { presenter.go(.finances, financeTab: .payouts, month: owed.map(\.month).min() ?? Calendar.current.date(byAdding: .month, value: -1, to: Date())) }, dot: Theme.brandV)
                 StatCard(label: "Ta marge", value: Money.eur(margin.rounded()),
                          foot: billed > 0 ? "\(Int((margin / billed * 100).rounded())) % du facturé" : "Renseigne les prix clients",
-                         footColor: margin >= 0 ? Theme.muted : Theme.red,
-                         action: { presenter.go(.finances, financeTab: .charts, month: Date()) })
-                StatCard(label: "Missions en cours", value: "\(open.count)",
+                         action: { presenter.go(.finances, financeTab: .charts, month: Date()) }, dot: Theme.brandG)
+                StatCard(label: "En cours", value: "\(open.filter { $0.status != "requested" }.count)",
                          foot: late > 0 ? "\(late) en retard" : (revisions > 0 ? "\(revisions) en retouches" : "Tout est à l'heure"),
-                         footColor: late > 0 ? Theme.red : (revisions > 0 ? Theme.amber : Theme.green),
-                         action: { presenter.go(.missions) })
+                         action: { presenter.go(.missions) }, dot: Theme.brandR)
+            }
+
+            Columns(minLeft: 520, rightWidth: 300) {
+                HomeMissionTable()
+            } right: {
+                RevenueBars()
+                AgenceTile()
+            }
+
+            Columns(minLeft: 460, rightWidth: 320) {
+                ToDoCard(limit: 3)
+            } right: {
+                WeekAgenda(missions: data.missions)
             }
 
             ScheduledPostsCard(compact: true)
-
-            Columns(minLeft: 460, rightWidth: 320) {
-                WeekAgenda(missions: data.missions)
-            } right: {
-                ToDoCard(limit: 3)
-            }
 
             TeamFold()
         }
@@ -61,6 +64,194 @@ struct TodayView: View {
         guard b > 0 else { return nil }
         let p = Int(((a - b) / b * 100).rounded())
         return "\(p >= 0 ? "+" : "")\(p) % vs le mois dernier"
+    }
+}
+
+/// Barre fine « En direct » : qui monte quoi, avec le chrono.
+struct LiveBar: View {
+    @EnvironmentObject var data: DataStore
+    @EnvironmentObject var app: AppState
+    @EnvironmentObject var presenter: Presenter
+
+    var body: some View {
+        let live = data.liveSessions
+        let team = data.team.filter { $0.role == "editor" || $0.role == "admin" }
+            .sorted { a, b in (live.contains { $0.user_id == a.id } ? 0 : 1, a.firstName) < (live.contains { $0.user_id == b.id } ? 0 : 1, b.firstName) }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                HStack(spacing: 7) {
+                    Circle().fill(live.isEmpty ? Theme.muted.opacity(0.5) : Theme.green).frame(width: 8, height: 8)
+                        .shadow(color: Theme.green.opacity(live.isEmpty ? 0 : 0.6), radius: 4)
+                    Text(live.isEmpty ? "En direct" : "En direct · \(live.count)").font(.ms(size: 13, weight: .bold))
+                }
+                .padding(.horizontal, 14)
+                ForEach(team) { p in
+                    let s = live.first { $0.user_id == p.id }
+                    let m = s.flatMap { data.mission($0.mission_id) }
+                    Rectangle().fill(Theme.line).frame(width: 1, height: 22)
+                    Button { if let m { presenter.open(.existing(m.id)) } } label: {
+                        HStack(spacing: 8) {
+                            ZStack(alignment: .bottomTrailing) {
+                                AvatarView(profile: p, size: 24).opacity(s == nil ? 0.55 : 1)
+                                Circle().fill(s == nil ? Theme.muted.opacity(0.5) : Theme.green).frame(width: 7, height: 7)
+                                    .overlay(Circle().stroke(Theme.card, lineWidth: 1.5))
+                            }
+                            Text(p.id == app.profile?.id ? "Moi" : p.firstName).font(.ms(size: 13, weight: .bold))
+                                .foregroundStyle(s == nil ? Theme.muted : Theme.text)
+                            Text(m?.title ?? (s != nil ? "en montage" : "hors ligne")).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                            if let s { Text(TimeFmt.hm(Double(s.duration_sec ?? 0))).font(.ms(size: 13, weight: .bold)).monospacedDigit() }
+                        }
+                        .padding(.horizontal, 14).frame(height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .frame(height: 46)
+        .glassSurface(Capsule(), fill: Theme.card.opacity(0.62))
+    }
+}
+
+/// Tableau des missions de l'accueil : En cours / Demandes / À livrer, statut modifiable sur place.
+struct HomeMissionTable: View {
+    @EnvironmentObject var data: DataStore
+    @EnvironmentObject var presenter: Presenter
+    @State private var seg = "open"
+
+    var body: some View {
+        let ag = Set(data.missions.filter { ($0.brief ?? "").contains(AgenceView.marker) }.compactMap(\.client_id))
+        let soon = Date().addingTimeInterval(7 * 86_400)
+        let sets: [String: [Mission]] = [
+            "open": data.missions.filter { $0.isOpen && $0.status != "requested" },
+            "req": data.missions.filter { $0.status == "requested" },
+            "due": data.missions.filter { $0.isOpen && $0.status != "requested" && ($0.deadlineDate.map { $0 < soon } ?? false) },
+        ]
+        let list = (sets[seg] ?? []).sorted { ($0.deadlineDate ?? .distantFuture) < ($1.deadlineDate ?? .distantFuture) }.prefix(8)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top) {
+                TitleWithTrait(text: "Missions", color: Theme.brandV)
+                Spacer(minLength: 8)
+                ChipPicker(selection: $seg, options: [
+                    .init(value: "open", label: "En cours", count: sets["open"]?.count),
+                    .init(value: "req", label: "Demandes", count: sets["req"]?.count),
+                    .init(value: "due", label: "À livrer", count: sets["due"]?.count),
+                ])
+            }
+            .padding(.horizontal, 20).padding(.top, 18).padding(.bottom, 12)
+            HStack(spacing: 10) {
+                Text("Mission").frame(maxWidth: .infinity, alignment: .leading)
+                Text("Client").frame(width: 120, alignment: .leading)
+                Text("Équipe").frame(width: 64, alignment: .leading)
+                Text("Statut").frame(width: 150, alignment: .leading)
+                Text("Deadline").frame(width: 62, alignment: .leading)
+                Text("Budget").frame(width: 70, alignment: .trailing)
+            }
+            .font(.ms(size: 11.5)).foregroundStyle(Theme.muted).padding(.horizontal, 20).padding(.bottom, 8)
+            if list.isEmpty { EmptyHint(text: seg == "req" ? "Aucune demande en attente." : "Rien ici.") }
+            ForEach(Array(list)) { m in
+                Rectangle().fill(Theme.line).frame(height: 1).padding(.horizontal, 20)
+                HStack(spacing: 10) {
+                    Text(m.title).font(.ms(size: 13.5, weight: .bold)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                    Group {
+                        if ag.contains(m.client_id ?? "") { AgenceChip() }
+                        else { Text(data.client(m.client_id)?.name ?? "Sans client").font(.ms(size: 13)).foregroundStyle(Theme.muted).lineLimit(1) }
+                    }
+                    .frame(width: 120, alignment: .leading)
+                    Group {
+                        let ids = data.memberIds(of: m.id)
+                        if ids.isEmpty { Text("à assigner").font(.ms(size: 12)).foregroundStyle(Theme.muted) } else { MemberStack(profiles: ids.compactMap { data.profile($0) }, size: 22) }
+                    }
+                    .frame(width: 64, alignment: .leading)
+                    StatusMenu(mission: m).frame(width: 150, alignment: .leading)
+                    Text(m.deadlineDate.map { $0.formatted(.dateTime.day(.twoDigits).month(.twoDigits).locale(Locale(identifier: "fr_BE"))) } ?? "·")
+                        .font(.ms(size: 13)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).monospacedDigit()
+                        .frame(width: 62, alignment: .leading)
+                    Text(m.editor_budget.map { Money.eur($0) } ?? "·").font(.ms(size: 13.5, weight: .bold)).monospacedDigit()
+                        .frame(width: 70, alignment: .trailing)
+                }
+                .padding(.horizontal, 20).padding(.vertical, 10)
+                .contentShape(Rectangle())
+                .onTapGesture { presenter.open(.existing(m.id)) }
+                .hoverRow(radius: 0)
+            }
+            Rectangle().fill(Theme.line).frame(height: 1).padding(.horizontal, 20)
+            Button { presenter.go(.missions) } label: {
+                Text("Toutes les missions").font(.ms(size: 13, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 13).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .card(padding: 0)
+    }
+}
+
+/// Petite étiquette « agence image » dans sa charte.
+struct AgenceChip: View {
+    var body: some View {
+        HStack(spacing: 3) {
+            Text("agence").font(.agItalic(11.5))
+            Text("image").font(.agBold(11.5))
+        }
+        .foregroundStyle(Theme.agNavy)
+        .padding(.horizontal, 8).padding(.vertical, 2)
+        .background(Theme.agBeige, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.agNavy.opacity(0.15), lineWidth: 0.5))
+    }
+}
+
+/// Chiffre d'affaires facturé sur 6 mois : barres grises, le mois en cours en violet.
+struct RevenueBars: View {
+    @EnvironmentObject var data: DataStore
+    var body: some View {
+        let months = Array(data.monthlyFinance(endingAt: Date(), count: 6))
+        let maxV = Swift.max(1, months.map(\.billed).max() ?? 1)
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                TitleWithTrait(text: "Chiffre d'affaires", color: Theme.brandY)
+                Spacer()
+                Text("6 mois").font(.ms(size: 12)).foregroundStyle(Theme.muted)
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(Array(months.enumerated()), id: \.offset) { i, mo in
+                    VStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(i == months.count - 1 ? Theme.violet : Theme.track)
+                            .frame(height: Swift.max(4, 110 * mo.billed / maxV))
+                            .frame(height: 110, alignment: .bottom)
+                            .help("\(mo.label) : \(Money.eur(mo.billed.rounded()))")
+                        Text(mo.label).font(.ms(size: 10.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .card()
+    }
+}
+
+/// Tuile Agence Image de l'accueil, dans la charte de l'agence.
+struct AgenceTile: View {
+    @EnvironmentObject var data: DataStore
+    @EnvironmentObject var presenter: Presenter
+    var body: some View {
+        let c = Set(data.missions.filter { ($0.brief ?? "").contains(AgenceView.marker) }.compactMap(\.client_id))
+        let n = data.missions.filter { $0.status == "requested" && c.contains($0.client_id ?? "") }.count
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .firstTextBaseline) {
+                AgenceWord(size: 18)
+                Spacer(minLength: 6)
+                Text(n > 0 ? "\(n) reel\(n > 1 ? "s" : "") à assigner" : "Rien à assigner").font(.agText(12.5)).bold().foregroundStyle(Theme.agNavy)
+            }
+            Text(n > 0 ? "Le prix habituel est proposé à l'ouverture." : "Les nouveaux reels de l'espace client arrivent ici.")
+                .font(.agText(12.5)).foregroundStyle(Theme.agNavy.opacity(0.7))
+            Button { presenter.go(.agence) } label: {
+                Text(n > 0 ? "Assigner les reels" : "Ouvrir l'espace agence").font(.agText(13)).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).frame(height: 36)
+                    .background(Theme.agNavy, in: Capsule()).contentShape(Capsule())
+            }
+            .buttonStyle(.plain).padding(.top, 6)
+        }
+        .padding(18)
+        .background(AgenceBackground(radius: 18))
     }
 }
 
@@ -87,12 +278,12 @@ struct LiveNowCard: View {
                     HStack(spacing: 10) {
                         AvatarView(profile: p, size: 28)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(p.firstName).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                            Text(p.firstName).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
                             Muted(subtitle(p, live: s), size: 12).lineLimit(1)
                         }
                         Spacer(minLength: 6)
                         Text(s != nil ? TimeFmt.hm(Double(s?.duration_sec ?? 0)) : TimeFmt.hm(today))
-                            .font(.system(size: 13, weight: s != nil ? .semibold : .regular, design: .monospaced))
+                            .font(.ms(size: 13, weight: s != nil ? .semibold : .regular, design: .monospaced))
                             .lineLimit(1).fixedSize()
                             .foregroundStyle(s != nil ? Theme.green : Theme.muted)
                     }
@@ -151,7 +342,7 @@ struct ToDoCard: View {
                 Button { presenter.open(.existing(it.mission)) } label: {
                     HStack(alignment: .top, spacing: 10) {
                         Circle().fill(it.color).frame(width: 8, height: 8).padding(.top, 5)
-                        Text(it.text).font(.system(size: 13)).foregroundStyle(Theme.text2)
+                        Text(it.text).font(.ms(size: 13)).foregroundStyle(Theme.text2)
                             .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 0)
                     }
@@ -164,7 +355,7 @@ struct ToDoCard: View {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { all.toggle() }
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.blue)
+                .font(.ms(size: 13, weight: .semibold)).foregroundStyle(Theme.blue)
             }
         }
         .card()
@@ -260,17 +451,17 @@ struct ActiveMissionsTable: View {
                         titleCell(m, c).frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 6) {
                             MemberStack(profiles: people, size: 20)
-                            Text(names.isEmpty ? "–" : names).font(.system(size: 13)).foregroundStyle(Theme.text2).lineLimit(1)
+                            Text(names.isEmpty ? "–" : names).font(.ms(size: 13)).foregroundStyle(Theme.text2).lineLimit(1)
                         }
                         .frame(width: 130, alignment: .leading)
                         StatusPill(status: m.status, flexible: true).frame(width: 132, alignment: .leading)
-                        Text(deadline(m)).font(.system(size: 13)).foregroundStyle(m.isLate ? Theme.red : Theme.text2)
+                        Text(deadline(m)).font(.ms(size: 13)).foregroundStyle(m.isLate ? Theme.red : Theme.text2)
                             .lineLimit(1).minimumScaleFactor(0.85)
                             .frame(width: 110, alignment: .leading)
-                        Text(TimeFmt.hm(data.seconds(mission: m.id))).font(.system(size: 13, design: .monospaced))
+                        Text(TimeFmt.hm(data.seconds(mission: m.id))).font(.ms(size: 13, design: .monospaced))
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .frame(width: 70, alignment: .trailing)
-                        Text(m.editor_budget.map(Money.eur) ?? "–").font(.system(size: 13, design: .monospaced))
+                        Text(m.editor_budget.map(Money.eur) ?? "–").font(.ms(size: 13, design: .monospaced))
                             .lineLimit(1).minimumScaleFactor(0.8)
                             .frame(width: 80, alignment: .trailing)
                     }
@@ -278,13 +469,13 @@ struct ActiveMissionsTable: View {
                     HStack(spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             titleCell(m, c)
-                            Text("\(names.isEmpty ? "Personne" : names) · \(deadline(m))").font(.system(size: 12))
+                            Text("\(names.isEmpty ? "Personne" : names) · \(deadline(m))").font(.ms(size: 12))
                                 .foregroundStyle(m.isLate ? Theme.red : Theme.muted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         VStack(alignment: .trailing, spacing: 3) {
                             StatusPill(status: m.status)
-                            Text(m.editor_budget.map(Money.eur) ?? "–").font(.system(size: 11.5, design: .monospaced))
+                            Text(m.editor_budget.map(Money.eur) ?? "–").font(.ms(size: 11.5, design: .monospaced))
                                 .foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
                         }
                     }
@@ -300,7 +491,7 @@ struct ActiveMissionsTable: View {
     private func titleCell(_ m: Mission, _ c: Client?) -> some View {
         HStack(spacing: 10) {
             ClientDot(color: c?.color)
-            Text(c.map { "\($0.name) · \(m.title)" } ?? m.title).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+            Text(c.map { "\($0.name) · \(m.title)" } ?? m.title).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
             if !data.liveSession(for: m.id).isEmpty {
                 Circle().fill(Theme.green).frame(width: 6, height: 6).help("Quelqu'un monte en ce moment")
             }
@@ -403,7 +594,7 @@ struct MissionsView: View {
         VStack(spacing: 0) {
             if !first { Rectangle().fill(Theme.line).frame(height: 1) }
             HStack(spacing: 12) {
-                Text(label).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                Text(label).font(.ms(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
                     .lineLimit(1).frame(width: 72, alignment: .leading)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) { chips() }.padding(.vertical, 2)
@@ -425,8 +616,8 @@ struct MissionsView: View {
 
     private var searchField: some View {
         HStack(spacing: 8) {
-            Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.muted)
-            TextField("Rechercher une mission", text: $search).textFieldStyle(.plain).font(.system(size: 13.5))
+            Image(systemName: "magnifyingglass").font(.ms(size: 12)).foregroundStyle(Theme.muted)
+            TextField("Rechercher une mission", text: $search).textFieldStyle(.plain).font(.ms(size: 13.5))
             if !search.isEmpty {
                 Button { search = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }
                     .buttonStyle(.plain)
@@ -554,11 +745,11 @@ struct ClientsView: View {
                     let price = missions.compactMap { data.finances[$0.id]?.client_price }.reduce(0, +)
                     HStack(spacing: 12) {
                         ClientDot(color: c.color, size: 10)
-                        Text(c.name).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                        Text(c.name).font(.ms(size: 14, weight: .medium)).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text("\(missions.count) mission\(missions.count > 1 ? "s" : "")").font(.system(size: 12.5)).foregroundStyle(Theme.muted)
+                        Text("\(missions.count) mission\(missions.count > 1 ? "s" : "")").font(.ms(size: 12.5)).foregroundStyle(Theme.muted)
                             .lineLimit(1).fixedSize()
-                        Text(Money.eur(price)).font(.system(size: 13)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
+                        Text(Money.eur(price)).font(.ms(size: 13)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.8)
                             .frame(width: 90, alignment: .trailing)
                         Button { toDelete = c } label: { Image(systemName: "trash") }
                             .buttonStyle(.plain).foregroundStyle(Theme.muted)
@@ -619,10 +810,10 @@ struct TeamFold: View {
                     HStack(spacing: 14) {
                         HStack(spacing: -8) { ForEach(editors.prefix(4)) { AvatarView(profile: $0, size: 28) } }
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("Équipe").font(.system(size: 15, weight: .semibold))
+                            Text("Équipe").font(.ms(size: 15, weight: .semibold))
                             HStack(spacing: 0) {
                                 if now.isEmpty { Muted("Personne en montage en ce moment") }
-                                else { Text("● " + now.joined(separator: " · ")).font(.system(size: 12.5)).foregroundStyle(Theme.green) }
+                                else { Text("● " + now.joined(separator: " · ")).font(.ms(size: 12.5)).foregroundStyle(Theme.green) }
                                 Muted(" · \(TimeFmt.hm(week)) cette semaine")
                             }
                             .lineLimit(1)
@@ -636,7 +827,7 @@ struct TeamFold: View {
                 .help("Voir les profils des monteurs")
                 Rectangle().fill(Theme.line).frame(width: 1, height: 40)
                 Button { withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) { open.toggle() } } label: {
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "chevron.down").font(.ms(size: 13, weight: .semibold)).foregroundStyle(Theme.muted)
                         .rotationEffect(.degrees(open ? 180 : 0))
                         .frame(width: 56, height: 56).contentShape(Rectangle())
                 }
@@ -650,7 +841,6 @@ struct TeamFold: View {
                     DailyHoursCard(people: data.profiles.filter { $0.active && ($0.role == "editor" || $0.role == "admin") },
                                    title: "Heures par jour")
                 } right: {
-                    LiveNowCard()
                     ClaudeMonthCard()
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
@@ -689,7 +879,7 @@ struct EditorsPanel: View {
                     Button { step(1, list.count) } label: { Image(systemName: "chevron.right") }.buttonStyle(SecondaryButton()).help("Monteur suivant (→)")
                 }
                 Button { presenter.editorsIndex = nil } label: {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
+                    Image(systemName: "xmark").font(.ms(size: 12, weight: .semibold)).foregroundStyle(Theme.muted)
                         .frame(width: 30, height: 30).background(Theme.card2, in: Circle())
                 }
                 .buttonStyle(.plain).help("Fermer (Échap)")
@@ -762,10 +952,10 @@ struct EditorProfileBody: View {
             HStack(spacing: 14) {
                 AvatarView(profile: profile, size: 56)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(profile.displayName).font(.system(size: 22, weight: .semibold)).lineLimit(1)
+                    Text(profile.displayName).font(.ms(size: 22, weight: .semibold)).lineLimit(1)
                     Muted(profile.email)
                     if let live, let m = data.mission(live.mission_id) {
-                        Text("● En montage sur \(m.title)").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.green).lineLimit(1)
+                        Text("● En montage sur \(m.title)").font(.ms(size: 13, weight: .semibold)).foregroundStyle(Theme.green).lineLimit(1)
                     }
                 }
             }
@@ -788,9 +978,9 @@ struct EditorProfileBody: View {
                         HStack(spacing: 10) {
                             ClientDot(color: data.client(m.client_id)?.color)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(m.title).font(.system(size: 13.5)).lineLimit(1)
+                                Text(m.title).font(.ms(size: 13.5)).lineLimit(1)
                                 Text("\(data.client(m.client_id)?.name ?? "Sans client") · \(DateFmt.deadline(m.deadlineDate))")
-                                    .font(.system(size: 12)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).lineLimit(1)
+                                    .font(.ms(size: 12)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).lineLimit(1)
                             }
                             Spacer(minLength: 8)
                             StatusPill(status: m.status)

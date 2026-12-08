@@ -1,13 +1,14 @@
 import SwiftUI
 import AppKit
+import CoreText
 
 // MARK: - Choix du thème (clair, sombre ou celui du système)
 
 enum ThemeMode: String, CaseIterable, Identifiable {
     case system, light, dark
 
-    static let key = "themeMode"
-    static let fallback: ThemeMode = .dark
+    static let key = "themeMode2"
+    static let fallback: ThemeMode = .light
 
     var id: String { rawValue }
 
@@ -35,7 +36,7 @@ enum ThemeMode: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Choix mémorisé (sombre tant que rien n'a été choisi, comme avant).
+    /// Choix mémorisé (crème tant que rien n'a été choisi : DA Minimalist).
     static var stored: ThemeMode {
         ThemeMode(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? fallback
     }
@@ -50,37 +51,89 @@ enum ThemeMode: String, CaseIterable, Identifiable {
 // MARK: - Couleurs (toutes dynamiques : elles suivent le thème clair ou sombre)
 
 enum Theme {
-    static let bg = Color(light: "D3D7DD", dark: "1E2126")
-    static let card = Color(light: "F4F5F7", dark: "2B2F36")
-    static let card2 = Color(light: "E3E6EA", dark: "343941")
+    // DA Minimalist Belgium : crème, noir et verre. Les 4 couleurs du logo en petites touches.
+    static let bg = Color(light: "F5F4F0", dark: "0A0A0A")
+    static let card = Color(light: "FFFFFF", dark: "1A1A1A")
+    static let card2 = Color(light: "ECEAE4", dark: "222222")
     /// Encre : blanc sur fond sombre, noir sur fond clair. À utiliser avec une opacité.
-    static let ink = Color(light: "000000", dark: "FFFFFF")
-    static let line = Color(light: "000000", dark: "FFFFFF", lightAlpha: 0.09, darkAlpha: 0.07)
+    static let ink = Color(light: "0A0A0A", dark: "FFFFFF")
+    static let line = Color(light: "0A0A0A", dark: "FFFFFF", lightAlpha: 0.08, darkAlpha: 0.08)
     /// Bordure un peu plus marquée (champs, boutons).
-    static let stroke = Color(light: "000000", dark: "FFFFFF", lightAlpha: 0.12, darkAlpha: 0.10)
+    static let stroke = Color(light: "0A0A0A", dark: "FFFFFF", lightAlpha: 0.12, darkAlpha: 0.12)
     /// Reflet du haut des surfaces en verre.
-    static let rim = Color(light: "FFFFFF", dark: "FFFFFF", lightAlpha: 0.95, darkAlpha: 0.16)
-    static let text = Color(light: "15171C", dark: "EDEEF0")
-    static let text2 = Color(light: "383D47", dark: "D3D6DC")
-    static let muted = Color(light: "555B67", dark: "A3A8B1")
-    static let blue = Color(light: "4F7300", dark: "C6FF00")
-    /// Jaune fluo de l'icône : boutons principaux (texte sombre dessus).
-    static let lime = Color(hex: "C6FF00")
-    static let green = Color(light: "0B8A4E", dark: "3DD68C")
-    static let amber = Color(light: "B26A00", dark: "F5A524")
-    static let red = Color(light: "D63333", dark: "FF6B6B")
-    static let violet = Color(light: "7C4DDB", dark: "A78BFA")
-    static let pink = Color(light: "D6408F", dark: "F472B6")
-    /// Texte posé sur un aplat bleu.
-    static let onAccent = Color(light: "141A00", dark: "141A00")
+    static let rim = Color(light: "FFFFFF", dark: "FFFFFF", lightAlpha: 0.95, darkAlpha: 0.14)
+    static let text = Color(light: "0A0A0A", dark: "F5F4F0")
+    static let text2 = Color(light: "2E2D2A", dark: "D6D4CE")
+    static let muted = Color(light: "5E5C57", dark: "9A978F")
+    /// Action principale : noir en clair, blanc en sombre.
+    static let blue = Color(light: "0A0A0A", dark: "FFFFFF")
+    /// Bouton principal (même encre que l'action principale).
+    static let lime = Color(light: "0A0A0A", dark: "FFFFFF")
+    static let green = Color(light: "1F8A4C", dark: "3DB46D")
+    static let amber = Color(light: "B89600", dark: "E0C200")
+    static let red = Color(light: "E01515", dark: "FF4D4D")
+    static let violet = Color(light: "6F5FBF", dark: "9A8CE6")
+    static let pink = Color(light: "6F5FBF", dark: "9A8CE6")
+    /// Les 4 couleurs du logo (petits points, traits sous les titres).
+    static let brandY = Color(hex: "FFE600")
+    static let brandR = Color(hex: "FF1A1A")
+    static let brandV = Color(hex: "6F5FBF")
+    static let brandG = Color(hex: "064F00")
+    /// Piste neutre (segments, barres de graphique au repos).
+    static let track = Color(light: "0A0A0A", dark: "FFFFFF", lightAlpha: 0.065, darkAlpha: 0.08)
+    /// Charte Agence Image.
+    static let agNavy = Color(hex: "253244")
+    static let agBeige = Color(hex: "F4F1EC")
+    /// Texte posé sur l'action principale.
+    static let onAccent = Color(light: "FFFFFF", dark: "0A0A0A")
     /// Texte d'un bouton « danger ».
     static let dangerText = Color(light: "C22B2B", dark: "FFA3A3")
     /// Voile posé sur la fenêtre quand une fiche est ouverte.
-    static let scrim = Color(light: "1A1D26", dark: "000000", lightAlpha: 0.22, darkAlpha: 0.42)
+    static let scrim = Color(light: "1A1A1A", dark: "000000", lightAlpha: 0.18, darkAlpha: 0.42)
     /// Fond du texte des initiales (toujours sombre : les couleurs de profil sont claires).
     static let avatarInk = Color(hex: "0B0C0E")
 
-    static let palette = ["F472B6", "2DD4BF", "F5A524", "4C8DFF", "A78BFA", "34D399", "FB7185", "60A5FA", "FBBF24", "C084FC"]
+    static let palette = ["6F5FBF", "1F8A4C", "E0C200", "FF1A1A", "253244", "8B8D94", "5A4BAA", "064F00", "C9A400", "E01515"]
+}
+
+// MARK: - Polices (Satoshi pour le texte et les chiffres, Unbounded pour les titres)
+
+enum Fonts {
+    /// Charge les polices livrées avec l'app (Contents/Resources/Fonts), ou celles du dépôt pendant les tests.
+    static let registered: Bool = {
+        var dirs: [URL] = []
+        if let r = Bundle.main.resourceURL { dirs.append(r.appendingPathComponent("Fonts")) }
+        dirs.append(URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Assets/Fonts").standardized)
+        for dir in dirs {
+            guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil), !files.isEmpty else { continue }
+            for f in files where ["ttf", "otf"].contains(f.pathExtension.lowercased()) {
+                CTFontManagerRegisterFontsForURL(f as CFURL, .process, nil)
+            }
+            return true
+        }
+        return false
+    }()
+}
+
+extension Font {
+    /// Texte et chiffres : Satoshi.
+    static func ms(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        _ = Fonts.registered
+        let name: String
+        switch weight {
+        case .semibold, .bold, .heavy, .black: name = "MinimaSatoshi-Bold"
+        case .medium: name = "MinimaSatoshi-Medium"
+        default: name = "MinimaSatoshi-Regular"
+        }
+        let f = Font.custom(name, size: size)
+        return design == .monospaced ? f.monospacedDigit() : f
+    }
+    /// Titres : Unbounded.
+    static func mh(_ size: CGFloat) -> Font { _ = Fonts.registered; return Font.custom("MinimaUnbounded-Bold", size: size) }
+    /// Agence Image : Playfair (« agence » en italique, « image » en gras) et Figtree.
+    static func agItalic(_ size: CGFloat) -> Font { _ = Fonts.registered; return Font.custom("MinimaPlayfair-Italic", size: size) }
+    static func agBold(_ size: CGFloat) -> Font { _ = Fonts.registered; return Font.custom("MinimaPlayfair-Bold", size: size) }
+    static func agText(_ size: CGFloat) -> Font { _ = Fonts.registered; return Font.custom("MinimaFigtree-Medium", size: size) }
 }
 
 extension NSColor {
@@ -176,13 +229,14 @@ struct PrimaryButton: ButtonStyle {
         var body: some View {
             let small = controlSize == .small || controlSize == .mini
             configuration.label
-                .font(.system(size: small ? 12 : 13.5, weight: .semibold))
+                .font(.ms(size: small ? 12 : 13.5, weight: .semibold))
                 .foregroundStyle(Theme.onAccent)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, small ? 12 : 16).frame(minHeight: small ? 28 : 36)
-                .glassButton(tint: Theme.lime, radius: small ? 8 : 10, prominent: true)
-                .brightness(hover && enabled ? 0.05 : 0)
+                .padding(.horizontal, small ? 14 : 18).frame(minHeight: small ? 28 : 36)
+                .background(Theme.lime, in: Capsule())
+                .shadow(color: .black.opacity(hover && enabled ? 0.22 : 0.12), radius: hover ? 10 : 6, y: 3)
+                .brightness(hover && enabled ? 0.06 : 0)
                 .scaleEffect(configuration.isPressed ? 0.97 : 1)
                 .opacity(enabled ? (configuration.isPressed ? 0.85 : 1) : 0.45)
                 .contentShape(Rectangle())
@@ -207,12 +261,12 @@ struct SecondaryButton: ButtonStyle {
         var body: some View {
             let small = controlSize == .small || controlSize == .mini
             configuration.label
-                .font(.system(size: small ? 12 : 13, weight: .medium))
+                .font(.ms(size: small ? 12 : 13, weight: .medium))
                 .foregroundStyle(danger ? Theme.dangerText : Theme.text)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, small ? 11 : 14).frame(minHeight: small ? 28 : 32)
-                .glassButton(tint: danger ? Theme.red.opacity(0.14) : nil, radius: small ? 8 : 9, prominent: false, hover: hover)
+                .padding(.horizontal, small ? 13 : 16).frame(minHeight: small ? 28 : 32)
+                .glassButton(tint: danger ? Theme.red.opacity(0.14) : nil, radius: small ? 14 : 16, prominent: false, hover: hover)
                 .scaleEffect(configuration.isPressed ? 0.97 : 1)
                 .opacity(enabled ? (configuration.isPressed ? 0.8 : 1) : 0.45)
                 .contentShape(Rectangle())
@@ -231,15 +285,17 @@ struct Pill: View {
     /// Dans une colonne de largeur fixe : la pastille se tronque (…) au lieu de déborder.
     var flexible = false
     var body: some View {
-        Text(text)
-            .font(.system(size: 11.5, weight: .medium))
-            .foregroundStyle(color.readable)
-            .lineLimit(1)
-            .truncationMode(.tail)
-            .fixedSize(horizontal: !flexible, vertical: false)
-            .padding(.horizontal, 9).padding(.vertical, 3)
-            .background(color.opacity(0.16), in: Capsule())
-            .overlay(Capsule().strokeBorder(color.opacity(0.18), lineWidth: 0.5))
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(text)
+                .font(.ms(size: 11.5, weight: .medium))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .fixedSize(horizontal: !flexible, vertical: false)
+        .padding(.horizontal, 9).padding(.vertical, 3.5)
+        .background(Theme.track, in: Capsule())
     }
 }
 
@@ -253,7 +309,7 @@ struct AvatarView: View {
     var body: some View {
         ZStack {
             Circle().fill(Color(hex: color))
-            Text(initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(Theme.avatarInk)
+            Text(initials).font(.ms(size: size * 0.38, weight: .semibold)).foregroundStyle(Theme.avatarInk)
             if let url, let u = URL(string: url) {
                 AsyncImage(url: u) { img in img.resizable().scaledToFill() } placeholder: { Color.clear }
                     .clipShape(Circle())
@@ -282,12 +338,14 @@ struct StatCard: View {
     var footColor: Color = Theme.muted
     /// Tuile cliquable : mène à la page ou au bloc correspondant.
     var action: (() -> Void)? = nil
+    /// Petit point de couleur devant le libellé (une des 4 couleurs du logo).
+    var dot: Color? = nil
     @State private var hover = false
 
     var body: some View {
         if let action {
             Button(action: action) { tile.overlay(alignment: .topTrailing) {
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                Image(systemName: "chevron.right").font(.ms(size: 11, weight: .semibold))
                     .foregroundStyle(Theme.muted.opacity(hover ? 1 : 0.5)).padding(16)
             } }
             .buttonStyle(.plain)
@@ -299,12 +357,15 @@ struct StatCard: View {
 
     private var tile: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(label).font(.system(size: 12.5)).foregroundStyle(Theme.muted)
-                .lineLimit(1).minimumScaleFactor(0.8)
-            Text(value).font(.system(size: 28, weight: .semibold)).monospacedDigit().tracking(-0.4).padding(.top, 10)
+            HStack(spacing: 7) {
+                if let dot { Circle().fill(dot).frame(width: 6, height: 6) }
+                Text(label).font(.ms(size: 12.5)).foregroundStyle(Theme.muted)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Text(value).font(.ms(size: 30, weight: .bold)).monospacedDigit().tracking(-0.6).padding(.top, 10)
                 .foregroundStyle(Theme.text)
                 .lineLimit(1).minimumScaleFactor(0.6)
-            Text(foot ?? " ").font(.system(size: 12.5)).foregroundStyle(footColor).padding(.top, 8)
+            Text(foot ?? " ").font(.ms(size: 12.5)).foregroundStyle(dot != nil ? Theme.muted : footColor).padding(.top, 8)
                 .lineLimit(2).multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityHidden(foot == nil)
@@ -335,6 +396,8 @@ struct ScrollTile: View {
 struct PageHeader<Trailing: View>: View {
     let kicker: String?
     let title: String
+    /// Horloge façon timecode à côté de la date (accueil).
+    var timecode = false
     @ViewBuilder var trailing: () -> Trailing
     @Environment(\.layoutWidth) private var width
     /// Onglets posés par la page parente (Liste / Calendrier, Équipe / Clients…).
@@ -357,10 +420,31 @@ struct PageHeader<Trailing: View>: View {
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let kicker { Text(kicker).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1) }
-            Text(title).font(.system(size: 28, weight: .semibold)).tracking(-0.4).foregroundStyle(Theme.text)
+            if let kicker {
+                HStack(spacing: 10) {
+                    Text(kicker).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                    if timecode { TimecodeClock() }
+                }
+            }
+            Text(title).font(.mh(28)).tracking(-0.6).foregroundStyle(Theme.text)
                 .lineLimit(2).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// HH:MM:SS:images (25 i/s), comme un timecode.
+struct TimecodeClock: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.04)) { ctx in
+            let c = Calendar.current.dateComponents([.hour, .minute, .second, .nanosecond], from: ctx.date)
+            let f = (c.nanosecond ?? 0) / 40_000_000
+            Text(String(format: "%02d:%02d:%02d:%02d", c.hour ?? 0, c.minute ?? 0, c.second ?? 0, f))
+                .font(.ms(size: 12, weight: .bold)).monospacedDigit()
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 8).padding(.vertical, 2)
+                .background(Theme.track, in: Capsule())
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -422,10 +506,10 @@ struct EmptyHint: View {
     var body: some View {
         VStack(spacing: 10) {
             if let icon {
-                Image(systemName: icon).font(.system(size: 18, weight: .medium)).foregroundStyle(Theme.muted.opacity(0.8))
+                Image(systemName: icon).font(.ms(size: 18, weight: .medium)).foregroundStyle(Theme.muted.opacity(0.8))
                     .frame(width: 40, height: 40).background(Theme.ink.opacity(0.05), in: Circle())
             }
-            Text(text).font(.system(size: 13.5)).foregroundStyle(Theme.muted)
+            Text(text).font(.ms(size: 13.5)).foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -440,9 +524,9 @@ struct ToastView: View {
             if let t = app.toast {
                 HStack(spacing: 8) {
                     Image(systemName: t.hasPrefix("Erreur") || t.hasPrefix("Impossible") ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.ms(size: 13, weight: .semibold))
                         .foregroundStyle(t.hasPrefix("Erreur") || t.hasPrefix("Impossible") ? Theme.red : Theme.green)
-                    Text(t).font(.system(size: 13.5, weight: .medium)).foregroundStyle(Theme.text)
+                    Text(t).font(.ms(size: 13.5, weight: .medium)).foregroundStyle(Theme.text)
                         .lineLimit(3).multilineTextAlignment(.leading)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 11)

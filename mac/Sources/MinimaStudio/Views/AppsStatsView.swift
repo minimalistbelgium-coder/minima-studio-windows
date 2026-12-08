@@ -131,14 +131,14 @@ struct AppsStatsView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Circle().fill(color).frame(width: 8, height: 8)
-                Text(name).font(.system(size: 15, weight: .semibold))
+                Text(name).font(.ms(size: 15, weight: .semibold))
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 ForEach(Array(tiles.enumerated()), id: \.offset) { _, t in
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(t.0).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
-                        Text(t.1 ?? "–").font(.system(size: 20, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
-                        Text(t.2 ?? "non mesuré").font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2)
+                        Text(t.0).font(.ms(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                        Text(t.1 ?? "–").font(.ms(size: 20, weight: .bold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                        Text(t.2 ?? "non mesuré").font(.ms(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2)
                     }
                     .padding(.horizontal, 12).padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
@@ -159,19 +159,19 @@ struct AppsStatsView: View {
         let paid = plans.map { num($0["paid"]) }.reduce(0, +), trial = plans.map { num($0["trial"]) }.reduce(0, +)
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Abonnements actifs").font(.system(size: 15, weight: .semibold))
+                Text("Abonnements actifs").font(.ms(size: 15, weight: .semibold))
                 Spacer()
                 Muted((sub["day"] as? String).map { "rapport Apple du \($0)" } ?? "aucun rapport encore", size: 12.5)
             }
             HStack(spacing: 28) {
-                VStack(alignment: .leading) { Text(fmt(paid)).font(.system(size: 24, weight: .bold)); Muted("payants", size: 12) }
-                VStack(alignment: .leading) { Text(fmt(trial)).font(.system(size: 24, weight: .bold)); Muted("en essai gratuit", size: 12) }
+                VStack(alignment: .leading) { Text(fmt(paid)).font(.ms(size: 24, weight: .bold)); Muted("payants", size: 12) }
+                VStack(alignment: .leading) { Text(fmt(trial)).font(.ms(size: 24, weight: .bold)); Muted("en essai gratuit", size: 12) }
             }
             ForEach(Array(plans.enumerated()), id: \.offset) { _, p in
                 HStack {
-                    Text("\(Self.appName(p["app"] as? String ?? "")) · \(Self.appName(p["plan"] as? String ?? ""))").font(.system(size: 13)).lineLimit(1)
+                    Text("\(Self.appName(p["app"] as? String ?? "")) · \(Self.appName(p["plan"] as? String ?? ""))").font(.ms(size: 13)).lineLimit(1)
                     Spacer()
-                    Text(fmt(num(p["paid"])) + (num(p["trial"]) > 0 ? " + \(fmt(num(p["trial"]))) essai" : "")).font(.system(size: 13)).monospacedDigit()
+                    Text(fmt(num(p["paid"])) + (num(p["trial"]) > 0 ? " + \(fmt(num(p["trial"]))) essai" : "")).font(.ms(size: 13)).monospacedDigit()
                 }
             }
         }
@@ -185,7 +185,7 @@ struct AppsStatsView: View {
         let accounts = (ig?["accounts"] as? [[String: Any]]) ?? []
         if !accounts.isEmpty || ig?["error"] != nil {
             HStack {
-                Text("Instagram").font(.system(size: 17, weight: .semibold))
+                Text("Instagram").font(.ms(size: 17, weight: .semibold))
                 Spacer()
                 Muted("\(fmt(accounts.filter { ($0["ok"] as? Bool) == true }.map { num($0["followers"]) }.reduce(0, +))) abonnés au total", size: 12.5)
             }
@@ -209,21 +209,21 @@ struct AppsStatsView: View {
         let d7 = a["d7"] as? NSNumber
         return VStack(alignment: .leading, spacing: 12) {
             if (a["ok"] as? Bool) != true {
-                Text("@\(handle)").font(.system(size: 14, weight: .semibold))
-                Text(a["error"] as? String ?? "Compte introuvable").font(.system(size: 12.5)).foregroundStyle(Theme.red)
+                Text("@\(handle)").font(.ms(size: 14, weight: .semibold))
+                Text(a["error"] as? String ?? "Compte introuvable").font(.ms(size: 12.5)).foregroundStyle(Theme.red)
             } else {
                 HStack(spacing: 12) {
                     AsyncImage(url: URL(string: a["avatar"] as? String ?? "")) { img in img.resizable().scaledToFill() } placeholder: { Theme.card2 }
                         .frame(width: 44, height: 44).clipShape(Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(a["label"] as? String ?? handle).font(.system(size: 14, weight: .semibold)).lineLimit(1)
-                        Link("@\(handle)", destination: URL(string: "https://instagram.com/\(handle)")!).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        Text(a["label"] as? String ?? handle).font(.ms(size: 14, weight: .semibold)).lineLimit(1)
+                        Link("@\(handle)", destination: URL(string: "https://instagram.com/\(handle)")!).font(.ms(size: 12)).foregroundStyle(Theme.muted)
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(fmt(followers)).font(.system(size: 20, weight: .bold)).monospacedDigit()
+                        Text(fmt(followers)).font(.ms(size: 20, weight: .bold)).monospacedDigit()
                         Text(d7.map { $0.intValue == 0 ? "±0 sur 7 j" : ($0.intValue > 0 ? "+ \($0.intValue) sur 7 j" : "− \(-$0.intValue) sur 7 j") } ?? "abonnés")
-                            .font(.system(size: 11.5)).foregroundStyle((d7?.intValue ?? 0) > 0 ? Theme.green : ((d7?.intValue ?? 0) < 0 ? Theme.red : Theme.muted))
+                            .font(.ms(size: 11.5)).foregroundStyle((d7?.intValue ?? 0) > 0 ? Theme.green : ((d7?.intValue ?? 0) < 0 ? Theme.red : Theme.muted))
                     }
                 }
                 HStack(spacing: 8) {
@@ -241,7 +241,7 @@ struct AppsStatsView: View {
                                 }
                                 .overlay(alignment: .bottomLeading) {
                                     Text("♥ \(fmt(num(m["likes"]))) · \(fmt(num(m["comments"])))")
-                                        .font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white)
+                                        .font(.ms(size: 10.5, weight: .semibold)).foregroundStyle(.white)
                                         .padding(.horizontal, 6).padding(.vertical, 4)
                                         .frame(maxWidth: .infinity, alignment: .leading)
                                         .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
@@ -260,8 +260,8 @@ struct AppsStatsView: View {
 
     private func kpi(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.system(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
-            Text(value).font(.system(size: 14, weight: .semibold)).monospacedDigit().lineLimit(1)
+            Text(label).font(.ms(size: 11)).foregroundStyle(Theme.muted).lineLimit(1)
+            Text(value).font(.ms(size: 14, weight: .semibold)).monospacedDigit().lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -280,7 +280,7 @@ struct AppsStatsView: View {
         let daily = (st["daily"] as? [[String: Any]]) ?? []
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("App Store · 30 derniers jours").font(.system(size: 15, weight: .semibold))
+                Text("App Store · 30 derniers jours").font(.ms(size: 15, weight: .semibold))
                 Spacer()
                 Muted("Revenus nets " + proceeds(all.compactMap { $0["proceeds"] as? [String: Any] }), size: 12.5)
             }
@@ -308,15 +308,15 @@ struct AppsStatsView: View {
                         .frame(width: 36, height: 36).clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name).font(.system(size: 14, weight: .semibold)).lineLimit(1)
+                    Text(name).font(.ms(size: 14, weight: .semibold)).lineLimit(1)
                     HStack(spacing: 6) {
                         Muted(info.joined(separator: " · "), size: 12)
-                        if let s = a["url"] as? String, let u = URL(string: s) { Link("App Store", destination: u).font(.system(size: 12)) }
+                        if let s = a["url"] as? String, let u = URL(string: s) { Link("App Store", destination: u).font(.ms(size: 12)) }
                     }
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(fmt(num(a["downloads"]))).font(.system(size: 18, weight: .bold)).monospacedDigit()
+                    Text(fmt(num(a["downloads"]))).font(.ms(size: 18, weight: .bold)).monospacedDigit()
                     Muted("téléch. 30 j", size: 11.5)
                 }
             }
@@ -365,10 +365,10 @@ struct AppsStatsView: View {
             let up = rows.filter { $0.at >= startToday && $0.at <= limit }
             let days = Dictionary(grouping: up) { cal.startOfDay(for: $0.at) }.sorted { $0.key < $1.key }
             let todo = (sc["todo"] as? [[String: Any]]) ?? []
-            Text("Publications").font(.system(size: 17, weight: .semibold)).padding(.top, 8)
+            Text("Publications").font(.ms(size: 17, weight: .semibold)).padding(.top, 8)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Programme de publication").font(.system(size: 15, weight: .semibold))
+                    Text("Programme de publication").font(.ms(size: 15, weight: .semibold))
                     Spacer()
                     if let u = (sc["until"] as? String).flatMap(DateFmt.parse) { Muted("planifié jusqu'au " + u.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "fr_BE"))), size: 12.5) }
                 }
@@ -378,9 +378,9 @@ struct AppsStatsView: View {
                             let l = week.filter { $0.handle == h }
                             let brand = Self.igBrand[h] ?? (h, "8B8D94")
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(brand.0).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
-                                Text("\(l.filter { $0.status == "Publié" }.count)/\(l.count)").font(.system(size: 20, weight: .bold)).monospacedDigit()
-                                Text("posts publiés \(wLbl)").font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                                Text(brand.0).font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
+                                Text("\(l.filter { $0.status == "Publié" }.count)/\(l.count)").font(.ms(size: 20, weight: .bold)).monospacedDigit()
+                                Text("posts publiés \(wLbl)").font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
                             }
                             .padding(.horizontal, 12).padding(.vertical, 10)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -390,7 +390,7 @@ struct AppsStatsView: View {
                 }
                 if !late.isEmpty {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("\(late.count) post\(late.count > 1 ? "s" : "") pas encore vu\(late.count > 1 ? "s" : "") en ligne").font(.system(size: 13, weight: .semibold)).padding(.bottom, 4)
+                        Text("\(late.count) post\(late.count > 1 ? "s" : "") pas encore vu\(late.count > 1 ? "s" : "") en ligne").font(.ms(size: 13, weight: .semibold)).padding(.bottom, 4)
                         ForEach(late) { schedLine($0) }
                     }
                     .padding(12)
@@ -399,7 +399,7 @@ struct AppsStatsView: View {
                 if days.isEmpty { Muted("Rien de prévu sur cette période.") }
                 ForEach(days, id: \.key) { entry in
                     Text(cal.isDateInToday(entry.key) ? "AUJOURD'HUI" : entry.key.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_BE"))).uppercased())
-                        .font(.system(size: 10.5, weight: .semibold)).tracking(0.5).foregroundStyle(Theme.muted).padding(.top, 6)
+                        .font(.ms(size: 10.5, weight: .semibold)).tracking(0.5).foregroundStyle(Theme.muted).padding(.top, 6)
                     ForEach(entry.value.sorted { $0.at < $1.at }) { schedLine($0) }
                 }
                 HStack(spacing: 10) {
@@ -407,7 +407,7 @@ struct AppsStatsView: View {
                     Button(schedDays == 7 ? "Voir 4 semaines" : "Voir 7 jours") { schedDays = schedDays == 7 ? 28 : 7 }.buttonStyle(SecondaryButton())
                     if let first = todo.first, let at = (first["at"] as? String).flatMap(DateFmt.parse) {
                         Text("\(todo.count) contenu\(todo.count > 1 ? "s" : "") encore à créer, le premier pour le \(at.formatted(.dateTime.day().month(.abbreviated).locale(Locale(identifier: "fr_BE"))))")
-                            .font(.system(size: 12.5)).foregroundStyle(Theme.amber)
+                            .font(.ms(size: 12.5)).foregroundStyle(Theme.amber)
                     }
                 }
                 Muted("Les carrousels et reels publiés sont cochés tout seuls quand ils apparaissent sur Instagram. Les stories et les reels d'essai, tu les coches en cliquant sur leur statut. Clique sur une publication pour l'afficher et la modifier.", size: 12)
@@ -421,14 +421,14 @@ struct AppsStatsView: View {
         let bn = brand.0, bc = brand.1
         let col = Self.schedColor(r.status)
         return HStack(spacing: 8) {
-            Text(r.at.formatted(.dateTime.hour().minute().locale(Locale(identifier: "fr_BE")))).font(.system(size: 12.5)).monospacedDigit().foregroundStyle(Theme.muted).frame(width: 44, alignment: .leading)
+            Text(r.at.formatted(.dateTime.hour().minute().locale(Locale(identifier: "fr_BE")))).font(.ms(size: 12.5)).monospacedDigit().foregroundStyle(Theme.muted).frame(width: 44, alignment: .leading)
             Circle().fill(Color(hex: bc)).frame(width: 7, height: 7)
-            Text(bn).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
-            Text(r.format).font(.system(size: 11)).padding(.horizontal, 7).padding(.vertical, 2).background(Theme.card2, in: Capsule()).fixedSize()
-            Text(r.title).font(.system(size: 13)).lineLimit(1).truncationMode(.tail)
+            Text(bn).font(.ms(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
+            Text(r.format).font(.ms(size: 11)).padding(.horizontal, 7).padding(.vertical, 2).background(Theme.card2, in: Capsule()).fixedSize()
+            Text(r.title).font(.ms(size: 13)).lineLimit(1).truncationMode(.tail)
             Spacer(minLength: 6)
             Button { Task { await setSchedStatus(r) } } label: {
-                Text(r.status).font(.system(size: 11.5, weight: .semibold)).foregroundStyle(col)
+                Text(r.status).font(.ms(size: 11.5, weight: .semibold)).foregroundStyle(col)
                     .padding(.horizontal, 9).padding(.vertical, 3).background(col.opacity(0.15), in: Capsule())
             }
             .buttonStyle(.plain).help("Changer le statut")
@@ -477,7 +477,7 @@ struct AppsStatsView: View {
         let visits = days.map { num($0["visits"]) }.reduce(0, +), views = days.map { num($0["views"]) }.reduce(0, +)
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("minimalistbelgium.com · 30 jours").font(.system(size: 15, weight: .semibold))
+                Text("minimalistbelgium.com · 30 jours").font(.ms(size: 15, weight: .semibold))
                 Spacer()
                 Muted("\(fmt(visits)) visites · \(fmt(views)) pages vues", size: 12.5)
             }
@@ -494,13 +494,13 @@ struct AppsStatsView: View {
     private func topList(_ title: String, _ raw: Any?, _ label: @escaping (String) -> String) -> some View {
         let list = (raw as? [[String: Any]]) ?? []
         return VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
+            Text(title.uppercased()).font(.ms(size: 10.5, weight: .semibold)).tracking(0.5).foregroundStyle(Theme.muted)
             if list.isEmpty { Muted("Pas encore de données.", size: 12.5) }
             ForEach(Array(list.enumerated()), id: \.offset) { _, x in
                 HStack {
-                    Text(label(x["k"] as? String ?? "?")).font(.system(size: 13)).lineLimit(1)
+                    Text(label(x["k"] as? String ?? "?")).font(.ms(size: 13)).lineLimit(1)
                     Spacer()
-                    Text(fmt(num(x["n"]))).font(.system(size: 13)).monospacedDigit()
+                    Text(fmt(num(x["n"]))).font(.ms(size: 13)).monospacedDigit()
                 }
             }
         }
@@ -514,7 +514,7 @@ struct AppsStatsView: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "link").foregroundStyle(Theme.amber)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(ascMissing || cfMissing ? "Connexions à faire" : "Une connexion ne répond pas").font(.system(size: 14, weight: .semibold))
+                    Text(ascMissing || cfMissing ? "Connexions à faire" : "Une connexion ne répond pas").font(.ms(size: 14, weight: .semibold))
                     Muted([ascMissing ? "App Store Connect (téléchargements et revenus)" : nil, cfMissing ? "Cloudflare (visites du site)" : nil].compactMap { $0 }.joined(separator: " · ")
                           + (errs.isEmpty ? "" : (ascMissing || cfMissing ? " · " : "") + errs.joined(separator: " · ")), size: 12.5)
                     Muted("Les clés se collent dans la version web, page Apps et site, en bas.", size: 12.5)

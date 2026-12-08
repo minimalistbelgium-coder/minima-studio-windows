@@ -231,7 +231,7 @@ struct DerushView: View {
             }
             content
             if let e = m.error, m.phase != .failed {
-                Text(e).font(.system(size: 13)).foregroundStyle(Theme.dangerText)
+                Text(e).font(.ms(size: 13)).foregroundStyle(Theme.dangerText)
             }
         }
     }
@@ -240,7 +240,7 @@ struct DerushView: View {
         switch m.phase {
         case .idle:
             VStack(alignment: .leading, spacing: 12) {
-                Text("Nouvel épisode").font(.system(size: 17, weight: .semibold))
+                Text("Nouvel épisode").font(.ms(size: 17, weight: .semibold))
                 Muted("Un sous-dossier par caméra, les fichiers son des micros dans le même dossier d'épisode. Le moteur synchronise tout sur les micros, coupe sur la personne qui parle et prépare le projet Premiere (SYNCRO, MULTICAM, MONTAGE). Tout se fait sur ce Mac, sans internet.")
                 Button("Choisir le dossier des rushes") { m.pickFolder() }.buttonStyle(PrimaryButton()).padding(.top, 4)
             }.card()
@@ -248,24 +248,24 @@ struct DerushView: View {
             HStack(spacing: 10) { ProgressView().controlSize(.small); Muted("Recherche des caméras et des micros dans \(m.folder?.lastPathComponent ?? "")…") }.card()
         case .failed:
             VStack(alignment: .leading, spacing: 10) {
-                Text("Ça n'a pas marché").font(.system(size: 17, weight: .semibold))
-                Text(m.error ?? "").font(.system(size: 13))
+                Text("Ça n'a pas marché").font(.ms(size: 17, weight: .semibold))
+                Text(m.error ?? "").font(.ms(size: 13))
                 HStack { Button("Recommencer") { m.reset() }.buttonStyle(SecondaryButton())
                     if !m.cams.isEmpty { Button("Revenir aux réglages") { m.error = nil; m.phase = .config }.buttonStyle(PrimaryButton()) } }
             }.card()
         case .config: config
         case .running:
             VStack(alignment: .leading, spacing: 12) {
-                Text(m.name).font(.system(size: 17, weight: .semibold))
+                Text(m.name).font(.ms(size: 17, weight: .semibold))
                 Muted(m.message)
                 ProgressView(value: m.pct, total: 100)
-                if !m.logs.isEmpty { Text(m.logs.suffix(6).joined(separator: "\n")).font(.system(size: 12)).foregroundStyle(Theme.muted) }
+                if !m.logs.isEmpty { Text(m.logs.suffix(6).joined(separator: "\n")).font(.ms(size: 12)).foregroundStyle(Theme.muted) }
             }.card()
         case .done, .finalizing: done
         case .finalized:
             VStack(alignment: .leading, spacing: 10) {
-                Text("Projet prêt").font(.system(size: 17, weight: .semibold))
-                Text(m.finalText).font(.system(size: 13.5))
+                Text("Projet prêt").font(.ms(size: 17, weight: .semibold))
+                Text(m.finalText).font(.ms(size: 13.5))
                 Muted("\((m.finalFile as NSString?)?.lastPathComponent ?? "") · une copie de sécurité « .avant-minima » est à côté.")
                 Button("Rouvrir dans Premiere") { m.openInPremiere(m.finalFile) }.buttonStyle(PrimaryButton())
             }.card()
@@ -276,7 +276,7 @@ struct DerushView: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(m.folder?.lastPathComponent ?? "").font(.system(size: 17, weight: .semibold))
+                    Text(m.folder?.lastPathComponent ?? "").font(.ms(size: 17, weight: .semibold))
                     Muted("Vérifie qui filme qui et qui parle dans quel micro")
                 }
                 Spacer()
@@ -298,7 +298,7 @@ struct DerushView: View {
                             .buttonStyle(SecondaryButton()).controlSize(.small).help("Écouter un extrait de ce micro")
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(m.mics[i].label).font(.system(size: 13.5, weight: .medium))
+                        Text(m.mics[i].label).font(.ms(size: 13.5, weight: .medium))
                         Muted("\(m.mics[i].folder)\(m.mics[i].duration > 0 ? " · \(Int(m.mics[i].duration / 60)) min" : "")\(m.mics[i].use ? "" : " · ignoré")")
                     }
                     Spacer()
@@ -315,7 +315,7 @@ struct DerushView: View {
                         } else { Color.gray.opacity(0.15) }
                     }.frame(width: 128, height: 72).clipShape(RoundedRectangle(cornerRadius: 8))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(m.cams[i].label).font(.system(size: 13.5, weight: .medium))
+                        Text(m.cams[i].label).font(.ms(size: 13.5, weight: .medium))
                         Muted("\(m.cams[i].files.count) fichier\(m.cams[i].files.count > 1 ? "s" : "") · \(m.cams[i].files.map { ($0 as NSString).lastPathComponent }.joined(separator: ", "))")
                     }
                     Spacer()
@@ -339,14 +339,14 @@ struct DerushView: View {
 
     private var done: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Synchro et découpage prêts").font(.system(size: 17, weight: .semibold))
+            Text("Synchro et découpage prêts").font(.ms(size: 17, weight: .semibold))
             if let n = m.stats["shots"] as? Int {
                 let avg = m.stats["avg_shot_s"] as? Double ?? 0
                 let per = (m.stats["per_angle_pct"] as? [String: Any] ?? [:]).map { "\($0.key) \($0.value) %" }.sorted().joined(separator: " · ")
-                Text("\(n) plans, \(String(format: "%.1f", avg)) s en moyenne · \(per)").font(.system(size: 13.5))
+                Text("\(n) plans, \(String(format: "%.1f", avg)) s en moyenne · \(per)").font(.ms(size: 13.5))
             }
-            if !m.logs.isEmpty { Text(m.logs.joined(separator: "\n")).font(.system(size: 12)).foregroundStyle(Theme.muted) }
-            if !m.warnings.isEmpty { Text(m.warnings.joined(separator: "\n")).font(.system(size: 12.5)).foregroundStyle(Theme.dangerText) }
+            if !m.logs.isEmpty { Text(m.logs.joined(separator: "\n")).font(.ms(size: 12)).foregroundStyle(Theme.muted) }
+            if !m.warnings.isEmpty { Text(m.warnings.joined(separator: "\n")).font(.ms(size: 12.5)).foregroundStyle(Theme.dangerText) }
             SectionTitle(text: "Dernière étape dans Premiere")
             VStack(alignment: .leading, spacing: 6) {
                 Muted("1. Ouvre le projet dans Premiere.")

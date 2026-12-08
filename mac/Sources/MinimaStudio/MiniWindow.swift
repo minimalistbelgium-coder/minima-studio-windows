@@ -133,10 +133,10 @@ struct MiniView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 StatusDot(status: tracker.status)
-                Text(tracker.mission?.title ?? "Aucune mission").font(.system(size: 12.5, weight: .medium)).lineLimit(1)
+                Text(tracker.mission?.title ?? "Aucune mission").font(.ms(size: 12.5, weight: .medium)).lineLimit(1)
                 Spacer()
                 Button { MiniWindow.shared.hide(app: app) } label: {
-                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 11, weight: .semibold))
+                    Image(systemName: "arrow.up.left.and.arrow.down.right").font(.ms(size: 11, weight: .semibold))
                 }
                 .buttonStyle(.plain).foregroundStyle(Theme.muted).help("Agrandir")
             }
@@ -169,8 +169,8 @@ struct MiniView: View {
 extension MiniView {
     func miniStat(_ label: String, _ value: String, color: Color) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label.uppercased()).font(.system(size: 9.5, weight: .semibold)).tracking(0.6).foregroundStyle(Theme.muted)
-            Text(value).font(.system(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(color).lineLimit(1)
+            Text(label.uppercased()).font(.ms(size: 9.5, weight: .semibold)).tracking(0.6).foregroundStyle(Theme.muted)
+            Text(value).font(.ms(size: 15, weight: .semibold)).monospacedDigit().foregroundStyle(color).lineLimit(1)
         }
         .padding(.horizontal, 10).padding(.vertical, 7)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -187,7 +187,7 @@ struct LiveClock: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { ctx in
             Text(Self.format(tracker.displaySeconds(at: ctx.date)))
-                .font(.system(size: size, weight: .semibold, design: .rounded)).monospacedDigit()
+                .font(.ms(size: size, weight: .semibold, design: .rounded)).monospacedDigit()
                 .foregroundStyle(tracker.status == .running ? Theme.text : Theme.muted)
         }
     }
@@ -225,7 +225,7 @@ struct TrackerHint: View {
         VStack(alignment: .leading, spacing: 8) {
             switch tracker.status {
             case .askAway:
-                Text("Tu travailles toujours dessus ?").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.amber)
+                Text("Tu travailles toujours dessus ?").font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.amber)
                 HStack(spacing: 6) {
                     Button("Oui, compter ce temps") { Task { @MainActor in await tracker.answerAway(stillWorking: true) } }
                         .buttonStyle(MiniButton(primary: true))
@@ -234,7 +234,7 @@ struct TrackerHint: View {
                 }
             case .noPermission:
                 Text("Autorise Minima Studio dans Accessibilité pour détecter Premiere.")
-                    .font(.system(size: 11.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                    .font(.ms(size: 11.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     Button("Autoriser") { tracker.requestAccessibility() }.buttonStyle(MiniButton(primary: true))
                     Button("Diagnostic") { DiagnosticWindow.show(tracker: tracker) }.buttonStyle(MiniButton())
@@ -242,10 +242,10 @@ struct TrackerHint: View {
             default:
                 if let key = tracker.unlinkedProject {
                     Text(tracker.relinkKey == key ? "Changer la mission du projet « \(key) »" : "Projet « \(key) » non lié")
-                        .font(.system(size: 11.5)).foregroundStyle(Theme.amber).lineLimit(1)
+                        .font(.ms(size: 11.5)).foregroundStyle(Theme.amber).lineLimit(1)
                     LinkProjectMenu(projectKey: key)
                 } else {
-                    Text(line).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(compact ? 1 : 2)
+                    Text(line).font(.ms(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(compact ? 1 : 2)
                     if !compact, !tracker.manual, tracker.mission != nil, tracker.projectName != nil {
                         Button("Pas la bonne mission ?") { tracker.startRelink() }.buttonStyle(MiniButton())
                     }
@@ -315,7 +315,7 @@ struct MiniButton: ButtonStyle {
     var primary = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 11.5, weight: .medium))
+            .font(.ms(size: 11.5, weight: .medium))
             .foregroundStyle(primary ? Theme.onAccent : Theme.text)
             .lineLimit(1)
             .padding(.horizontal, 10).frame(height: 26)

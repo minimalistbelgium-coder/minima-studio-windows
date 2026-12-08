@@ -40,6 +40,8 @@ compile_app() {
   fi
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(date +%Y%m%d%H%M)" "$APP/Contents/Info.plist"
   iconutil -c icns Assets/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
+  # Polices de la DA (Satoshi, Unbounded, Playfair, Figtree), chargées au lancement
+  mkdir -p "$APP/Contents/Resources/Fonts" && cp Assets/Fonts/*.ttf "$APP/Contents/Resources/Fonts/" 2>/dev/null || true
   embed_derush
 }
 

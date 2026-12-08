@@ -35,7 +35,7 @@ private struct BigStat: View {
         VStack(alignment: .leading, spacing: 6) {
             Muted(label)
             HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(value).font(.system(size: 30, weight: .semibold)).tracking(-0.5)
+                Text(value).font(.ms(size: 30, weight: .semibold)).tracking(-0.5)
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
                     .foregroundStyle(active ? Theme.blue : Theme.text)
                 Muted(unit, size: 13).lineLimit(1).fixedSize()
@@ -294,7 +294,7 @@ private struct SpeedGauge: View {
                 ForEach(Array(scale.enumerated()), id: \.offset) { i, v in
                     let a = (-135 + Double(i) / Double(scale.count - 1) * 270) * .pi / 180
                     Text(v >= 1000 ? "\(Int(v / 1000))k" : "\(Int(v))")
-                        .font(.system(size: 11)).foregroundStyle(Theme.muted)
+                        .font(.ms(size: 11)).foregroundStyle(Theme.muted)
                         .position(x: c.x + (r - 30) * sin(a), y: c.y - (r - 30) * cos(a))
                 }
                 if active {
@@ -400,14 +400,14 @@ struct NetSpeedPane: View {
             if m.running {
                 VStack(spacing: 4) {
                     Text(m.phase == .ping ? num(m.ping) : speedText(m.live))
-                        .font(.system(size: 44, weight: .semibold)).monospacedDigit().tracking(-1)
+                        .font(.ms(size: 44, weight: .semibold)).monospacedDigit().tracking(-1)
                     Muted(m.phase == .ping ? "ms · latence" : m.phase == .down ? "Mb/s · téléchargement" : "Mb/s · envoi", size: 13)
                 }
                 .offset(y: 20)
             } else {
                 Button { m.run() } label: {
                     Text(m.phase == .idle ? "GO" : "Relancer")
-                        .font(.system(size: m.phase == .idle ? 30 : 16, weight: .bold))
+                        .font(.ms(size: m.phase == .idle ? 30 : 16, weight: .bold))
                         .foregroundStyle(Theme.onAccent)
                         .frame(width: 120, height: 120)
                         .background(Circle().fill(Theme.lime))
@@ -423,10 +423,10 @@ struct NetSpeedPane: View {
     private func tile(_ label: String, _ icon: String, _ color: Color, _ value: Double?, _ series: [Double], _ on: Bool) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
-                Image(systemName: icon).font(.system(size: 11, weight: .bold)).foregroundStyle(color)
+                Image(systemName: icon).font(.ms(size: 11, weight: .bold)).foregroundStyle(color)
                 Muted(label); Muted("Mb/s").opacity(0.7)
             }
-            Text(speedText(value)).font(.system(size: 30, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(speedText(value)).font(.ms(size: 30, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             Spark(values: series, color: color)
         }
         .padding(14)
@@ -439,7 +439,7 @@ struct NetSpeedPane: View {
         VStack(alignment: .leading, spacing: 2) {
             Muted(label).lineLimit(1)
             HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text(num(v)).font(.system(size: 20, weight: .semibold)).monospacedDigit()
+                Text(num(v)).font(.ms(size: 20, weight: .semibold)).monospacedDigit()
                 Muted("ms", size: 12)
             }
         }
@@ -449,7 +449,7 @@ struct NetSpeedPane: View {
     private func infoCell(_ label: String, _ value: String, _ sub: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Muted(label)
-            Text(value).font(.system(size: 14.5, weight: .semibold)).lineLimit(1)
+            Text(value).font(.ms(size: 14.5, weight: .semibold)).lineLimit(1)
             if !sub.isEmpty { Muted(sub).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -457,10 +457,10 @@ struct NetSpeedPane: View {
 
     @ViewBuilder private var note: some View {
         if m.phase == .failed {
-            Text(m.error ?? "").font(.system(size: 13)).foregroundStyle(Theme.dangerText)
+            Text(m.error ?? "").font(.ms(size: 13)).foregroundStyle(Theme.dangerText)
         } else if m.phase == .done, let up = m.up, up > 0 {
             Text("Envoyer 10 Go de rushes prendrait environ \(durationText(seconds: 10_000 * 8 / up)), en télécharger 10 Go environ \(durationText(seconds: 10_000 * 8 / max(m.down ?? 1, 1))).")
-                .font(.system(size: 14, weight: .medium)).fixedSize(horizontal: false, vertical: true)
+                .font(.ms(size: 14, weight: .medium)).fixedSize(horizontal: false, vertical: true)
             if let p = m.ping, let pd = m.pingDown {
                 let bloat = pd - p
                 Muted(bloat < 30 ? "La latence reste stable sous la charge : bon pour les appels vidéo pendant un envoi."
@@ -482,10 +482,10 @@ struct NetSpeedPane: View {
                 GridRow { Muted("Date"); Muted("↓ Mb/s"); Muted("↑ Mb/s"); Muted("Ping") }
                 ForEach(m.history) { h in
                     GridRow {
-                        Text(Date(timeIntervalSince1970: h.at).formatted(.dateTime.day().month(.abbreviated).hour().minute())).font(.system(size: 13))
-                        Text(speedText(h.down)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                        Text(speedText(h.up)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                        Text("\(num(h.ping)) ms").font(.system(size: 13)).monospacedDigit()
+                        Text(Date(timeIntervalSince1970: h.at).formatted(.dateTime.day().month(.abbreviated).hour().minute())).font(.ms(size: 13))
+                        Text(speedText(h.down)).font(.ms(size: 13, weight: .semibold)).monospacedDigit()
+                        Text(speedText(h.up)).font(.ms(size: 13, weight: .semibold)).monospacedDigit()
+                        Text("\(num(h.ping)) ms").font(.ms(size: 13)).monospacedDigit()
                     }
                 }
             }
@@ -661,7 +661,7 @@ struct DiskSpeedPane: View {
                             Image(systemName: m.selected == v.id ? "largecircle.fill.circle" : "circle")
                                 .foregroundStyle(m.selected == v.id ? Theme.blue : Theme.muted)
                             Image(systemName: v.removable ? "externaldrive" : "internaldrive").foregroundStyle(Theme.muted)
-                            Text(v.name).font(.system(size: 13.5, weight: .medium)).lineLimit(1)
+                            Text(v.name).font(.ms(size: 13.5, weight: .medium)).lineLimit(1)
                             Spacer(minLength: 8)
                             Muted("\(sizeText(v.free)) libres sur \(sizeText(v.total))").lineLimit(1)
                         }
@@ -692,9 +692,9 @@ struct DiskSpeedPane: View {
                     Muted(m.writing ? "Écriture du fichier de test…" : "Relecture du fichier de test…")
                     ProgressView(value: m.pct)
                 } else if let e = m.error {
-                    Text(e).font(.system(size: 13)).foregroundStyle(Theme.dangerText)
+                    Text(e).font(.ms(size: 13)).foregroundStyle(Theme.dangerText)
                 } else if let w = m.write, let r = m.read {
-                    Text(diskVerdict(min(w, r))).font(.system(size: 14, weight: .medium))
+                    Text(diskVerdict(min(w, r))).font(.ms(size: 14, weight: .medium))
                     Muted("Le fichier de test est supprimé à la fin. Les chiffres sont mesurés sans le cache du Mac, comme pendant un vrai montage.")
                 } else {
                     Muted("Choisis un disque puis lance le test : un fichier temporaire est écrit puis relu, et supprimé à la fin. Évite de lancer un export ou une copie pendant le test.")
@@ -843,9 +843,9 @@ struct UsbPane: View {
                 }
                 ForEach(m.disks) { d in
                     HStack(spacing: 12) {
-                        Image(systemName: "externaldrive.fill").font(.system(size: 18)).foregroundStyle(Theme.muted)
+                        Image(systemName: "externaldrive.fill").font(.ms(size: 18)).foregroundStyle(Theme.muted)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(d.name).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                            Text(d.name).font(.ms(size: 14, weight: .medium)).lineLimit(1)
                             Muted("\(d.bus) · \(sizeText(d.size)) · \(d.volumes.isEmpty ? "aucun volume monté" : d.volumes.joined(separator: ", "))")
                                 .lineLimit(1)
                         }
@@ -861,7 +861,7 @@ struct UsbPane: View {
                 if m.log.isEmpty {
                     Muted("La reconnexion éjecte le disque de force puis le remonte, comme un débranchement. Ferme d'abord les fichiers ouverts dessus (Premiere, Finder) pour ne rien perdre.")
                 } else {
-                    ForEach(Array(m.log.enumerated()), id: \.offset) { _, l in Text(l).font(.system(size: 12.5)).foregroundStyle(Theme.muted) }
+                    ForEach(Array(m.log.enumerated()), id: \.offset) { _, l in Text(l).font(.ms(size: 12.5)).foregroundStyle(Theme.muted) }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -21,9 +21,9 @@ struct TeamView: View {
 
             // Ajout
             VStack(alignment: .leading, spacing: 14) {
-                Text("Ajouter quelqu'un").font(.system(size: 15, weight: .semibold))
+                Text("Ajouter quelqu'un").font(.ms(size: 15, weight: .semibold))
                 Text("Entre son adresse Gmail et choisis son rôle. Dès qu'il se connecte à Minima Studio avec ce compte Google, il a accès à son espace.")
-                    .font(.system(size: 12.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                    .font(.ms(size: 12.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: 8) {
                     ForEach(Roles.assignable, id: \.self) { r in
@@ -61,16 +61,16 @@ struct TeamView: View {
                             AvatarView(profile: p, size: 32)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
-                                    Text(p.displayName).font(.system(size: 14, weight: .medium)).lineLimit(1)
+                                    Text(p.displayName).font(.ms(size: 14, weight: .medium)).lineLimit(1)
                                     if live && narrow { Circle().fill(Theme.green).frame(width: 7, height: 7).help("En train de monter") }
                                     if live && !narrow { Pill(text: "En train de monter", color: Theme.green) }
                                 }
-                                Text(narrow ? "\(load) · \(p.email)" : p.email).font(.system(size: 12)).foregroundStyle(Theme.muted)
+                                Text(narrow ? "\(load) · \(p.email)" : p.email).font(.ms(size: 12)).foregroundStyle(Theme.muted)
                                     .lineLimit(1).truncationMode(.tail)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             if !narrow {
-                                Text(load).font(.system(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
+                                Text(load).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
                             }
                             roleMenu(p)
                             if p.id != app.profile?.id {
@@ -91,14 +91,14 @@ struct TeamView: View {
                         if i > 0 { Rectangle().fill(Theme.line).frame(height: 1) }
                         HStack(spacing: 10) {
                             Image(systemName: "envelope").foregroundStyle(Theme.muted)
-                            Text(inv.email).font(.system(size: 13.5)).lineLimit(1).truncationMode(.middle)
+                            Text(inv.email).font(.ms(size: 13.5)).lineLimit(1).truncationMode(.middle)
                                 .layoutPriority(1)
                             Pill(text: Roles.label(inv.role ?? "editor"), color: Color(hex: Roles.color(inv.role ?? "editor")))
                             if inv.role == "client", let c = data.client(inv.client_id) {
-                                Text(c.name).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                                Text(c.name).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                             }
                             Spacer(minLength: 8)
-                            Text("Ajouté le \(DateFmt.short(inv.invited_at))").font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
+                            Text("Ajouté le \(DateFmt.short(inv.invited_at))").font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1)
                             Button("Annuler") { cancelInvite(inv.email) }.buttonStyle(SecondaryButton())
                         }
                         .padding(.horizontal, 16).padding(.vertical, 11)
@@ -115,8 +115,8 @@ struct TeamView: View {
                         HStack(spacing: 12) {
                             AvatarView(profile: p, size: 28)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(p.displayName).font(.system(size: 13.5)).lineLimit(1)
-                                Text(p.email).font(.system(size: 12)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
+                                Text(p.displayName).font(.ms(size: 13.5)).lineLimit(1)
+                                Text(p.email).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1).truncationMode(.middle)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             Menu("Accepter comme…") {
@@ -246,9 +246,9 @@ private struct RoleChoice: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Circle().fill(Color(hex: Roles.color(role))).frame(width: 8, height: 8)
-                    Text(Roles.label(role)).font(.system(size: 13.5, weight: .semibold)).lineLimit(1)
+                    Text(Roles.label(role)).font(.ms(size: 13.5, weight: .semibold)).lineLimit(1)
                 }
-                Text(description).font(.system(size: 11.5)).foregroundStyle(Theme.muted)
+                Text(description).font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(12)

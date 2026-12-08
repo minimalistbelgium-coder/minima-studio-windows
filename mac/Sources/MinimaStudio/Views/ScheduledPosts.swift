@@ -113,16 +113,16 @@ struct ScheduledPostsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Prochaines publications").font(.system(size: 15, weight: .semibold))
+                Text("Prochaines publications").font(.ms(size: 15, weight: .semibold))
                 Spacer()
                 if loaded, !late.isEmpty {
                     Text("\(late.count) pas encore vu\(late.count > 1 ? "s" : "") en ligne")
-                        .font(.system(size: 11.5, weight: .semibold)).foregroundStyle(Theme.amber)
+                        .font(.ms(size: 11.5, weight: .semibold)).foregroundStyle(Theme.amber)
                         .padding(.horizontal, 9).padding(.vertical, 3).background(Theme.amber.opacity(0.14), in: Capsule())
                 }
                 if compact {
                     Button("Tout le programme") { presenter.go(.apps) }.buttonStyle(.plain)
-                        .font(.system(size: 12.5)).foregroundStyle(Color.accentColor)
+                        .font(.ms(size: 12.5)).foregroundStyle(Color.accentColor)
                 }
             }
             if !loaded {
@@ -191,12 +191,12 @@ private struct PostTile: View {
                             ZStack {
                                 LinearGradient(colors: [Color(hex: brand.1).opacity(0.35), Color(hex: brand.1).opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
                                 Image(systemName: post.format.contains("Reel") ? "play.rectangle" : post.format == "Story" ? "circle.dashed" : "square.stack")
-                                    .font(.system(size: 26, weight: .light)).foregroundStyle(.white.opacity(0.7))
+                                    .font(.ms(size: 26, weight: .light)).foregroundStyle(.white.opacity(0.7))
                             }
                         }
                     }
                     .frame(width: 148, height: 185).clipped()
-                    Text(post.format).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(.white)
+                    Text(post.format).font(.ms(size: 10.5, weight: .semibold)).foregroundStyle(.white)
                         .padding(.horizontal, 7).padding(.vertical, 3).background(.black.opacity(0.55), in: Capsule()).padding(8)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -205,12 +205,12 @@ private struct PostTile: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 5) {
                         Circle().fill(Color(hex: brand.1)).frame(width: 7, height: 7)
-                        Text(brand.0).font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                        Text(brand.0).font(.ms(size: 12, weight: .semibold)).lineLimit(1)
                     }
                     Text(post.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute().locale(Locale(identifier: "fr_BE"))))
-                        .font(.system(size: 11.5)).foregroundStyle(isLate ? Theme.amber : Theme.muted).lineLimit(1)
-                    Text(post.title).font(.system(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text(post.status).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(statusColor)
+                        .font(.ms(size: 11.5)).foregroundStyle(isLate ? Theme.amber : Theme.muted).lineLimit(1)
+                    Text(post.title).font(.ms(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Text(post.status).font(.ms(size: 10.5, weight: .semibold)).foregroundStyle(statusColor)
                         .padding(.horizontal, 8).padding(.vertical, 2.5).background(statusColor.opacity(0.15), in: Capsule())
                         .padding(.top, 2)
                 }

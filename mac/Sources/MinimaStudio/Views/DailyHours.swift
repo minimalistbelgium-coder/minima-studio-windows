@@ -40,7 +40,7 @@ struct DailyHoursCard: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 10) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                    Text(title).font(.ms(size: 15, weight: .semibold)).lineLimit(1)
                     Muted("Temps actif dans Premiere · \(TimeFmt.hm(week)) sur la semaine", size: 12)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
@@ -48,7 +48,7 @@ struct DailyHoursCard: View {
                 HStack(spacing: 6) {
                     AgendaNavButton(icon: "chevron.left") { weekOffset -= 1 }
                     Text(weekOffset == 0 ? "Cette semaine" : AgendaCal.weekLabel(ds[0]))
-                        .font(.system(size: 12)).foregroundStyle(Theme.muted)
+                        .font(.ms(size: 12)).foregroundStyle(Theme.muted)
                         .lineLimit(1).minimumScaleFactor(0.8).frame(width: 116)
                     AgendaNavButton(icon: "chevron.right") { if weekOffset < 0 { weekOffset += 1 } }
                         .opacity(weekOffset < 0 ? 1 : 0.35)
@@ -81,7 +81,7 @@ struct DailyHoursCard: View {
                 let v = total(d)
                 let today = AgendaCal.cal.isDateInToday(d)
                 VStack(spacing: 6) {
-                    Text(v > 0 ? TimeFmt.hm(v) : " ").font(.system(size: 11)).monospacedDigit().foregroundStyle(Theme.text2)
+                    Text(v > 0 ? TimeFmt.hm(v) : " ").font(.ms(size: 11)).monospacedDigit().foregroundStyle(Theme.text2)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     GeometryReader { g in
                         VStack(spacing: 0) {
@@ -94,7 +94,7 @@ struct DailyHoursCard: View {
                     .frame(maxWidth: 44).frame(height: 110)
                     .background(Theme.ink.opacity(0.04), in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     Text("\(dayLabel(d)) \(AgendaCal.cal.component(.day, from: d))")
-                        .font(.system(size: 11.5, weight: today ? .semibold : .regular))
+                        .font(.ms(size: 11.5, weight: today ? .semibold : .regular))
                         .foregroundStyle(today ? Theme.blue : Theme.muted)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
@@ -115,8 +115,8 @@ struct DailyHoursCard: View {
                 ForEach(ds, id: \.self) { d in
                     let today = AgendaCal.cal.isDateInToday(d)
                     VStack(spacing: 2) {
-                        Text(dayLabel(d).capitalized).font(.system(size: 10.5, weight: .semibold)).foregroundStyle(today ? Theme.blue : Theme.muted).lineLimit(1)
-                        Text("\(AgendaCal.cal.component(.day, from: d))").font(.system(size: 13.5, weight: .semibold)).foregroundStyle(today ? Theme.blue : Theme.text2).lineLimit(1)
+                        Text(dayLabel(d).capitalized).font(.ms(size: 10.5, weight: .semibold)).foregroundStyle(today ? Theme.blue : Theme.muted).lineLimit(1)
+                        Text("\(AgendaCal.cal.component(.day, from: d))").font(.ms(size: 13.5, weight: .semibold)).foregroundStyle(today ? Theme.blue : Theme.text2).lineLimit(1)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -127,13 +127,13 @@ struct DailyHoursCard: View {
                 HStack(spacing: 4) {
                     HStack(spacing: 8) {
                         AvatarView(profile: p, size: 22)
-                        Text(p.id == app.profile?.id ? "Moi" : p.firstName).font(.system(size: 13)).lineLimit(1)
+                        Text(p.id == app.profile?.id ? "Moi" : p.firstName).font(.ms(size: 13)).lineLimit(1)
                     }
                     .frame(width: nameW, alignment: .leading)
                     ForEach(ds, id: \.self) { d in
                         let v = cell(p.id, d)
                         let today = AgendaCal.cal.isDateInToday(d)
-                        Text(v > 0 ? TimeFmt.hm(v) : "·").font(.system(size: 12.5)).monospacedDigit()
+                        Text(v > 0 ? TimeFmt.hm(v) : "·").font(.ms(size: 12.5)).monospacedDigit()
                             .foregroundStyle(v > 0 ? Theme.text : Theme.muted)
                             .lineLimit(1).minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity).frame(height: 34)
@@ -141,7 +141,7 @@ struct DailyHoursCard: View {
                                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(today ? Theme.blue.opacity(0.45) : .clear))
                     }
-                    Text(TimeFmt.hm(ds.reduce(0) { $0 + cell(p.id, $1) })).font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
+                    Text(TimeFmt.hm(ds.reduce(0) { $0 + cell(p.id, $1) })).font(.ms(size: 12.5, weight: .semibold)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.75)
                         .frame(width: weekW, height: 34)
                         .background(Theme.ink.opacity(0.025), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -150,12 +150,12 @@ struct DailyHoursCard: View {
             if active.count > 1 {
                 Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 2)
                 HStack(spacing: 4) {
-                    Text("Total").font(.system(size: 13, weight: .semibold)).frame(width: nameW, alignment: .leading)
+                    Text("Total").font(.ms(size: 13, weight: .semibold)).frame(width: nameW, alignment: .leading)
                     ForEach(ds, id: \.self) { d in
-                        Text(total(d) > 0 ? TimeFmt.hm(total(d)) : "").font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
+                        Text(total(d) > 0 ? TimeFmt.hm(total(d)) : "").font(.ms(size: 12.5, weight: .semibold)).monospacedDigit()
                             .foregroundStyle(Theme.text2).lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity)
                     }
-                    Text(TimeFmt.hm(week)).font(.system(size: 12.5, weight: .semibold)).monospacedDigit()
+                    Text(TimeFmt.hm(week)).font(.ms(size: 12.5, weight: .semibold)).monospacedDigit()
                         .lineLimit(1).minimumScaleFactor(0.75).frame(width: weekW)
                 }
             }

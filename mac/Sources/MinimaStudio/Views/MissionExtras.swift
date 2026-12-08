@@ -48,7 +48,7 @@ struct NextStepCard: View {
                 layout {
                     VStack(alignment: .leading, spacing: 4) {
                         Muted("Prochaine étape", size: 11.5)
-                        Text(text).font(.system(size: 13.5)).fixedSize(horizontal: false, vertical: true)
+                        Text(text).font(.ms(size: 13.5)).fixedSize(horizontal: false, vertical: true)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
@@ -175,7 +175,7 @@ struct VersionsHistory: View {
             Muted(detail(v), size: 12).lineLimit(1)
             Spacer(minLength: 8)
             Button("Ouvrir") { Links.open(v.url) }
-                .buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).foregroundStyle(Theme.blue).lineLimit(1).fixedSize()
+                .buttonStyle(.plain).font(.ms(size: 12.5, weight: .medium)).foregroundStyle(Theme.blue).lineLimit(1).fixedSize()
         }
         .padding(.vertical, 8)
     }
@@ -204,9 +204,9 @@ struct RequestBanner: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Demande du client").font(.system(size: 13.5, weight: .semibold))
+            Text("Demande du client").font(.ms(size: 13.5, weight: .semibold))
             Text("Fixe le budget, le prix et le monteur avec « Modifier », puis lance le projet. Le client est prévenu automatiquement.")
-                .font(.system(size: 13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                .font(.ms(size: 13)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {
                 Button("Modifier", action: onEdit).buttonStyle(SecondaryButton())
                 Button("Lancer le projet", action: launch).buttonStyle(PrimaryButton())
@@ -317,10 +317,10 @@ struct MissionTimeStrip: View {
         let total = list.map(\.seconds).reduce(0, +)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Temps passé").font(.system(size: 13.5, weight: .semibold))
+                Text("Temps passé").font(.ms(size: 13.5, weight: .semibold))
                 Spacer(minLength: 8)
                 Text(total > 0 ? "\(TimeFmt.hm(total)) au total" : list.isEmpty ? "Personne n'a encore travaillé dessus" : "Pas encore de temps")
-                    .font(.system(size: 12.5)).monospacedDigit().foregroundStyle(Theme.muted).lineLimit(1)
+                    .font(.ms(size: 12.5)).monospacedDigit().foregroundStyle(Theme.muted).lineLimit(1)
             }
             if total > 0 {
                 GeometryReader { g in
@@ -347,11 +347,11 @@ struct MissionTimeStrip: View {
                             VStack(alignment: .leading, spacing: 1) {
                                 HStack(spacing: 6) {
                                     Circle().fill(color(r.id, list)).frame(width: 7, height: 7)
-                                    Text(name(r.id)).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                                    Text(TimeFmt.hm(r.seconds)).font(.system(size: 13, weight: .semibold)).monospacedDigit()
-                                    if total > 0 { Text("\(Int((100 * r.seconds / total).rounded())) %").font(.system(size: 11.5)).foregroundStyle(Theme.muted) }
+                                    Text(name(r.id)).font(.ms(size: 13, weight: .medium)).lineLimit(1)
+                                    Text(TimeFmt.hm(r.seconds)).font(.ms(size: 13, weight: .semibold)).monospacedDigit()
+                                    if total > 0 { Text("\(Int((100 * r.seconds / total).rounded())) %").font(.ms(size: 11.5)).foregroundStyle(Theme.muted) }
                                 }
-                                Text(lastLabel(r)).font(.system(size: 11.5))
+                                Text(lastLabel(r)).font(.ms(size: 11.5))
                                     .foregroundStyle(r.live ? Theme.green : Theme.muted).lineLimit(1)
                             }
                         }
@@ -392,9 +392,9 @@ struct ClaudeTimeEditor: View {
                 ForEach(data.aiWork(for: mission.id)) { w in
                     HStack(spacing: 4) {
                         Text(TimeFmt.hm(Double(w.duration_sec ?? 0)) + ((w.notes ?? "").isEmpty ? "" : " · \(w.notes!)"))
-                            .font(.system(size: 12)).lineLimit(1)
+                            .font(.ms(size: 12)).lineLimit(1)
                         Button { toDelete = w } label: {
-                            Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
+                            Image(systemName: "xmark").font(.ms(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
                                 .frame(width: 18, height: 18).contentShape(Circle())
                         }
                         .buttonStyle(.plain).help("Supprimer ce temps")
@@ -406,7 +406,7 @@ struct ClaudeTimeEditor: View {
                 if adding {
                     HStack(spacing: 6) {
                         TextField("1h30", text: $text)
-                            .textFieldStyle(.plain).font(.system(size: 12.5)).frame(width: 70)
+                            .textFieldStyle(.plain).font(.ms(size: 12.5)).frame(width: 70)
                             .padding(.horizontal, 8).frame(height: 28)
                             .background(Theme.card2, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(Theme.ink.opacity(0.12)))
@@ -453,12 +453,12 @@ extension MissionTimeStrip {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     ClaudeBadge(size: 18)
-                    Text("Claude t'a fait gagner environ ").font(.system(size: 13))
-                        + Text(TimeFmt.hm(s.saved)).font(.system(size: 13, weight: .semibold))
-                        + Text(" sur ce montage").font(.system(size: 13))
+                    Text("Claude t'a fait gagner environ ").font(.ms(size: 13))
+                        + Text(TimeFmt.hm(s.saved)).font(.ms(size: 13, weight: .semibold))
+                        + Text(" sur ce montage").font(.ms(size: 13))
                 }
                 Text("Par rapport à la moyenne des \(s.count) dernier\(s.count > 1 ? "s" : "") épisode\(s.count > 1 ? "s" : "") monté\(s.count > 1 ? "s" : "") à la main (\(TimeFmt.hm(s.reference))).")
-                    .font(.system(size: 11.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                    .font(.ms(size: 11.5)).foregroundStyle(Theme.muted).fixedSize(horizontal: false, vertical: true)
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -476,7 +476,7 @@ struct ClaudeBadge: View {
     var body: some View {
         ZStack {
             Circle().fill(LinearGradient(colors: [Color(hex: "E8916F"), Color(hex: "C76546")], startPoint: .topLeading, endPoint: .bottomTrailing))
-            Text("✳").font(.system(size: size * 0.55, weight: .bold)).foregroundStyle(.white)
+            Text("✳").font(.ms(size: size * 0.55, weight: .bold)).foregroundStyle(.white)
         }
         .frame(width: size, height: size)
         .accessibilityLabel("Claude")
@@ -498,7 +498,7 @@ struct ClaudeMonthCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     ClaudeBadge(size: 22)
-                    Text("Claude").font(.system(size: 15, weight: .semibold))
+                    Text("Claude").font(.ms(size: 15, weight: .semibold))
                     Spacer()
                     Muted("ce mois", size: 12)
                 }
@@ -510,7 +510,7 @@ struct ClaudeMonthCard: View {
                 if let last = data.aiWork.first(where: { data.mission($0.mission_id)?.hasClaude == true }), let m = data.mission(last.mission_id) {
                     Button { presenter.open(.existing(m.id)) } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(m.title).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                            Text(m.title).font(.ms(size: 13, weight: .medium)).lineLimit(1)
                             Muted("Dernier montage · \(DateFmt.relative(DateFmt.parse(last.ended_at)).lowercased())", size: 11.5)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
@@ -524,7 +524,7 @@ struct ClaudeMonthCard: View {
 
     private func figure(_ v: String, _ l: String, color: Color = Theme.text) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(v).font(.system(size: 18, weight: .semibold)).monospacedDigit().foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
+            Text(v).font(.ms(size: 18, weight: .semibold)).monospacedDigit().foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.7)
             Muted(l, size: 11.5).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -576,22 +576,22 @@ struct MissionChronoCard: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 7) {
                     if here { StatusDot(status: tracker.status) } else { Circle().fill(Theme.muted.opacity(0.5)).frame(width: 8, height: 8) }
-                    Text(title).font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted).lineLimit(1)
+                    Text(title).font(.ms(size: 12, weight: .medium)).foregroundStyle(Theme.muted).lineLimit(1)
                 }
                 if here {
                     LiveClock(tracker: tracker, size: 26)
                 } else {
                     Text(LiveClock.format(data.seconds(mission: mission.id, user: me)))
-                        .font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.muted)
+                        .font(.ms(size: 26, weight: .semibold, design: .rounded)).monospacedDigit().foregroundStyle(Theme.muted)
                 }
             }
             Spacer(minLength: 8)
             if here, let mx = tracker.maxAmount {
                 VStack(alignment: .trailing, spacing: 1) {
-                    Text(Money.eur(mx)).font(.system(size: 14, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.green)
+                    Text(Money.eur(mx)).font(.ms(size: 14, weight: .semibold)).monospacedDigit().foregroundStyle(Theme.green)
                     TimelineView(.periodic(from: .now, by: 5)) { ctx in
                         if let r = tracker.hourlyRate(at: ctx.date) {
-                            Text("\(Money.eur(r.rounded())) / h").font(.system(size: 11)).monospacedDigit().foregroundStyle(Theme.muted)
+                            Text("\(Money.eur(r.rounded())) / h").font(.ms(size: 11)).monospacedDigit().foregroundStyle(Theme.muted)
                         }
                     }
                 }

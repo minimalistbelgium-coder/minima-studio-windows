@@ -27,7 +27,7 @@ struct DiagnosticView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Diagnostic du chrono").font(.system(size: 20, weight: .semibold))
+                Text("Diagnostic du chrono").font(.ms(size: 20, weight: .semibold))
                 Muted("Ouvre ton projet dans Premiere, mets Premiere au premier plan quelques secondes, puis reviens ici.")
 
                 VStack(spacing: 0) {
@@ -43,18 +43,18 @@ struct DiagnosticView: View {
                 .card(padding: 14)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Titres lus dans les fenêtres de Premiere").font(.system(size: 13.5, weight: .semibold))
+                    Text("Titres lus dans les fenêtres de Premiere").font(.ms(size: 13.5, weight: .semibold))
                     if tracker.seenTitles.isEmpty {
                         Muted(tracker.axTrusted ? "Rien de lu. Premiere est-il ouvert avec un projet ?" : "Impossible de lire sans l'autorisation Accessibilité.")
                     }
                     ForEach(tracker.seenTitles, id: \.self) { t in
-                        Text(t).font(.system(size: 12, design: .monospaced)).foregroundStyle(Theme.text2).textSelection(.enabled)
+                        Text(t).font(.ms(size: 12, design: .monospaced)).foregroundStyle(Theme.text2).textSelection(.enabled)
                     }
                 }
                 .card(padding: 14)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Si l'autorisation ne marche pas").font(.system(size: 13.5, weight: .semibold))
+                    Text("Si l'autorisation ne marche pas").font(.ms(size: 13.5, weight: .semibold))
                     Muted("Après une réinstallation, macOS garde parfois une ancienne autorisation. Ce bouton l'efface et la redemande. Active ensuite Minima Studio dans la fenêtre qui s'ouvre, puis relance l'app.", size: 12)
                         .fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 8) {
@@ -99,10 +99,10 @@ struct DiagnosticView: View {
 
     private func row(_ label: String, _ value: String, ok: Bool? = nil) -> some View {
         HStack {
-            Text(label).font(.system(size: 13))
+            Text(label).font(.ms(size: 13))
             Spacer()
             if let ok { Circle().fill(ok ? Theme.green : Theme.red).frame(width: 7, height: 7) }
-            Text(value).font(.system(size: 12.5)).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle)
+            Text(value).font(.ms(size: 12.5)).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle)
         }
         .padding(.vertical, 7)
     }

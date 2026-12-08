@@ -2339,6 +2339,79 @@ function schedSection() {
     <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm pri" data-act="schednew">${small(I.plus || '')}Ajouter une publication</button><button class="btn sm" data-act="schedspan">${span === 7 ? 'Voir 4 semaines' : 'Voir 7 jours'}</button>${todo.length ? `<span class="lbl" style="color:#F5A524">${todo.length} contenu${todo.length > 1 ? 's' : ''} encore à créer, le premier pour le ${esc(dshort(d(todo[0].at)))}</span>` : ''}</div>
     <div class="lbl" style="margin-top:8px">Les carrousels et reels publiés sont cochés tout seuls quand ils apparaissent sur Instagram. Les stories et les reels d'essai, tu les coches en touchant leur statut. Touche une publication pour l'afficher et la modifier.</div></div>`;
 }
+// Calendrier des publications : un mois (ou une semaine), tous les comptes, filtre par compte,
+// glisser-déposer une publication sur un autre jour pour la déplacer (l'heure est gardée).
+const calCache = {};
+const calKey = (mo) => `${mo.getFullYear()}-${mo.getMonth()}`;
+async function loadCalMonth(mo) {
+  const k = calKey(mo); if (calCache[k]) return;
+  calCache[k] = [];
+  const from = new Date(mo.getFullYear(), mo.getMonth(), 1); from.setDate(from.getDate() - 7);
+  const to = new Date(mo.getFullYear(), mo.getMonth() + 1, 1); to.setDate(to.getDate() + 7);
+  const { data } = await sb.from('ig_schedule').select('id,handle,at,format,title,status,ref,post_url,caption,sound,files').gte('at', from.toISOString()).lte('at', to.toISOString()).order('at');
+  calCache[k] = data || [];
+  loadPostThumbs(calCache[k]);
+  if (S.route === 'apps') render();
+}
+function calRows(mo) {
+  const seen = new Map();
+  [...(calCache[calKey(mo)] || []), ...postRows()].forEach((r) => { if (!seen.has(String(r.id))) seen.set(String(r.id), r); });
+  return [...seen.values()];
+}
+const POST_ST = { Publié: '#1F8A4C', Programmé: '#6F5FBF', 'À poster': '#E0C200', 'À créer': '#FF1A1A' };
+function postCalendar() {
+  const mo = S.calMonth ? fromYmd(S.calMonth) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  queueMicrotask(() => loadCalMonth(mo));
+  const view = S.calView === 'week' ? 'week' : 'month';
+  const sel = S.calAcc || 'all';
+  const all = calRows(mo);
+  const accs = Object.keys(IG_BRAND).filter((h) => all.some((r) => r.handle === h) || (postRows().some((r) => r.handle === h)));
+  const rows = all.filter((r) => sel === 'all' || r.handle === sel);
+  const today = ymd(new Date());
+  let start, n;
+  if (view === 'week') { start = S.calWeek ? fromYmd(S.calWeek) : new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); n = 7; }
+  else { start = new Date(mo); start.setDate(1 - ((mo.getDay() + 6) % 7)); const last = new Date(mo.getFullYear(), mo.getMonth() + 1, 0); n = Math.ceil(((last - start) / 864e5 + 1) / 7) * 7; }
+  const by = {}; rows.forEach((r) => { (by[ymd(d(r.at))] ||= []).push(r); });
+  Object.values(by).forEach((l) => l.sort((a, b) => d(a.at) - d(b.at)));
+  const chip = (r) => {
+    const [bn, bc] = IG_BRAND[r.handle] || [r.handle, '#8B8D94'];
+    const f = (r.files || []).find((x) => /^image\//.test(x.type || '')); const th = r.thumb || (f && postThumbs[f.path]);
+    const t = String(r.title || '').split(' · ').slice(-1)[0];
+    return `<div class="pc-chip" draggable="true" data-act="schedopen" data-id="${r.id}" data-drag-post="${r.id}" role="button" tabindex="0" style="--c:${bc}" title="${esc(bn)} · ${esc(r.format)} · ${esc(r.title)} · ${esc(r.status)}">
+      ${th ? `<img src="${esc(th)}" alt="" loading="lazy">` : `<i class="pc-fmt">${esc(String(r.format || '').slice(0, 1))}</i>`}
+      <span class="pc-t"><b>${d(r.at).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}</b> ${esc(t)}${view === 'week' ? `<small>${esc(bn)} · ${esc(r.format)}</small>` : ''}</span>
+      <span class="pc-st" style="background:${POST_ST[r.status] || '#8B8D94'}" aria-label="${esc(r.status)}"></span></div>`;
+  };
+  const cells = Array.from({ length: n }, (_, i) => { const x = new Date(start); x.setDate(start.getDate() + i); const k = ymd(x); const l = by[k] || []; const other = view === 'month' && x.getMonth() !== mo.getMonth();
+    const max = view === 'week' ? 99 : 3;
+    return `<div class="pc-day ${other ? 'other' : ''} ${k === today ? 'today' : ''}" data-drop-day="${k}"><div class="pc-dn">${view === 'week' ? esc(cap(x.toLocaleDateString('fr-BE', { weekday: 'short' }).replace('.', ''))) + ' ' : ''}${x.getDate()}</div>${l.slice(0, max).map(chip).join('')}${l.length > max ? `<button class="pc-more" data-act="calweek" data-k="${k}">+${l.length - max} autre${l.length - max > 1 ? 's' : ''}</button>` : ''}</div>`; }).join('');
+  const title = view === 'week' ? `Semaine du ${start.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' })}` : cap(mo.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }));
+  const accBtns = [['all', 'Tous les comptes', null], ...accs.map((h) => [h, IG_BRAND[h][0], IG_BRAND[h][1]])].map(([k, l, c]) => `<button class="${sel === k ? 'on' : ''}" data-set="calAcc:${k}">${c ? `<i class="dot" style="background:${c}"></i>` : ''}${esc(l)} <span class="n">${k === 'all' ? all.length : all.filter((r) => r.handle === k).length}</span></button>`).join('');
+  const inMonth = rows.filter((r) => d(r.at).getMonth() === mo.getMonth());
+  const stat = (st) => inMonth.filter((r) => r.status === st).length;
+  return `<div class="card pcal"><div class="card-head" style="padding:0 0 12px;flex-wrap:wrap;gap:10px"><h2 class="h2t" style="--c:var(--r)">Calendrier des publications</h2>
+      <div class="row" style="gap:8px;flex-wrap:wrap"><div class="seg mini"><button class="${view === 'month' ? 'on' : ''}" data-set="calView:month">Mois</button><button class="${view === 'week' ? 'on' : ''}" data-set="calView:week">Semaine</button></div>
+      <button class="dp-nav" data-act="calnav" data-d="-1" aria-label="Précédent">‹</button><b class="pc-title">${esc(title)}</b><button class="dp-nav" data-act="calnav" data-d="1" aria-label="Suivant">›</button><button class="btn sm" data-act="calnav" data-d="0">Aujourd'hui</button></div></div>
+    <div class="seg pc-acc">${accBtns}</div>
+    <div class="pc-legend">${Object.entries(POST_ST).map(([k, c]) => `<span><i style="background:${c}"></i>${k} · ${stat(k)}</span>`).join('')}<span class="lbl">Glisse une publication sur un autre jour pour la déplacer.</span></div>
+    <div class="pc-head">${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((x) => `<span>${x}</span>`).join('')}</div>
+    <div class="pc-grid ${view}">${cells}</div></div>`;
+}
+// Glisser-déposer d'une publication vers un autre jour.
+document.addEventListener('dragstart', (e) => { const c = e.target.closest?.('[data-drag-post]'); if (!c) return; e.dataTransfer.setData('text/x-post', c.dataset.dragPost); e.dataTransfer.effectAllowed = 'move'; c.classList.add('dragging'); });
+document.addEventListener('dragend', (e) => { e.target.closest?.('[data-drag-post]')?.classList.remove('dragging'); document.querySelectorAll('.pc-day.over').forEach((x) => x.classList.remove('over')); });
+document.addEventListener('dragover', (e) => { const day = e.target.closest?.('[data-drop-day]'); if (!day || !e.dataTransfer.types.includes('text/x-post')) return; e.preventDefault(); document.querySelectorAll('.pc-day.over').forEach((x) => x !== day && x.classList.remove('over')); day.classList.add('over'); });
+document.addEventListener('drop', async (e) => {
+  const day = e.target.closest?.('[data-drop-day]'); const id = e.dataTransfer?.getData('text/x-post'); if (!day || !id) return; e.preventDefault(); day.classList.remove('over');
+  const r = findPost(id); if (!r) return; const old = d(r.at); const nd = fromYmd(day.dataset.dropDay); nd.setHours(old.getHours(), old.getMinutes(), 0, 0);
+  if (ymd(nd) === ymd(old)) return;
+  const prev = r.at; const iso = nd.toISOString();
+  [...Object.values(calCache).flat(), ...postRows()].filter((x) => String(x.id) === String(id)).forEach((x) => { x.at = iso; });
+  render();
+  const res = await sb.from('ig_schedule').update({ at: iso, updated_at: new Date().toISOString() }).eq('id', r.id);
+  if (res.error) { [...Object.values(calCache).flat(), ...postRows()].filter((x) => String(x.id) === String(id)).forEach((x) => { x.at = prev; }); render(); toast('Impossible de déplacer cette publication.'); }
+  else toast(`Déplacée au ${nd.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })}.`);
+});
 // Aperçu visuel des prochaines publications (Accueil et Marques › Publications).
 const POST_ICON = { Reel: '<path d="M4 5h16v14H4z"/><path d="M10 9l5 3-5 3z"/>', "Reel d'essai": '<path d="M4 5h16v14H4z"/><path d="M10 9l5 3-5 3z"/>', Story: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>', Carrousel: '<path d="M7 7h12v12H7z"/><path d="M4 4h12"/><path d="M4 4v12"/>', Post: '<path d="M4 4h16v16H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/>' };
 // Aperçu d'une publication : la vraie image si elle existe (Instagram, miniature ou vidéo déposée),
@@ -2395,7 +2468,7 @@ function postsQuery() {
   return sb.from('ig_schedule').select('id,handle,at,format,title,status,ref,post_url,caption,sound,files').gte('at', from).lte('at', to).order('at');
 }
 const postRows = () => (S.posts?.length ? S.posts : S.apps?.sched?.rows || []);
-const findPost = (id) => postRows().find((x) => String(x.id) === String(id)) || (S.apps?.sched?.rows || []).find((x) => String(x.id) === String(id));
+const findPost = (id) => postRows().find((x) => String(x.id) === String(id)) || (S.apps?.sched?.rows || []).find((x) => String(x.id) === String(id)) || Object.values(calCache).flat().find((x) => String(x.id) === String(id));
 async function reloadSched() {
   const { data } = await postsQuery();
   if (data) S.posts = data;
@@ -2477,7 +2550,7 @@ function appsPage() {
   const right = `<button class="btn" data-act="appsrefresh" ${S.appsLoading ? 'disabled' : ''}>${S.appsLoading ? 'Chargement…' : 'Actualiser'}</button>`;
   const tab = S.appsTab || 'summary';
   const tabs = `<div class="tabs-bar" role="tablist">${[['summary', 'Résumé'], ['apps', 'Apps'], ['pubs', 'Publications'], ['site', 'Sites']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-set="appsTab:${k}">${l}</button>`).join('')}</div>`;
-  if (!A) return `${header('Comment vont tes apps, tes comptes et ton site', 'Marques', right)}${tabs}<div class="tab-body" key="${tab}">${tab === 'pubs' ? `${postsCard(false)}<div id="apps-sched">${schedSection()}</div>` : '<div class="card"><div class="empty">Chargement des statistiques…</div></div>'}</div>`;
+  if (!A) return `${header('Comment vont tes apps, tes comptes et ton site', 'Marques', right)}${tabs}<div class="tab-body" key="${tab}">${tab === 'pubs' ? `${postCalendar()}${postsCard(false)}<div id="apps-sched">${schedSection()}</div>` : '<div class="card"><div class="empty">Chargement des statistiques…</div></div>'}</div>`;
   const dl30 = store ? store.apps.reduce((a, x) => a + x.downloads, 0) : null;
   const proc30 = store ? store.apps.reduce((o, x) => { Object.entries(x.proceeds).forEach(([c, v]) => { o[c] = (o[c] || 0) + v; }); return o; }, {}) : null;
   const tiles = `<div class="grid">
@@ -2507,7 +2580,7 @@ function appsPage() {
   const visCard = site ? `<div class="card"><div class="card-head flat"><h2>Visites du site · 30 jours</h2><span class="lbl">${nfmt(site.days.reduce((a, x) => a + x.visits, 0))} visites</span></div>${miniBars(site.days, (x) => x.visits, (x) => `${x.d} : ${x.visits} visites`)}</div>` : '';
   let body;
   if (tab === 'apps') body = `${apps}${subsCard()}${revenue}`;
-  else if (tab === 'pubs') body = `${postsCard(false)}<div id="apps-sched">${schedSection()}</div><div id="apps-ig">${igSection()}</div>`;
+  else if (tab === 'pubs') body = `${postCalendar()}${postsCard(false)}<div id="apps-sched">${schedSection()}</div><div id="apps-ig">${igSection()}</div>`;
   else if (tab === 'site') body = siteCard || `<div class="card"><div class="empty">Le site n'est pas encore connecté.</div><button class="btn" ${jump('apps', 'apps-connect')}>Ouvrir les connexions</button></div>`;
   else body = `${tiles}<div class="ana-grid" style="margin-top:16px">${dlCard}${visCard}</div>`;
   return `${header(`Comment vont tes apps, tes comptes et ton site${when ? ` · à jour à ${new Date(when).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}` : ''}`, 'Marques', right)}${tabs}<div class="tab-body" key="${tab}">${body}</div>`;
@@ -2568,6 +2641,13 @@ async function setStatus(m, s) {
   await offerNotifyClient(m, s);
 }
 const ACTIONS = {
+  calweek(t) { S.calView = 'week'; S.calWeek = t.dataset.k; render(); },
+  calnav(t) {
+    const step = Number(t.dataset.d);
+    if (S.calView === 'week') { const w = S.calWeek ? fromYmd(S.calWeek) : new Date(); if (step === 0) S.calWeek = ymd(new Date()); else { w.setDate(w.getDate() + 7 * step); S.calWeek = ymd(w); } const m = fromYmd(S.calWeek); S.calMonth = ymd(new Date(m.getFullYear(), m.getMonth(), 1)); }
+    else { const m = S.calMonth ? fromYmd(S.calMonth) : new Date(); S.calMonth = ymd(step === 0 ? new Date(new Date().getFullYear(), new Date().getMonth(), 1) : new Date(m.getFullYear(), m.getMonth() + step, 1)); }
+    render();
+  },
   agstats() { S.route = 'apps'; S.appsTab = 'site'; S.siteSel = 'ag'; render(true); window.scrollTo(0, 0); },
   notifpop() {
     if (document.getElementById('notif-pop')) return closeNotifPop();

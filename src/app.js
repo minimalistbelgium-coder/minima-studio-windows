@@ -4,7 +4,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = 'https://jkfighpoftczgszgoidp.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_-DmB0APAPx5v6SnUdD8LMQ_jhyKFJUF';
 const VAPID_PUBLIC = 'BE4XpKacAUXegzud16JVWqGHPUF8Kh4tolfppRy76697dUafBLkg4V-RC5M6OnRP86fklC4WlumRei9QW7ouUIc';
-const LOGO = '<img class="logo-img" src="/logo.png?v=2" alt="Minima Studio">';
+const LOGO = '<span class="wm-stack" role="img" aria-label="Minima Studio"><b>minima</b><span>studio</span><i class="cbar"><i></i><i></i><i></i><i></i></i></span>';
 const TAURI = !!window.__TAURI__;
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
@@ -40,6 +40,7 @@ const startOfWeek = (x) => addDays(x, -((x.getDay() + 6) % 7));
 const toLocalInput = (x) => new Date(x.getTime() - x.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const sameMonth = (a, b) => a && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
 const isToday = (x) => x && x.toDateString() === new Date().toDateString();
+const sameDay = (a, b) => a && b && a.toDateString() === b.toDateString();
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmtTime = (x) => x.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
 const fmtDay = (x) => x.toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -334,16 +335,46 @@ const activeTab = () => (S.route === 'projects' && S.projView === 'cal' ? 'agend
 function subSeg(items) { return `<div class="seg subseg" style="margin-bottom:16px">${items.map(([k, t]) => `<button class="${S.route === k ? 'on' : ''}" data-go="${k}">${t}</button>`).join('')}</div>`; }
 const CLIENT_SUB = [['clients', 'Minimalist'], ['agence', 'Agence Image']];
 const FIN_SUB = [['finance', 'Finances'], ['apps', 'Marques']];
+// Clients : d'abord la liste, puis la fiche du client (missions ou reels, factures, statistiques).
+function clientRows(ids) {
+  return ids.map((c) => {
+    const ms = S.missions.filter((m) => m.client_id === c.id);
+    return { c, n: ms.length, req: ms.filter((m) => m.status === 'requested').length, open: ms.filter((m) => isOpen(m) && m.status !== 'requested').length, billed: ms.reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0) };
+  }).sort((a, b) => b.req + b.open - (a.req + a.open) || b.n - a.n || String(a.c.name).localeCompare(b.c.name));
+}
+function clientTable(rows, ag) {
+  const g = 'grid-template-columns:2fr 1fr 1fr 1fr 1fr';
+  return `<div class="card flush"><div class="mt"><div class="mt-h" style="${g}"><span>Client</span><span>${ag ? 'Reels à lancer' : 'Demandes'}</span><span>En cours</span><span>${ag ? 'Reels' : 'Missions'}</span><span>Facturé</span></div>
+  ${rows.map((r) => `<div class="mt-r" role="button" tabindex="0" data-act="cview" data-id="${r.c.id}" style="${g}"><span class="t">${ag ? '' : `<span class="dot" style="background:${clientColor(r.c)};margin-right:8px"></span>`}${esc(r.c.name)}</span><span class="c">${r.req ? `<b style="color:var(--text)">${r.req}</b>` : '·'}</span><span class="c">${r.open || '·'}</span><span class="c">${r.n}</span><span class="b">${r.billed ? eur(Math.round(r.billed)) : '·'}</span></div>`).join('') || '<div class="empty">Aucun client.</div>'}</div></div>`;
+}
 function clientsPage() {
   const ag = agenceClients();
-  const rows = S.clients.filter((c) => !ag.has(c.id)).map((c) => {
-    const ms = S.missions.filter((m) => m.client_id === c.id); const open = ms.filter((m) => isOpen(m) && m.status !== 'requested').length;
-    const billed = ms.reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0);
-    return { c, n: ms.length, open, billed };
-  }).sort((a, b) => b.open - a.open || b.n - a.n || String(a.c.name).localeCompare(b.c.name));
-  return `${subSeg(CLIENT_SUB)}${header('Clients Minimalist', 'Clients', '')}
-  <div class="card flush"><div class="mt"><div class="mt-h" style="grid-template-columns:2fr 1fr 1fr 1fr"><span>Client</span><span>Missions</span><span>En cours</span><span>Facturé</span></div>
-  ${rows.map((r) => `<div class="mt-r" role="button" tabindex="0" data-client-open="${r.c.id}" style="grid-template-columns:2fr 1fr 1fr 1fr"><span class="t"><span class="dot" style="background:${clientColor(r.c)};margin-right:8px"></span>${esc(r.c.name)}</span><span class="c">${r.n}</span><span class="c">${r.open || '·'}</span><span class="b">${r.billed ? eur(Math.round(r.billed)) : '·'}</span></div>`).join('') || '<div class="empty">Aucun client.</div>'}</div></div>`;
+  if (S.cview && !ag.has(S.cview) && client(S.cview)) return `${subSeg(CLIENT_SUB)}${clientFiche(client(S.cview), false)}`;
+  const rows = clientRows(S.clients.filter((c) => !ag.has(c.id)));
+  return `${subSeg(CLIENT_SUB)}${header('Minimalist Belgium', 'Clients', `<button class="btn" data-act="newclient">${small(I.plus)}Nouveau client</button>`)}${clientTable(rows, false)}`;
+}
+function clientFiche(c, ag) {
+  const ms = S.missions.filter((m) => m.client_id === c.id);
+  const tab = S.ctab || 'work'; const word = ag ? 'reel' : 'mission';
+  const req = ms.filter((m) => m.status === 'requested'); const open = ms.filter((m) => isOpen(m) && m.status !== 'requested'); const done = ms.filter((m) => !isOpen(m));
+  const billed = ms.reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0); const pay = ms.reduce((a, m) => a + editorPayout(m), 0);
+  const tabs = [['work', ag ? 'Reels' : 'Missions'], ['bills', 'Factures'], ['stats', 'Statistiques']];
+  const back = `<button class="btn sm" data-act="cview" data-id="" style="margin-bottom:12px">← ${ag ? 'Clients agence' : 'Tous les clients'}</button>`;
+  const right = ag ? `<button class="btn" data-act="agenceopen">Scripts et messages ↗</button>` : `<button class="btn" data-client-open="${c.id}">Modifier</button>`;
+  const sec = (t, list, empty) => `<div class="card" style="margin-top:14px"><div class="card-head"><h2 class="h2t" style="--c:${ag ? '#253244' : clientColor(c)}">${t}</h2><span class="lbl">${list.length}</span></div><div class="list">${list.map((m) => missionRow(m)).join('') || `<div class="empty">${empty}</div>`}</div></div>`;
+  let body = '';
+  if (tab === 'work') body = sec(ag ? 'Reels à lancer' : 'Demandes', req, ag ? 'Aucun reel en attente.' : 'Aucune demande.') + sec('En cours', open, 'Rien en cours.') + (done.length ? sec('Terminés', done.slice(0, 30), '') : '');
+  else if (tab === 'bills') {
+    const by = {}; ms.forEach((m) => { const mo = workMonth(m); if (!mo || !S.finances[m.id]?.client_price) return; const k = ymd(mo); (by[k] ||= { mo, list: [], tot: 0, open: 0 }); by[k].list.push(m); by[k].tot += S.finances[m.id].client_price; if (!S.finances[m.id].invoiced) by[k].open += S.finances[m.id].client_price; });
+    const rows = Object.values(by).sort((a, b) => b.mo - a.mo);
+    body = `<div class="card flush" style="margin-top:14px"><div class="mt"><div class="mt-h" style="grid-template-columns:2fr 1fr 1fr 1fr"><span>Mois</span><span>${ag ? 'Reels' : 'Missions'}</span><span>À facturer</span><span>Total HTVA</span></div>
+      ${rows.map((r) => `<div class="mt-r" role="button" tabindex="0" data-go="finance" data-gomonth="${ymd(r.mo)}" style="grid-template-columns:2fr 1fr 1fr 1fr"><span class="t" style="text-transform:capitalize">${esc(monthName(r.mo))}</span><span class="c">${r.list.length}</span><span class="c">${r.open ? `<b style="color:var(--text)">${eur(Math.round(r.open))}</b>` : 'Facturé'}</span><span class="b">${eur(Math.round(r.tot))}</span></div>`).join('') || '<div class="empty">Aucun prix renseigné pour ce client.</div>'}</div></div>`;
+  } else {
+    const avg = ms.length ? billed / Math.max(1, ms.filter((m) => S.finances[m.id]?.client_price).length) : 0;
+    body = `<div class="grid" style="margin-top:14px">${stat(`${ag ? 'Reels' : 'Missions'} au total`, String(ms.length), `${done.length} terminé${done.length > 1 ? 's' : ''}`, '#6F5FBF')}${stat('Facturé', eur(Math.round(billed)), 'HTVA, depuis le début', '#E0C200')}${stat('Ta marge', eur(Math.round(billed - pay)), billed ? `${Math.round(((billed - pay) / billed) * 100)} % du facturé` : '', '#064F00')}${stat(`Prix moyen d'un${ag ? '' : 'e'} ${word}`, eur(Math.round(avg)), 'HTVA', '#FF1A1A')}</div>`;
+  }
+  const seg = `<div class="seg" style="margin-top:4px">${tabs.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" data-set="ctab:${k}">${t}</button>`).join('')}</div>`;
+  return `${back}${header(ag ? 'Client Agence Image' : 'Client Minimalist', c.name, right)}${seg}<div class="tab-body" key="c${tab}">${body}</div>`;
 }
 // Dérush : seulement dans l'app PC (le moteur tourne sur l'ordinateur)
 // Outils (débit internet partout ; disques et USB dans l'app PC)
@@ -366,16 +397,13 @@ window.addEventListener('message', async (e) => {
   const t = await agenceToken(); if (t) agenceWin.postMessage({ type: 'minima-token', token: t }, AGENCE);
 });
 function agencePage() {
-  const c = agenceClients(); const req = agenceReq();
-  const open = S.missions.filter((m) => c.has(m.client_id) && isOpen(m) && m.status !== 'requested');
-  const row = (m) => missionRow(m);
+  const ag = agenceClients();
+  if (S.cview && ag.has(S.cview) && client(S.cview)) return clientFiche(client(S.cview), true);
+  const req = agenceReq();
   return `<div class="ag ag-card" style="padding:22px 24px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:14px"><div><span class="ag-word" style="font-size:30px"><i>agence</i> <b>image</b></span>
-    <p style="margin:8px 0 0;opacity:.75;font-size:14px">Clients, scripts, factures, messages et statistiques : tout l'espace client, connecté avec ton compte Minima.</p></div>
+    <p style="margin:8px 0 0;opacity:.75;font-size:14px">${req.length ? `${req.length} reel${req.length > 1 ? 's' : ''} à lancer. Choisis un client pour fixer le budget et le monteur : le prix habituel est proposé.` : 'Clients, scripts, factures, messages et statistiques : tout l’espace client, connecté avec ton compte Minima.'}</p></div>
     <button class="btn" data-act="agenceopen">Ouvrir l'espace agence ↗</button></div></div>
-  <div class="card" style="margin-top:14px"><div class="card-head"><h2 class="h2t" style="--c:#253244">Reels à lancer</h2><span class="ag-chip"><i>agence</i><b>image</b></span></div>
-    <p class="lbl" style="margin:0 0 10px">Chaque reel prévu dans l'espace client arrive ici. Ouvre-le pour fixer le budget et choisir le monteur : le prix habituel est proposé.</p>
-    <div class="list">${req.length ? req.map(row).join('') : '<div class="empty">Aucun reel en attente.</div>'}</div></div>
-  ${open.length ? `<div class="card" style="margin-top:14px"><div class="card-head"><h2 class="h2t" style="--c:#253244">En cours</h2></div><div class="list">${open.map(row).join('')}</div></div>` : ''}`;
+  <div style="margin-top:14px">${clientTable(clientRows(S.clients.filter((c) => ag.has(c.id))), true)}</div>`;
 }
 const toolsRoute = () => (window.MSTools ? [['tools', 'Outils', I.gauge, 0, 0, 0]] : []);
 const derushRoute = () => (window.MSDerush ? [['derush', 'Dérush', I.cut, 0, 0, 0]] : []);
@@ -765,7 +793,7 @@ function statementText(u, mo) {
 }
 // ---------- rendu ----------
 function render(anim = false) {
-  closeStMenu(); closePop();
+  closeStMenu(); closePop(); queueMicrotask(fillNotifPop);
   if (S.loading) return;
   hideTip();
   if (!S.session) return renderLogin();
@@ -790,7 +818,7 @@ function render(anim = false) {
       <div class="navs tn-tabs">${nav}</div>
       <span style="flex:1"></span>
       ${hasTools ? `<button class="tn-ic ${toolsOn ? 'on' : ''}" data-act="toolsmenu" aria-label="Outils" aria-haspopup="menu" title="Outils">${I.tools}</button>` : ''}
-      <button class="tn-ic ${S.route === 'notifs' ? 'on' : ''}" data-go="notifs" aria-label="Activité" title="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
+      <button class="tn-ic ${S.route === 'notifs' ? 'on' : ''}" data-act="notifpop" aria-haspopup="dialog" aria-label="Activité" title="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
       ${isAdmin() ? `<button class="tn-ic ${S.route === 'team' ? 'on' : ''}" data-go="team" aria-label="Réglages" title="Réglages">${I.gear}</button>` : ''}
       ${themeToggle('s')}
       ${cta ? `<span class="tn-sep" style="margin:0 6px"></span>${cta}` : ''}
@@ -828,9 +856,32 @@ function page() {
   }
 }
 function header(kicker, title, right = '') {
+  if (S.route === 'home' && !isClient()) kicker = `${kicker}<span class="tc" aria-hidden="true">${timecode()}</span>`;
+  else kicker = esc(kicker);
   const bell = S.route === 'notifs' ? '' : `<button class="bell top-bell" data-go="notifs" aria-label="Activité" title="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>`;
-  return `<div class="top"><div><div class="lbl">${esc(kicker)}</div><h1>${esc(title)}</h1></div><div class="top-r">${right}${bell}</div></div>`;
+  return `<div class="top"><div><div class="lbl">${kicker}</div><h1>${esc(title)}</h1></div><div class="top-r">${right}${bell}</div></div>`;
 }
+// Notifications : menu déroulant sous la cloche (lire, marquer comme lu, tout voir).
+function notifItem(n) {
+  return `<div class="np-i ${n.read_at ? '' : 'unread'}" role="button" tabindex="0" data-notif="${n.id}" data-nkind="${n.kind}" ${n.kind === 'payment' && n.status ? `data-pmonth="${esc(n.status)}"` : ''} ${n.mission_id && mission(n.mission_id) ? `data-open="${n.mission_id}"` : ''}>
+    <span class="dot" style="background:${KIND_COLOR[n.kind] || '#8B8D94'};opacity:${n.read_at ? 0.3 : 1}"></span>
+    <div class="grow"><div class="t">${esc(n.title)}</div><div class="s">${esc(n.body || '')}${n.body ? ' · ' : ''}${relative(d(n.created_at))}</div></div>
+    ${n.read_at ? '' : `<button class="np-ok" data-act="nread" data-id="${n.id}" aria-label="Marquer comme lu" title="Marquer comme lu">${small(I.check)}</button>`}</div>`;
+}
+function fillNotifPop() {
+  const el = document.getElementById('notif-pop'); if (!el) return;
+  const list = S.notifs.slice(0, 25); const u = unread();
+  el.innerHTML = `<div class="np-h"><b>Activité</b><span class="lbl">${u ? `${u} non lue${u > 1 ? 's' : ''}` : 'Tout est lu'}</span>${u ? '<button class="btn sm" data-act="nreadall">Tout marquer lu</button>' : ''}</div>
+    <div class="np-l">${list.map(notifItem).join('') || '<div class="empty" style="padding:18px">Rien de neuf.</div>'}</div>
+    <button class="np-f" data-act="nall">Tout voir et réglages des notifications</button>`;
+  const a = document.querySelector('[data-act="notifpop"]');
+  if (a) { const r = a.getBoundingClientRect(); el.style.top = `${r.bottom + 8}px`; el.style.right = `${Math.max(8, innerWidth - r.right - 8)}px`; a.setAttribute('aria-expanded', 'true'); }
+}
+function closeNotifPop() { document.getElementById('notif-pop')?.remove(); document.querySelector('[data-act="notifpop"]')?.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', notifOutside, true); }
+function notifOutside(e) { if (!e.target.closest('#notif-pop,[data-act="notifpop"]')) closeNotifPop(); }
+// Horloge façon timecode (HH:MM:SS:images, 25 i/s), à côté de la date sur l'accueil.
+function timecode() { const n = new Date(); const p = (x) => String(x).padStart(2, '0'); return `${p(n.getHours())}:${p(n.getMinutes())}:${p(n.getSeconds())}:${p(Math.floor(n.getMilliseconds() / 40))}`; }
+(function tick() { const el = document.querySelector('.top .tc'); if (el && !document.hidden) el.textContent = timecode(); setTimeout(tick, 40); })();
 // Missions : même contenu en liste ou en calendrier
 function viewSeg() {
   return `<div class="seg"><button class="${S.projView === 'cal' ? '' : 'on'}" data-set="projView:list">Liste</button><button class="${S.projView === 'cal' ? 'on' : ''}" data-set="projView:cal">Calendrier</button></div>`;
@@ -916,8 +967,56 @@ function fancySelect(sel) {
   });
   btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); btn.click(); } });
 }
-function fancyAll(root = document) { root.querySelectorAll?.('select.in:not([data-fancy])').forEach(fancySelect); }
-new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('select.in')) fancySelect(n); else fancyAll(n); } }).observe(document.documentElement, { childList: true, subtree: true });
+// Dates : calendrier maison (crème, arrondi) à la place du sélecteur du système, sur ordinateur.
+const FINE = matchMedia('(pointer:fine)').matches;
+function fancyDate(inp) {
+  if (inp.dataset.fancy || !FINE || !inp.classList.contains('in')) return;
+  const withTime = inp.type === 'datetime-local'; inp.dataset.fancy = '1';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'in sel-btn date-btn'; btn.setAttribute('aria-haspopup', 'dialog');
+  if (inp.id) { btn.id = `${inp.id}-btn`; document.querySelectorAll(`label[for="${inp.id}"]`).forEach((l) => l.setAttribute('for', btn.id)); }
+  const parse = () => { const v = inp.value; if (!v) return null; const [dd, tt] = v.split('T'); const [y, mo, da] = dd.split('-').map(Number); const [h, mi] = (tt || '12:00').split(':').map(Number); return new Date(y, mo - 1, da, h || 0, mi || 0); };
+  const p2 = (x) => String(x).padStart(2, '0');
+  const sync = () => { const x = parse(); btn.innerHTML = `${small(I.cal)}<span>${x ? esc(x.toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short', year: x.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }) + (withTime ? ` · ${p2(x.getHours())}:${p2(x.getMinutes())}` : '')) : 'Choisir une date'}</span>`; btn.classList.toggle('ph', !x); };
+  sync(); inp.classList.add('sel-native'); inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true'); inp.after(btn);
+  inp.addEventListener('input', sync); inp.addEventListener('change', sync);
+  new MutationObserver(sync).observe(inp, { attributes: true, attributeFilter: ['value'] });
+  const set = (x) => { inp.value = withTime ? `${ymd(x)}T${p2(x.getHours())}:${p2(x.getMinutes())}` : ymd(x); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); sync(); };
+  btn.addEventListener('click', () => {
+    if (popAnchor === btn) return closePop();
+    closePop(); closeStMenu();
+    let cur = parse(); let view = new Date((cur || new Date()).getFullYear(), (cur || new Date()).getMonth(), 1);
+    const el = document.createElement('div'); el.className = 'st-menu pop dp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Choisir une date');
+    const draw = () => {
+      const first = (view.getDay() + 6) % 7; const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      const cells = []; for (let i = 0; i < first; i++) cells.push('<span></span>');
+      for (let dd = 1; dd <= days; dd++) { const x = new Date(view.getFullYear(), view.getMonth(), dd); const on = cur && sameDay(x, cur); cells.push(`<button type="button" class="${on ? 'on' : ''} ${isToday(x) ? 'today' : ''}" data-d="${dd}">${dd}</button>`); }
+      const hh = cur ? cur.getHours() : 12; const mm = cur ? cur.getMinutes() : 0;
+      const times = []; for (let h = 7; h <= 23; h++) for (const m of [0, 30]) times.push([h, m]);
+      el.innerHTML = `<div class="dp-h"><button type="button" class="dp-nav" data-m="-1" aria-label="Mois précédent">‹</button><b>${esc(view.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }))}</b><button type="button" class="dp-nav" data-m="1" aria-label="Mois suivant">›</button></div>
+        <div class="dp-w">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x) => `<span>${x}</span>`).join('')}</div><div class="dp-g">${cells.join('')}</div>
+        ${withTime ? `<div class="dp-t"><span class="lbl">Heure</span><div class="dp-chips">${times.map(([h, m]) => `<button type="button" class="${h === hh && m === mm ? 'on' : ''}" data-t="${h}:${m}">${p2(h)}:${p2(m)}</button>`).join('')}</div><input class="dp-time" type="time" value="${p2(hh)}:${p2(mm)}" aria-label="Heure précise"></div>` : ''}
+        <div class="dp-f"><button type="button" class="btn sm" data-x="today">Aujourd'hui</button>${inp.required ? '' : '<button type="button" class="btn sm" data-x="clear">Effacer</button>'}<button type="button" class="btn sm pri" data-x="ok">OK</button></div>`;
+      el.querySelector('.dp-chips .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    };
+    draw(); document.body.appendChild(el); popEl = el; popAnchor = btn; btn.setAttribute('aria-expanded', 'true');
+    const place = () => { const r = btn.getBoundingClientRect(); const w = el.offsetWidth; const h = Math.min(el.offsetHeight, innerHeight - 16); el.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.left))}px`; el.style.top = `${r.bottom + 6 + h <= innerHeight - 8 ? r.bottom + 6 : Math.max(8, r.top - 6 - h)}px`; };
+    place(); el.querySelector('.dp-chips .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+      if (b.dataset.m) { view = new Date(view.getFullYear(), view.getMonth() + Number(b.dataset.m), 1); draw(); return; }
+      if (b.dataset.d) { const base = cur || new Date(2000, 0, 1, 12, 0); cur = new Date(view.getFullYear(), view.getMonth(), Number(b.dataset.d), base.getHours(), base.getMinutes()); set(cur); if (!withTime) { closePop(); btn.focus(); } else draw(); return; }
+      if (b.dataset.t) { const [h, m] = b.dataset.t.split(':').map(Number); cur = cur ? new Date(cur) : new Date(); cur.setHours(h, m, 0, 0); set(cur); draw(); return; }
+      if (b.dataset.x === 'today') { const t = new Date(); cur = new Date(t.getFullYear(), t.getMonth(), t.getDate(), cur ? cur.getHours() : 12, cur ? cur.getMinutes() : 0); view = new Date(t.getFullYear(), t.getMonth(), 1); set(cur); draw(); return; }
+      if (b.dataset.x === 'clear') { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); sync(); closePop(); return; }
+      if (b.dataset.x === 'ok') { closePop(); btn.focus(); }
+    });
+    el.addEventListener('change', (e) => { if (!e.target.classList.contains('dp-time') || !e.target.value) return; const [h, m] = e.target.value.split(':').map(Number); cur = cur ? new Date(cur) : new Date(); cur.setHours(h, m, 0, 0); set(cur); draw(); });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); closePop(); btn.focus(); } });
+    setTimeout(() => { document.addEventListener('pointerdown', popOutside, true); window.addEventListener('scroll', popScroll, true); });
+  });
+}
+function fancyAll(root = document) { root.querySelectorAll?.('select.in:not([data-fancy])').forEach(fancySelect); root.querySelectorAll?.('input.in[type=date]:not([data-fancy]),input.in[type=datetime-local]:not([data-fancy])').forEach(fancyDate); }
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('select.in')) fancySelect(n); else if (n.matches?.('input.in')) fancyDate(n); else fancyAll(n); } }).observe(document.documentElement, { childList: true, subtree: true });
 function stMenuOutside(e) { if (!e.target.closest('#st-menu,[data-act="stmenu"]')) closeStMenu(); }
 function openStMenu(btn, m) {
   const had = document.getElementById('st-menu')?.dataset.id === String(m.id); closeStMenu(); if (had) return;
@@ -1024,7 +1123,7 @@ function missionTable() {
   const row = (m) => {
     const c = client(m.client_id); const ids = memberIds(m.id);
     const cl = ag.has(m.client_id) ? '<span class="ag-chip"><i>agence</i><b>image</b></span>' : esc(c?.name || 'Sans client');
-    return `<div class="mt-r" role="button" tabindex="0" data-open="${m.id}"><span class="t">${esc(m.title)}</span><span class="c">${cl}</span><span class="e">${ids.length ? avatars(ids, 24) : '<span class="lbl">à assigner</span>'}</span><span class="st">${statusPill(m.status)}</span><span class="d">${m.deadline ? esc(dshort(d(m.deadline))) : '·'}</span><span class="b">${m.editor_budget ? eur(m.editor_budget) : '·'}</span></div>`;
+    return `<div class="mt-r" role="button" tabindex="0" data-open="${m.id}"><span class="t">${esc(m.title)}</span><span class="c">${cl}</span><span class="e">${ids.length ? avatars(ids, 24) : '<span class="lbl">à assigner</span>'}</span><span class="st">${statusBtn(m)}</span><span class="d">${m.deadline ? esc(dshort(d(m.deadline))) : '·'}</span><span class="b">${m.editor_budget ? eur(m.editor_budget) : '·'}</span></div>`;
   };
   return `<div class="card-head" style="margin:16px 0 8px"><h2 class="h2t" style="--c:var(--v)">Missions</h2><div class="seg mini">${segB}</div></div>
     <div class="mt"><div class="mt-h"><span>Mission</span><span>Client</span><span>Équipe</span><span>Statut</span><span>Deadline</span><span>Budget</span></div>
@@ -1056,7 +1155,7 @@ function teamFold() {
   return `<section class="fold ${open ? 'open' : ''}">
     <div class="fold-head"><button class="fold-main" data-act="editors" data-i="0" aria-label="Voir les profils des monteurs"><span class="av-stack">${editorsList().slice(0, 4).map((p) => avatar(p, 26)).join('')}</span>
       <span class="grow"><b>Équipe</b><span class="lbl">${sum} · ${hm(week)} cette semaine</span></span></button><button class="fold-toggle" data-act="toggleteam" aria-expanded="${open}" aria-label="${open ? 'Replier' : 'Déplier'} le détail des heures"><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></button></div>
-    ${open ? `<div class="fold-body"><div class="cols"><div class="wide stack">${hoursCard(ppl, 'Heures par jour')}</div><div class="narrow stack">${liveCard()}${claudeCard()}</div></div></div>` : ''}</section>`;
+    ${open ? `<div class="fold-body"><div class="cols"><div class="wide stack">${hoursCard(ppl, 'Heures par jour')}</div><div class="narrow stack">${claudeCard()}</div></div></div>` : ''}</section>`;
 }
 // --- Profils des monteurs en popup (accueil admin) : on passe de l'un à l'autre par balayage ou flèches.
 const editorsList = () => S.profiles.filter((p) => p.role === 'editor' && p.active).sort((a, b) => firstName(a).localeCompare(firstName(b)));
@@ -1359,8 +1458,8 @@ function financePage() {
       ${p ? `<button class="btn sm ${f.invoiced ? 'ok' : ''}" data-act="invoice" data-id="${m.id}" aria-pressed="${!!f.invoiced}">${f.invoiced ? `${small(I.check)}<span class="lg-only">Client facturé</span><span class="sm-only">Facturé</span>` : 'Facturer<span class="lg-only"> le client</span>'}</button>` : ''}</div>`;
   };
   const rows = (only ? toBill : list).map(finRow).join('') + (!only && carry.length ? `<div class="sub-h" style="color:#F5A524">Validées avant ${esc(monthName(mo))}, toujours à facturer</div>${carry.map(finRow).join('')}` : '');
-  const tab = S.finTab === 'charts' ? 'overview' : S.finTab || 'missions';
-  const TABS = [['missions', 'À facturer', toBill.length ? `<span class="tb-n" title="${toBill.length} à facturer">${toBill.length}</span>` : ''], ['payouts', 'À payer', ''], ['overview', 'Bilan', ''], ['analysis', 'Analyse', '']];
+  const tab = S.finTab === 'charts' ? 'overview' : S.finTab || 'analysis';
+  const TABS = [['analysis', 'Analyse', ''], ['overview', 'Bilan', ''], ['missions', 'À facturer', toBill.length ? `<span class="tb-n" title="${toBill.length} à facturer">${toBill.length}</span>` : ''], ['payouts', 'À payer', '']];
   const tabs = `<div class="tabs-bar" role="tablist">${TABS.map(([k, l, n]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-set="finTab:${k}">${esc(l)}${n}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 'overview') body = `<div class="grid">
@@ -2436,6 +2535,17 @@ async function setStatus(m, s) {
   await offerNotifyClient(m, s);
 }
 const ACTIONS = {
+  notifpop() {
+    if (document.getElementById('notif-pop')) return closeNotifPop();
+    closePop(); closeStMenu();
+    const el = document.createElement('div'); el.id = 'notif-pop'; el.className = 'notif-pop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Activité');
+    document.body.appendChild(el); fillNotifPop();
+    setTimeout(() => document.addEventListener('pointerdown', notifOutside, true));
+  },
+  async nread(t) { const n = S.notifs.find((x) => x.id === t.dataset.id); if (!n) return; n.read_at = new Date().toISOString(); render(); await sb.from('notifications').update({ read_at: n.read_at }).eq('id', n.id); },
+  async nreadall() { await markAll(); },
+  nall() { closeNotifPop(); S.route = 'notifs'; render(true); window.scrollTo(0, 0); },
+  cview(t) { S.cview = t.dataset.id || null; S.ctab = 'work'; render(true); window.scrollTo(0, 0); },
   toolsmenu(t) {
     const items = [];
     if (window.MSDerush) items.push({ label: 'Dérush', sub: 'Synchro, multicam, nettoyage', icon: small(I.cut), on: S.route === 'derush', run: () => { S.route = 'derush'; render(true); window.scrollTo(0, 0); } });
@@ -2643,17 +2753,18 @@ document.addEventListener('click', async (e) => {
   if (t.hasAttribute('data-close') && e.target !== t && !e.target.closest('button[data-close]')) return; // clic dans la feuille
   const D = t.dataset;
   try {
+    if (D.notif) closeNotifPop();
     if (D.notif && D.pmonth) { markRead(null, D.notif); doJump({ jump: 'earnings#my-invoice', jmonth: D.pmonth }); }
     else if (D.jump) doJump(D);
     else if (D.go) {
-      const hadSheet = !!S.sheet; closeSheet(); S.finToBill = ''; if (D.gomonth) S.month = fromYmd(D.gomonth);
+      const hadSheet = !!S.sheet; closeSheet(); S.finToBill = ''; S.cview = null; if (D.gomonth) S.month = fromYmd(D.gomonth);
       if (D.go === 'agenda') { D.go = 'projects'; S.projView = 'cal'; } else if (D.go === 'projects' && D.tab) S.projView = 'list';
       const same = S.route === D.go; S.route = D.go; render(!same);
       // Re-toucher l'onglet de la page en cours remonte tout en haut (comme sur iOS).
       if (!same) window.scrollTo(0, 0); else if (!hadSheet && !D.gomonth) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     }
     else if (D.notif && D.nkind === 'app' && isAdmin()) { markRead(null, D.notif); S.route = 'apps'; render(true); }
-    else if (D.notif) { if (D.open) openMission(D.open, 'view', D.nkind === 'comment' || D.nkind === 'client' ? 'messages' : 'infos'); markRead(D.open || null, D.notif); }
+    else if (D.notif) { closeNotifPop(); if (D.open) openMission(D.open, 'view', D.nkind === 'comment' || D.nkind === 'client' ? 'messages' : 'infos'); markRead(D.open || null, D.notif); }
     else if (D.open) { openMission(D.open); markRead(D.open); }
     else if (D.hweek) { S.hoursWeek = Math.min(0, S.hoursWeek + Number(D.hweek)); render(); }
     else if (t.hasAttribute('data-close')) closeSheet();

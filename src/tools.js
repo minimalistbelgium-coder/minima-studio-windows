@@ -144,17 +144,17 @@ function gauge() {
   const color = n.phase === 'up' ? 'var(--violet)' : 'var(--blue)';
   const s = SCALES[n.scale];
   const ticks = s.map((v, i) => { const [x, y] = pt(A0 + (i / (s.length - 1)) * (A1 - A0), R - 30); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="11" fill="var(--muted)">${v >= 1000 ? `${v / 1000}k` : v}</text>`; }).join('');
-  const f = run && n.phase !== 'ping' ? frac(n.live) : 0;
+  const f = run && n.phase !== 'ping' ? frac(shown) : 0;
   const center = !run && n.phase !== 'done'
     ? `<foreignObject x="${CX - 90}" y="${CY - 90}" width="180" height="180"><div xmlns="http://www.w3.org/1999/xhtml" class="go-wrap"><button class="go-btn" data-tool="net-run">${n.phase === 'idle' ? 'GO' : 'Relancer'}</button></div></foreignObject>`
-    : `<text id="sg-val" x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="44" font-weight="600" fill="var(--text)" style="font-variant-numeric:tabular-nums;letter-spacing:-1px">${n.phase === 'ping' ? fmt(n.ping) : n.phase === 'done' ? '' : fmtSpeed(n.live)}</text>
+    : `<text id="sg-val" x="${CX}" y="${CY + 8}" text-anchor="middle" font-size="44" font-weight="600" fill="var(--text)" style="font-variant-numeric:tabular-nums;letter-spacing:-1px">${n.phase === 'ping' ? fmt(n.ping) : n.phase === 'done' ? '' : fmtSpeed(shown)}</text>
        <text id="sg-unit" x="${CX}" y="${CY + 34}" text-anchor="middle" font-size="13" fill="var(--muted)">${n.phase === 'ping' ? 'ms · latence' : n.phase === 'down' ? 'Mb/s · téléchargement' : n.phase === 'up' ? 'Mb/s · envoi' : ''}</text>
        ${n.phase === 'done' ? `<foreignObject x="${CX - 90}" y="${CY - 90}" width="180" height="180"><div xmlns="http://www.w3.org/1999/xhtml" class="go-wrap"><button class="go-btn small" data-tool="net-run">Relancer</button></div></foreignObject>` : ''}`;
   const needle = run && n.phase !== 'ping'
-    ? `<g id="sg-needle" style="transform-origin:${CX}px ${CY}px;transform:rotate(${A0 + f * (A1 - A0)}deg);transition:transform .25s linear"><path d="M${CX - 4} ${CY} L${CX} ${CY - R + 14} L${CX + 4} ${CY} Z" fill="${color}" opacity=".9"/></g>` : '';
+    ? `<g id="sg-needle" style="transform-origin:${CX}px ${CY}px;transform:rotate(${A0 + f * (A1 - A0)}deg)"><path d="M${CX - 4} ${CY} L${CX} ${CY - R + 14} L${CX + 4} ${CY} Z" fill="${color}" opacity=".9"/></g>` : '';
   return `<svg class="speed-gauge" viewBox="0 0 320 290" role="img" aria-label="Compteur de débit">
     <path d="${arc(R)}" fill="none" stroke="var(--track)" stroke-width="16" stroke-linecap="round"/>
-    <path id="sg-arc" d="${arc(R)}" pathLength="100" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(f * 100).toFixed(2)} 200" opacity="${f > 0 ? 1 : 0}" style="transition:stroke-dasharray .25s linear;filter:drop-shadow(0 0 10px color-mix(in srgb, ${color} 55%, transparent))"/>
+    <path id="sg-arc" d="${arc(R)}" pathLength="100" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(f * 100).toFixed(2)} 200" opacity="${f > 0 ? 1 : 0}" style="filter:drop-shadow(0 0 10px color-mix(in srgb, ${color} 55%, transparent))"/>
     ${ticks}${needle}${center}
   </svg>`;
 }
@@ -214,6 +214,22 @@ function netPane() {
 }
 
 // Mise à jour en direct sans tout redessiner (l'aiguille reste fluide).
+// Compteur fluide : l'aiguille, l'arc et le chiffre glissent vers la dernière mesure à chaque image (60 i/s)
+// au lieu de sauter toutes les 200 ms.
+let shown = 0, lastT = 0, rafOn = false;
+function smoothStart() { if (rafOn) return; rafOn = true; lastT = performance.now(); requestAnimationFrame(smoothFrame); }
+function smoothFrame(t) {
+  const n = st.net; const run = n.phase === 'down' || n.phase === 'up';
+  if (!run) { rafOn = false; shown = 0; return; }
+  const dt = Math.min(0.1, (t - lastT) / 1000); lastT = t;
+  shown += ((n.live || 0) - shown) * (1 - Math.exp(-dt / 0.45));
+  const $ = (id) => document.getElementById(id); const f = frac(shown); const kind = n.phase;
+  if ($('sg-val')) $('sg-val').textContent = fmtSpeed(shown);
+  if ($('sg-needle')) $('sg-needle').style.transform = `rotate(${A0 + f * (A1 - A0)}deg)`;
+  if ($('sg-arc')) { $('sg-arc').setAttribute('stroke-dasharray', `${(f * 100).toFixed(2)} 200`); $('sg-arc').setAttribute('opacity', f > 0.002 ? 1 : 0); }
+  if ($(`sg-${kind}`)) $(`sg-${kind}`).textContent = fmtSpeed(shown);
+  requestAnimationFrame(smoothFrame);
+}
 function liveUpdate(infoOnly = false) {
   if (!window.MS || window.MS.S.route !== 'tools' || st.tab !== 'net') return;
   const n = st.net; const $ = (id) => document.getElementById(id);
@@ -222,11 +238,7 @@ function liveUpdate(infoOnly = false) {
   if (infoOnly) return;
   if (n.phase === 'ping') { if ($('sg-val')) $('sg-val').textContent = fmt(n.ping); if ($('sg-ping')) $('sg-ping').textContent = fmt(n.ping); return; }
   const kind = n.phase === 'up' ? 'up' : 'down';
-  const f = frac(n.live);
-  if ($('sg-val')) $('sg-val').textContent = fmtSpeed(n.live);
-  if ($('sg-needle')) $('sg-needle').style.transform = `rotate(${A0 + f * (A1 - A0)}deg)`;
-  if ($('sg-arc')) { $('sg-arc').setAttribute('stroke-dasharray', `${(f * 100).toFixed(2)} 200`); $('sg-arc').setAttribute('opacity', f > 0 ? 1 : 0); }
-  if ($(`sg-${kind}`)) $(`sg-${kind}`).textContent = fmtSpeed(n.live);
+  smoothStart();
   if ($(`sg-spark-${kind}`)) $(`sg-spark-${kind}`).innerHTML = spark(kind);
   if (n.scale && $('sg-gauge') && !$('sg-gauge').dataset.big) { $('sg-gauge').dataset.big = '1'; $('sg-gauge').innerHTML = gauge(); }
 }

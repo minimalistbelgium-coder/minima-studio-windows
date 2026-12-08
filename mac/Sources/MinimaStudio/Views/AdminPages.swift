@@ -144,7 +144,7 @@ struct HomeMissionTable: View {
                 Text("Équipe").frame(width: 64, alignment: .leading)
                 Text("Statut").frame(width: 150, alignment: .leading)
                 Text("Deadline").frame(width: 62, alignment: .leading)
-                Text("Budget").frame(width: 70, alignment: .trailing)
+                Text("Budget").frame(width: 92, alignment: .trailing)
             }
             .font(.ms(size: 11.5)).foregroundStyle(Theme.muted).padding(.horizontal, 20).padding(.bottom, 8)
             if list.isEmpty { EmptyHint(text: seg == "req" ? "Aucune demande en attente." : "Rien ici.") }
@@ -167,7 +167,8 @@ struct HomeMissionTable: View {
                         .font(.ms(size: 13)).foregroundStyle(m.isLate ? Theme.red : Theme.muted).monospacedDigit()
                         .frame(width: 62, alignment: .leading)
                     Text(m.editor_budget.map { Money.eur($0) } ?? "·").font(.ms(size: 13.5, weight: .bold)).monospacedDigit()
-                        .frame(width: 70, alignment: .trailing)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                        .frame(width: 92, alignment: .trailing)
                 }
                 .padding(.horizontal, 20).padding(.vertical, 10)
                 .contentShape(Rectangle())

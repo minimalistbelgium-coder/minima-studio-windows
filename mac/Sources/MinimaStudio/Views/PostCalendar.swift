@@ -43,7 +43,7 @@ struct PostCalendar: View {
                 Button("Aujourd'hui") { month = cal.dateInterval(of: .month, for: Date())!.start; week = cal.dateInterval(of: .weekOfYear, for: Date())!.start }
                     .buttonStyle(SecondaryButton()).controlSize(.small)
             }
-            ChipPicker(selection: $account, options: [.init(value: "all", label: "Tous les comptes", count: rows.count)] + Self.brands.filter { b in rows.contains { $0.handle == b.0 } }.map { .init(value: $0.0, label: $0.1, count: rows.filter { r in r.handle == $0.0 }.count) })
+            ChipPicker(selection: $account, options: accountOptions)
             HStack(spacing: 14) {
                 ForEach(["Publié", "Programmé", "À poster", "À créer"], id: \.self) { s in
                     HStack(spacing: 5) {
@@ -62,6 +62,15 @@ struct PostCalendar: View {
         .padding(18).frame(maxWidth: .infinity, alignment: .leading).glassCard()
         .task(id: month) { await load() }
         .task(id: week) { if view == "week" && !cal.isDate(week, equalTo: month, toGranularity: .month) { month = cal.dateInterval(of: .month, for: week)!.start } }
+    }
+
+    private var accountOptions: [ChipPicker<String>.Option] {
+        var out: [ChipPicker<String>.Option] = [.init(value: "all", label: "Tous les comptes", count: rows.count)]
+        for b in Self.brands {
+            let n = rows.filter { $0.handle == b.0 }.count
+            if n > 0 { out.append(.init(value: b.0, label: b.1, count: n)) }
+        }
+        return out
     }
 
     private var title: String {

@@ -113,7 +113,7 @@ struct ScheduledPostsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Prochaines publications").font(.ms(size: 15, weight: .semibold))
+                TitleWithTrait(text: "Prochaines publications", color: Theme.brandR)
                 Spacer()
                 if loaded, !late.isEmpty {
                     Text("\(late.count) pas encore vu\(late.count > 1 ? "s" : "") en ligne")
@@ -121,8 +121,7 @@ struct ScheduledPostsCard: View {
                         .padding(.horizontal, 9).padding(.vertical, 3).background(Theme.amber.opacity(0.14), in: Capsule())
                 }
                 if compact {
-                    Button("Tout le programme") { presenter.go(.apps) }.buttonStyle(.plain)
-                        .font(.ms(size: 12.5)).foregroundStyle(Color.accentColor)
+                    Button("Tout le programme") { presenter.go(.apps) }.buttonStyle(SecondaryButton()).controlSize(.small)
                 }
             }
             if !loaded {
@@ -132,17 +131,21 @@ struct ScheduledPostsCard: View {
             } else if upcoming.isEmpty && late.isEmpty {
                 Muted("Rien de programmé pour l'instant.")
             } else {
+                // HStack (et pas LazyHStack) : la bande prend la hauteur de la tuile la plus haute, rien n'est coupé.
                 ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 12) {
+                    HStack(alignment: .top, spacing: 12) {
                         ForEach(late + upcoming.prefix(compact ? 8 : 16)) { p in
                             PostTile(post: p, isLate: late.contains(p)) { editing = p.draft }
                         }
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, 4)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
-        .padding(18).glassCard()
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
         .task { await load() }
         .sheet(item: $editing) { d in
             PostEditor(draft: d, media: nil, handles: Self.handles) { Task { await load() } }
@@ -161,6 +164,27 @@ struct ScheduledPostsCard: View {
             rows = list; failed = false
         } catch { failed = rows.isEmpty }
         loaded = true
+    }
+}
+
+/// Aperçu d'une publication sans image : une maquette dans la charte de la marque, avec le titre.
+private struct PostMock: View {
+    let post: SchedPost
+    var body: some View {
+        let parts = post.title.components(separatedBy: " · ")
+        let sub = parts.count > 1 ? parts[0] : ""
+        let title = parts.count > 1 ? parts.dropFirst().joined(separator: " · ") : post.title
+        let ag = post.handle == "agenceimage.be", agora = post.handle == "agora.app.be"
+        ZStack(alignment: .bottomLeading) {
+            if ag { AgenceBackground(radius: 0) } else { (agora ? Theme.brandV : Color(hex: "0A0A0A")) }
+            VStack(alignment: .leading, spacing: 5) {
+                if !sub.isEmpty { Text(sub).font(.ms(size: 10, weight: .bold)).opacity(0.75) }
+                Text(title).font(ag ? .agItalic(16) : .mh(12.5)).lineLimit(4).multilineTextAlignment(.leading)
+                Text("@\(post.handle)").font(.ms(size: 9.5)).opacity(0.6).padding(.top, 2)
+            }
+            .foregroundStyle(ag ? Theme.agNavy : .white)
+            .padding(12)
+        }
     }
 }
 
@@ -188,11 +212,7 @@ private struct PostTile: View {
                     Group {
                         if let image { Image(nsImage: image).resizable().scaledToFill() }
                         else {
-                            ZStack {
-                                LinearGradient(colors: [Color(hex: brand.1).opacity(0.35), Color(hex: brand.1).opacity(0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
-                                Image(systemName: post.format.contains("Reel") ? "play.rectangle" : post.format == "Story" ? "circle.dashed" : "square.stack")
-                                    .font(.ms(size: 26, weight: .light)).foregroundStyle(.white.opacity(0.7))
-                            }
+                            PostMock(post: post)
                         }
                     }
                     .frame(width: 148, height: 185).clipped()
@@ -209,10 +229,14 @@ private struct PostTile: View {
                     }
                     Text(post.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute().locale(Locale(identifier: "fr_BE"))))
                         .font(.ms(size: 11.5)).foregroundStyle(isLate ? Theme.amber : Theme.muted).lineLimit(1)
-                    Text(post.title).font(.ms(size: 11.5)).foregroundStyle(Theme.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                    Text(post.status).font(.ms(size: 10.5, weight: .semibold)).foregroundStyle(statusColor)
-                        .padding(.horizontal, 8).padding(.vertical, 2.5).background(statusColor.opacity(0.15), in: Capsule())
-                        .padding(.top, 2)
+                    Text(post.title).font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
+                        .lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                    HStack(spacing: 5) {
+                        Circle().fill(statusColor).frame(width: 6, height: 6)
+                        Text(post.status).font(.ms(size: 10.5, weight: .bold)).foregroundStyle(Theme.text)
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 3).background(Theme.track, in: Capsule())
+                    .padding(.top, 3)
                 }
                 .frame(width: 148, alignment: .leading)
             }

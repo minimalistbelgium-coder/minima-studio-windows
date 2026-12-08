@@ -41,20 +41,20 @@ struct TodayView: View {
                          action: { presenter.go(.missions) }, dot: Theme.brandR)
             }
 
-            Columns(minLeft: 520, rightWidth: 300) {
+            // Grille à deux colonnes : mêmes bords partout, blocs alignés en haut et en bas sur chaque ligne.
+            Columns(minLeft: 520, rightWidth: 320, equalHeight: true) {
                 HomeMissionTable()
             } right: {
                 RevenueBars()
                 AgenceTile()
             }
 
-            Columns(minLeft: 460, rightWidth: 320) {
+            Columns(minLeft: 520, rightWidth: 320, equalHeight: true) {
                 ToDoCard(limit: 3)
+                ScheduledPostsCard(compact: true)
             } right: {
                 WeekAgenda(missions: data.missions)
             }
-
-            ScheduledPostsCard(compact: true)
 
             TeamFold()
         }

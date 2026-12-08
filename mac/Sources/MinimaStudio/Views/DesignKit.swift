@@ -36,6 +36,8 @@ struct Columns<Left: View, Right: View>: View {
     var minLeft: CGFloat = 480
     var rightWidth: CGFloat = 320
     var spacing: CGFloat = 16
+    /// Les deux colonnes prennent la même hauteur (le dernier bloc de chaque colonne s'allonge) : pas de trou.
+    var equalHeight = false
     @ViewBuilder var left: () -> Left
     @ViewBuilder var right: () -> Right
     @Environment(\.layoutWidth) private var width
@@ -45,14 +47,17 @@ struct Columns<Left: View, Right: View>: View {
         let layout = wide
             ? AnyLayout(HStackLayout(alignment: .top, spacing: spacing))
             : AnyLayout(VStackLayout(alignment: .leading, spacing: spacing))
+        let fill = wide && equalHeight
         layout {
             VStack(alignment: .leading, spacing: spacing) { left() }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
                 .layoutWidth(wide ? width - rightWidth - spacing : width)
             VStack(alignment: .leading, spacing: spacing) { right() }
-                .frame(maxWidth: wide ? rightWidth : .infinity, alignment: .leading)
+                .frame(maxWidth: wide ? rightWidth : .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
                 .layoutWidth(wide ? rightWidth : width)
         }
+        .environment(\.cardFill, fill)
+        .fixedSize(horizontal: false, vertical: fill)
     }
 }
 

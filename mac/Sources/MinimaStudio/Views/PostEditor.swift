@@ -40,8 +40,8 @@ struct PostEditor: View {
 
     static let formats = ["Carrousel", "Reel", "Reel d'essai", "Story", "Post"]
     static let statuses = ["À créer", "À poster", "Programmé", "Publié"]
-    static let brands: [String: (String, String)] = ["fastsign.app": ("FastSign", "4C8DFF"), "agora.app.be": ("Agora", "C084FC"),
-                                                     "agenceimage.be": ("L'Agence Image", "F472B6"), "minimalist.belgium": ("Minimalist", "8B8D94")]
+    static let brands: [String: (String, String)] = ["fastsign.app": ("FastSign", "6F5FBF"), "agora.app.be": ("Agora", "6F5FBF"),
+                                                     "agenceimage.be": ("L'Agence Image", "253244"), "minimalist.belgium": ("Minimalist", "8B8D94")]
     /// Nom du dossier de chaque marque dans Bureau › PROJET › Publications Instagram.
     static let folders: [String: String] = ["fastsign.app": "FastSign", "agora.app.be": "Agora", "agenceimage.be": "Agence Image"]
 

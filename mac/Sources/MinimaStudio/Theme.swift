@@ -202,12 +202,22 @@ extension Color {
 
 struct CardStyle: ViewModifier {
     var padding: CGFloat = 20
+    @Environment(\.cardFill) private var fill
     func body(content: Content) -> some View {
         content
             .transformEnvironment(\.layoutWidth) { $0 = Swift.max(0, $0 - 2 * padding) }
             .padding(padding)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
             .glassCard()
+    }
+}
+
+private struct CardFillKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// Carte posée dans une colonne de hauteur égale : elle s'allonge jusqu'en bas.
+    var cardFill: Bool {
+        get { self[CardFillKey.self] }
+        set { self[CardFillKey.self] = newValue }
     }
 }
 

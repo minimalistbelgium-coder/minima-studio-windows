@@ -52,7 +52,7 @@ struct NextStepCard: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     HStack(spacing: 8) {
-                        if busy { ProgressView().controlSize(.small) }
+                        if busy { MiniLoader(compact: true) }
                         actions
                     }
                 }
@@ -211,7 +211,7 @@ struct RequestBanner: View {
                 Button("Modifier", action: onEdit).buttonStyle(SecondaryButton())
                 Button("Lancer le projet", action: launch).buttonStyle(PrimaryButton())
                 Button("Refuser") { confirmRefuse = true }.buttonStyle(SecondaryButton(danger: true))
-                if busy { ProgressView().controlSize(.small) }
+                if busy { MiniLoader(compact: true) }
             }
         }
         .padding(16)

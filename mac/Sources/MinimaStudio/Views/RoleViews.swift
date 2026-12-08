@@ -589,7 +589,7 @@ struct UpdatesView: View {
                         .buttonStyle(PrimaryButton())
                         .disabled(zipURL == nil || version.isEmpty || publishing)
                     if let t = updater.progressText, publishing {
-                        ProgressView().controlSize(.small)
+                        MiniLoader(compact: true)
                         Text(t).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(1)
                     }
                 }

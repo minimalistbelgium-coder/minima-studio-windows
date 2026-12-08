@@ -126,7 +126,7 @@ struct ScheduledPostsCard: View {
                 }
             }
             if !loaded {
-                HStack(spacing: 8) { ProgressView().controlSize(.small); Muted("Chargement du programme…") }
+                MiniLoader(text: "Chargement du programme…")
             } else if failed {
                 Muted("Le programme n'a pas pu être chargé.")
             } else if upcoming.isEmpty && late.isEmpty {

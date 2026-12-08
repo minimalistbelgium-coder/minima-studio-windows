@@ -346,7 +346,7 @@ struct TimeView: View {
                 }
                 .card()
             } else if !loaded {
-                HStack(spacing: 10) { ProgressView().controlSize(.small); Muted("Chargement du temps enregistré…") }
+                MiniLoader(text: "Chargement du temps enregistré…")
                     .frame(maxWidth: .infinity).padding(.vertical, 40)
             } else {
                 DailyHoursCard(people: data.profiles.filter { $0.active && ($0.role == "editor" || $0.role == "admin") },

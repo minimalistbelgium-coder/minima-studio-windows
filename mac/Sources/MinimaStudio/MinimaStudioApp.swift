@@ -78,7 +78,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if app.loading {
-                ProgressView().controlSize(.small)
+                LoadingLogo()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if app.session == nil {
                 LoginView()

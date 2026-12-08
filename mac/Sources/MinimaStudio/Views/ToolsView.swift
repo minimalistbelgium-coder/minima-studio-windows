@@ -837,7 +837,7 @@ struct UsbPane: View {
             VStack(alignment: .leading, spacing: 12) {
                 CardTitle("Disques externes branchés")
                 if m.scanning && m.disks.isEmpty {
-                    HStack(spacing: 8) { ProgressView().controlSize(.small); Muted("Recherche des disques…") }
+                    MiniLoader(text: "Recherche des disques…")
                 } else if m.disks.isEmpty {
                     Muted("Aucun disque externe détecté. Si un disque est branché mais n'apparaît pas, essaie un autre câble ou un autre port, puis clique sur Rechercher.")
                 }

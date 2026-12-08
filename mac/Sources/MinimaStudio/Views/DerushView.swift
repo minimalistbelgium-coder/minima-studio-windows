@@ -245,7 +245,7 @@ struct DerushView: View {
                 Button("Choisir le dossier des rushes") { m.pickFolder() }.buttonStyle(PrimaryButton()).padding(.top, 4)
             }.card()
         case .scanning:
-            HStack(spacing: 10) { ProgressView().controlSize(.small); Muted("Recherche des caméras et des micros dans \(m.folder?.lastPathComponent ?? "")…") }.card()
+            HStack(spacing: 10) { MiniLoader(compact: true); Muted("Recherche des caméras et des micros dans \(m.folder?.lastPathComponent ?? "")…") }.card()
         case .failed:
             VStack(alignment: .leading, spacing: 10) {
                 Text("Ça n'a pas marché").font(.ms(size: 17, weight: .semibold))

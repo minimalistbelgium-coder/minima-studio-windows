@@ -185,7 +185,7 @@ struct UpdateBanner: View {
                 }
                 Spacer(minLength: 8)
                 if updater.installing {
-                    ProgressView().controlSize(.small)
+                    MiniLoader(compact: true)
                     Text(updater.progressText ?? "").font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1).fixedSize()
                 } else {
                     Button("Mettre à jour") { Task { @MainActor in await updater.install(r, tracker: tracker) } }
@@ -226,6 +226,39 @@ struct LoadingLogo: View {
         StackedLogo(size: 44, animate: true)
             .scaleEffect(breathe ? 0.96 : 1).opacity(breathe ? 0.8 : 1)
             .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { breathe = true } }
+    }
+}
+
+/// Petit logo de chargement : « minima » et sa barre aux 4 couleurs qui se remplit en boucle.
+/// compact = seulement la barre animée (dans un bouton, à côté d'un texte).
+struct MiniLoader: View {
+    var text: String? = nil
+    var compact = false
+    var size: CGFloat = 15
+    @State private var fill = false
+    private var bar: some View {
+        BrandBar(width: compact ? 22 : size * 2.6, height: compact ? 3 : max(3, size * 0.2))
+            .scaleEffect(x: fill ? 1 : 0.05, anchor: .leading)
+            .opacity(fill ? 1 : 0.55)
+            .onAppear { withAnimation(.easeInOut(duration: 0.85).repeatForever(autoreverses: true)) { fill = true } }
+    }
+    var body: some View {
+        if compact {
+            HStack(spacing: 8) {
+                bar
+                if let text { Text(text).font(.ms(size: 12)).foregroundStyle(Theme.muted).lineLimit(1) }
+            }
+            .accessibilityElement(children: .ignore).accessibilityLabel(text ?? "Chargement")
+        } else {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: size * 0.28) {
+                    Text("minima").font(.mh(size)).tracking(-size * 0.03).foregroundStyle(Theme.text)
+                    bar
+                }
+                if let text { Text(text).font(.ms(size: 12.5)).foregroundStyle(Theme.muted).lineLimit(2) }
+            }
+            .accessibilityElement(children: .ignore).accessibilityLabel(text ?? "Chargement")
+        }
     }
 }
 

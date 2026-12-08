@@ -28,7 +28,7 @@ struct LoginView: View {
                     Task { @MainActor in await app.signIn() }
                 } label: {
                     HStack(spacing: 10) {
-                        if app.signingIn { ProgressView().controlSize(.small) }
+                        if app.signingIn { MiniLoader(compact: true) }
                         Text(app.signingIn ? "Connexion…" : "Continuer avec Google")
                     }
                     .frame(width: 260)

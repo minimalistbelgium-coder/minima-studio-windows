@@ -169,7 +169,7 @@ private struct MissionDetail: View {
                     }
                 }
                 // Le chrono est maintenant dans la fiche (MissionChronoCard).
-                if busy { ProgressView().controlSize(.small) }
+                if busy { MiniLoader(compact: true) }
                 Spacer(minLength: 0)
                 Button("Fermer", action: onClose).buttonStyle(SecondaryButton()).keyboardShortcut(.cancelAction)
             }
@@ -1013,7 +1013,7 @@ struct MissionEditor: View {
                     Button("Supprimer") { confirmDelete = true }.buttonStyle(SecondaryButton(danger: true))
                 }
                 Spacer()
-                if saving { ProgressView().controlSize(.small) }
+                if saving { MiniLoader(compact: true) }
                 Button("Annuler", action: onCancel).buttonStyle(SecondaryButton()).keyboardShortcut(.cancelAction)
                 Button(mission == nil ? "Créer la mission" : "Enregistrer") { save() }
                     .buttonStyle(PrimaryButton())

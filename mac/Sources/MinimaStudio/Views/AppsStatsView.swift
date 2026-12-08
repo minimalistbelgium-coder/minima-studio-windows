@@ -28,7 +28,7 @@ struct AppsStatsView: View {
             }
             if stats == nil {
                 VStack(spacing: 10) {
-                    if let error { Muted(error) } else { ProgressView().controlSize(.small); Muted("Chargement des statistiques…") }
+                    if let error { Muted(error) } else { MiniLoader(text: "Chargement des statistiques…") }
                 }
                 .frame(maxWidth: .infinity).padding(30).glassCard()
             } else {

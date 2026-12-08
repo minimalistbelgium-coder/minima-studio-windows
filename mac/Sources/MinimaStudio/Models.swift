@@ -283,7 +283,7 @@ enum MissionStatus {
         default: return "8B8D94"
         }
     }
-}}
+}
 
 extension DateFmt {
     static func iso(_ d: Date) -> String {

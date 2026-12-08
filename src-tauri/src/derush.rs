@@ -54,11 +54,33 @@ pub fn derush_exec(app: tauri::AppHandle, id: String, args: Vec<String>, config:
     cmd.creation_flags(NO_WINDOW);
     let mut child = cmd.spawn().map_err(|e| format!("Impossible de lancer le moteur : {e}"))?;
     let out = child.stdout.take().unwrap();
+    // Erreurs du moteur (ex. plantage au démarrage, avant qu'il puisse répondre en JSON) :
+    // on garde les dernières lignes pour les afficher au lieu d'un simple « code 1 ».
+    let err = child.stderr.take().unwrap();
+    let tail = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+    let tail_w = tail.clone();
+    let err_thread = std::thread::spawn(move || {
+        for l in BufReader::new(err).lines().map_while(Result::ok) {
+            let mut t = tail_w.lock().unwrap();
+            t.push(l);
+            if t.len() > 12 { t.remove(0); }
+        }
+    });
     std::thread::spawn(move || {
         for l in BufReader::new(out).lines().map_while(Result::ok) {
             let _ = app.emit("derush-line", Line { id: id.clone(), line: Some(l), done: false, code: None });
         }
         let code = child.wait().ok().and_then(|s| s.code());
+        let _ = err_thread.join();
+        if code != Some(0) {
+            let t = tail.lock().unwrap();
+            let msg = t.iter().rev().find(|l| !l.trim().is_empty()).cloned().unwrap_or_default();
+            if !msg.is_empty() {
+                let detail = t.join("\n");
+                let line = serde_json::json!({ "type": "error", "msg": format!("Le moteur s'est arrêté : {}", msg.trim()), "detail": detail }).to_string();
+                let _ = app.emit("derush-line", Line { id: id.clone(), line: Some(line), done: false, code: None });
+            }
+        }
         let _ = app.emit("derush-line", Line { id, line: None, done: true, code });
     });
     Ok(())

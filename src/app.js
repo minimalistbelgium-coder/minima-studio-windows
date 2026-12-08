@@ -1133,7 +1133,8 @@ function missionTable() {
 // Chiffre d'affaires facturé sur 6 mois : barres grises, le mois en cours en violet.
 function caBars() {
   const now = new Date(); const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - 5 + i, 1));
-  const vals = months.map((mo) => S.missions.filter((m) => m.status !== 'requested' && workMonth(m) && sameMonth(workMonth(m), mo)).reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0));
+  // Mois repris de la compta (jusqu'à octobre 2026) : la compta fait foi, comme dans Finances.
+  const vals = months.map((mo) => (isHistMonth(mo) ? histTotals(mo).billed : S.missions.filter((m) => m.status !== 'requested' && workMonth(m) && sameMonth(workMonth(m), mo)).reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0)));
   const max = Math.max(1, ...vals);
   return `<div class="cabars" role="img" aria-label="Chiffre d'affaires des 6 derniers mois">${months.map((mo, i) => `<div class="${i === 5 ? 'now' : ''}" title="${esc(monthName(mo))} : ${eur(Math.round(vals[i]))}"><i class="tr"><b style="height:${Math.max(3, Math.round((vals[i] / max) * 100))}%"></b></i><span>${esc(mo.toLocaleDateString('fr-BE', { month: 'short' }).replace('.', ''))}</span></div>`).join('')}</div>`;
 }

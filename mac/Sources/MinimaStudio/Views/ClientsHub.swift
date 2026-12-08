@@ -19,10 +19,6 @@ struct ClientsHub: View {
 
     var body: some View {
         Page {
-            ChipPicker(selection: Binding(get: { agence }, set: { agence = $0; selected = nil }), options: [
-                .init(value: false, label: "Minimalist"),
-                .init(value: true, label: "Agence Image", count: agence ? nil : (agenceReq.isEmpty ? nil : agenceReq.count)),
-            ])
             if let id = selected, let c = data.client(id) {
                 fiche(c)
             } else if agence {

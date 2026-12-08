@@ -11,12 +11,14 @@ struct AppsStatsView: View {
     @State private var schedDays = 7
     @State private var editing: PostDraft? = nil
     @State private var tab = "summary"
+    @State private var siteSel = "mb"
     /// Dans Réglages : seulement le bloc des connexions.
     var connectionsOnly = false
 
     private var base: [String: Any]? { ok(stats?["base"]) }
     private var store: [String: Any]? { ok(stats?["store"]) }
     private var site: [String: Any]? { ok(stats?["site"]) }
+    private var agsite: [String: Any]? { ok(stats?["agsite"]) }
 
     var body: some View {
         Page {
@@ -37,7 +39,7 @@ struct AppsStatsView: View {
                         .init(value: "summary", label: "Résumé"),
                         .init(value: "apps", label: "Apps"),
                         .init(value: "pubs", label: "Publications"),
-                        .init(value: "site", label: "Site"),
+                        .init(value: "site", label: "Sites"),
                     ])
                     switch tab {
                     case "apps":
@@ -45,11 +47,14 @@ struct AppsStatsView: View {
                         if let sub = ok(stats?["subs"]) { subsCard(sub) }
                         if let st = store { storeCard(st) }
                     case "pubs":
+                        PostCalendar { editing = $0.draft }
                         ScheduledPostsCard()
                         scheduleSection
                         instagramSection
                     case "site":
-                        if let s = site { siteCard(s) } else { EmptyHint(text: "Le site n'est pas encore connecté. Ouvre Réglages, puis Connexions.") }
+                        ChipPicker(selection: $siteSel, options: [.init(value: "mb", label: "minimalistbelgium.com"), .init(value: "ag", label: "agenceimage.be")])
+                        if let s = (siteSel == "ag" ? agsite : site) { siteCard(s, host: siteSel == "ag" ? "agenceimage.be" : "minimalistbelgium.com") }
+                        else { EmptyHint(text: ((siteSel == "ag" ? stats?["agsite"] : stats?["site"]) as? [String: Any])?["error"] as? String ?? "Statistiques indisponibles pour ce site.") }
                     default:
                         tiles
                         if let st = store { storeCard(st) }
@@ -284,7 +289,7 @@ struct AppsStatsView: View {
                 Spacer()
                 Muted("Revenus nets " + proceeds(all.compactMap { $0["proceeds"] as? [String: Any] }), size: 12.5)
             }
-            MiniBars(values: daily.map { num($0["n"]) }, labels: daily.map { "\($0["d"] as? String ?? "") : \(Int(num($0["n"]))) téléchargements" })
+            DayBars(points: daily.map { .init(d: $0["d"] as? String ?? "", v: num($0["n"])) }, unit: "téléchargement", end: st["lastDay"] as? String)
             if apps.isEmpty { Muted("Aucune vente sur la période.") }
             ForEach(Array(apps.enumerated()), id: \.offset) { _, a in storeApp(a) }
         }
@@ -320,7 +325,7 @@ struct AppsStatsView: View {
                     Muted("téléch. 30 j", size: 11.5)
                 }
             }
-            MiniBars(values: daily.map { num($0["n"]) }, labels: daily.map { "\($0["d"] as? String ?? "") : \(Int(num($0["n"])))" })
+            DayBars(points: daily.map { .init(d: $0["d"] as? String ?? "", v: num($0["n"])) }, unit: "téléchargement", end: store?["lastDay"] as? String, small: true)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 180), spacing: 20, alignment: .top)], spacing: 10) {
                 topList("Pays", top(a["countries"])) { Self.countries[$0] ?? $0 }
                 topList("Appareils", top(a["devices"])) { $0 }
@@ -333,7 +338,7 @@ struct AppsStatsView: View {
 
     // MARK: Programme de publication
 
-    private static let igBrand: [String: (String, String)] = ["fastsign.app": ("FastSign", "4C8DFF"), "agora.app.be": ("Agora", "C084FC"), "agenceimage.be": ("L'Agence Image", "F472B6"), "minimalist.belgium": ("Minimalist", "8B8D94")]
+    private static let igBrand: [String: (String, String)] = ["fastsign.app": ("FastSign", "6F5FBF"), "agora.app.be": ("Agora", "6F5FBF"), "agenceimage.be": ("L'Agence Image", "253244"), "minimalist.belgium": ("Minimalist", "8B8D94")]
     private static let schedNext: [String: String] = ["À poster": "Programmé", "Prêt": "Programmé", "Programmé": "Publié", "Publié": "À poster", "À créer": "À poster"]
     private static func schedColor(_ s: String) -> Color { (s == "À poster" || s == "Prêt") ? Theme.green : s == "Programmé" ? Color(hex: "A3A8B1") : s == "À créer" ? Theme.amber : Theme.muted }
 
@@ -472,16 +477,16 @@ struct AppsStatsView: View {
         }
     }
 
-    private func siteCard(_ s: [String: Any]) -> some View {
+    private func siteCard(_ s: [String: Any], host: String = "minimalistbelgium.com") -> some View {
         let days = (s["days"] as? [[String: Any]]) ?? []
         let visits = days.map { num($0["visits"]) }.reduce(0, +), views = days.map { num($0["views"]) }.reduce(0, +)
         return VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("minimalistbelgium.com · 30 jours").font(.ms(size: 15, weight: .semibold))
+                TitleWithTrait(text: "\(host) · 30 jours", color: host == "agenceimage.be" ? Theme.agNavy : Theme.brandV)
                 Spacer()
                 Muted("\(fmt(visits)) visites · \(fmt(views)) pages vues", size: 12.5)
             }
-            MiniBars(values: days.map { num($0["visits"]) }, labels: days.map { "\($0["d"] as? String ?? "") : \(Int(num($0["visits"]))) visites" })
+            DayBars(points: days.map { .init(d: $0["d"] as? String ?? "", v: num($0["visits"])) }, unit: "visite")
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 20, alignment: .top)], spacing: 10) {
                 topList("Pages les plus vues", s["pages"]) { $0 == "/" ? "Accueil" : $0 }
                 topList("Pays", s["countries"]) { $0 }

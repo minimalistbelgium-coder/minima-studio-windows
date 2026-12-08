@@ -49,7 +49,6 @@ struct ShellView: View {
                 if r == .agenda && app.isClient { UserDefaults.standard.set("cal", forKey: "missionsLayout"); r = .clientProjects }
                 if r == .clients && !app.isAdmin { r = .team }
                 if r == .updates { r = .team }
-                if r == .apps { UserDefaults.standard.set("apps", forKey: "financesTab"); r = .finances }
                 if r == .time { r = .finances }
                 if r != route { route = r }
             }
@@ -72,8 +71,10 @@ struct ShellView: View {
             case .missions: MissionsHub(fixed: "list") { MissionsView() }
             case .agenda: MissionsHub(fixed: "cal") { MissionsView() }
             case .team, .updates: SettingsHub()
-            case .clients, .agence: ClientsHub(agence: route == .agence)
-            case .finances, .time, .apps: FinancesHub()
+            case .clients: ClientsHub(agence: false)
+            case .agence: ClientsHub(agence: true)
+            case .finances, .time: FinancesHub()
+            case .apps: AppsStatsView()
             case .derush: DerushView()
             case .tools: ToolsView()
             default: TodayView()
@@ -267,8 +268,9 @@ private struct TopBar: View {
             return [Tab(id: .today, title: "Accueil", icon: "house"),
                     Tab(id: .missions, title: "Missions", icon: "film.stack", badge: data.missions.filter { $0.status == "requested" }.count),
                     Tab(id: .agenda, title: "Agenda", icon: "calendar"),
-                    Tab(id: .clients, title: "Clients", icon: "person.2", badge: agenceBadge),
-                    Tab(id: .finances, title: "Finances", icon: "eurosign.circle")]
+                    Tab(id: .clients, title: "Clients", icon: "person.2"),
+                    Tab(id: .finances, title: "Finances", icon: "eurosign.circle"),
+                    Tab(id: .apps, title: "Marques", icon: "chart.bar")]
         }
         if app.isClient { return [Tab(id: .clientProjects, title: "Projets", icon: "film.stack")] }
         return [Tab(id: .myDashboard, title: "Accueil", icon: "house"),
@@ -280,15 +282,14 @@ private struct TopBar: View {
     /// Onglet allumé : les sous-pages allument leur onglet parent.
     private var active: Route {
         switch route {
-        case .agence: return .clients
-        case .apps, .time: return .finances
+        case .time: return .finances
         default: return route
         }
     }
 
     var body: some View {
-        let iconsOnly = width < 1040
-        let tight = width < 1240
+        let iconsOnly = width < 1200
+        let tight = width < 1380
         HStack(spacing: 10) {
             HStack(spacing: 8) {
                 Text("minima").font(.mh(16)).tracking(-0.4).foregroundStyle(Theme.text)
@@ -308,6 +309,10 @@ private struct TopBar: View {
 
             Spacer(minLength: 8)
 
+            if app.isAdmin {
+                agenceButton
+                Rectangle().fill(Theme.line).frame(width: 1, height: 22)
+            }
             if app.isTeam {
                 TrackerPill()
                 if !app.isClient { toolsButton }
@@ -372,6 +377,34 @@ private struct TopBar: View {
         }
         .buttonStyle(.plain).hoverRow(radius: 17)
         .help(help).accessibilityLabel(help)
+    }
+
+    /// L'Agence Image : son propre bouton, dans sa charte (Playfair, beige et bleu nuit).
+    private var agenceButton: some View {
+        let on = route == .agence
+        return Button { go(.agence) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 3) {
+                Text("agence").font(.agItalic(width < 1140 ? 13.5 : 15))
+                Text("image").font(.agBold(width < 1140 ? 13.5 : 15))
+            }
+            .foregroundStyle(on ? Theme.agBeige : Theme.agNavy)
+            .padding(.horizontal, width < 1140 ? 11 : 15).frame(height: 34)
+            .background {
+                if on { Capsule().fill(Theme.agNavy) } else { AgenceBackground(radius: 17) }
+            }
+            .overlay(alignment: .topTrailing) {
+                if agenceBadge > 0 {
+                    Text("\(agenceBadge)").font(.ms(size: 10.5, weight: .bold)).monospacedDigit()
+                        .foregroundStyle(on ? Theme.agNavy : .white)
+                        .padding(.horizontal, 5).frame(minWidth: 18, minHeight: 18)
+                        .background(on ? Theme.agBeige : Theme.agNavy, in: Capsule())
+                        .offset(x: 5, y: -5)
+                }
+            }
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(agenceBadge > 0 ? "L'Agence Image : \(agenceBadge) reels à assigner" : "L'Agence Image")
     }
 
     /// Outils : Dérush, débit internet, disques, USB.

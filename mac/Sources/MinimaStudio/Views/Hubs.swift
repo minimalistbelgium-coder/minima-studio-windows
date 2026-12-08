@@ -43,14 +43,12 @@ struct FinancesHub: View {
         Group {
             switch tab {
             case "time": TimeView()
-            case "apps": AppsStatsView()
             default: FinancesView()
             }
         }
         .environment(\.pageTabs, AnyView(ChipPicker(selection: $tab, options: [
             .init(value: "money", label: "Finances"),
             .init(value: "time", label: "Temps de montage"),
-            .init(value: "apps", label: "Marques"),
         ])))
     }
 }

@@ -317,13 +317,43 @@ function routesFor() {
   if (isAdmin()) {
     const req = S.missions.filter((m) => m.status === 'requested').length;
     return [['home', 'Accueil', I.home, 0, 0, 1], ['projects', 'Missions', I.film, S.missions.filter((m) => isOpen(m) && m.status !== 'requested').length, req, 1],
-      ['finance', 'Finances', I.euro, 0, 0, 1], ['apps', 'Marques', I.apps, 0, 0, 1], ...derushRoute(), ...toolsRoute(), ['team', 'Réglages', I.team, 0, 0, 1]];
+      ['finance', 'Finances', I.euro, 0, 0, 1], ['apps', 'Marques', I.apps, 0, 0, 1], ['agence', 'Agence Image', I.film, 0, agenceReq().length, 0], ...derushRoute(), ...toolsRoute(), ['team', 'Réglages', I.team, 0, 0, 1]];
   }
   if (isClient()) return [['projects', 'Projets', I.home, 0, S.missions.filter((m) => awaitsClient(m) && m.delivery_url).length, 1], ...(S.me.client_sees_prices ? [['billing', 'Dépenses', I.euro, 0, 0, 1]] : [])];
   return [['home', 'Accueil', I.home, 0, 0, 1], ['projects', 'Missions', I.film, S.missions.filter(isOpen).length, 0, 1], ['earnings', 'Revenus', I.euro, 0, 0, 1], ...derushRoute(), ...toolsRoute()];
 }
 // Dérush : seulement dans l'app PC (le moteur tourne sur l'ordinateur)
 // Outils (débit internet partout ; disques et USB dans l'app PC)
+// L'Agence Image : les reels de l'espace client arrivent en demandes (titre « CLIENT · reel »).
+const AGENCE = 'https://agenceimage.be';
+const agenceClients = () => new Set(S.missions.filter((m) => / · /.test(m.title || '') && m.brief && /espace client Agence Image/.test(m.brief)).map((m) => m.client_id));
+const agenceReq = () => { const c = agenceClients(); return S.missions.filter((m) => m.status === 'requested' && c.has(m.client_id)); };
+let agenceWin = null;
+async function agenceToken() { const { data } = await sb.auth.getSession(); return data?.session?.access_token || null; }
+async function openAgence(path = '') {
+  const t = await agenceToken(); if (!t) return toast('Reconnecte-toi à Minima Studio');
+  const url = `${AGENCE}/espaceclient?admin${path}#minima=${t}`;
+  if (TAURI) { window.__TAURI__.core.invoke('plugin:opener|open_url', { url }).catch(() => toast("Impossible d'ouvrir le navigateur")); return; }
+  agenceWin = window.open(url, 'agence-image');
+  if (!agenceWin) location.href = url;
+}
+// La session Minima dure une heure : l'espace agence en redemande une quand il en a besoin.
+window.addEventListener('message', async (e) => {
+  if (e.origin !== AGENCE || !agenceWin || e.source !== agenceWin || !e.data || e.data.type !== 'minima-need-token') return;
+  const t = await agenceToken(); if (t) agenceWin.postMessage({ type: 'minima-token', token: t }, AGENCE);
+});
+function agencePage() {
+  const c = agenceClients(); const req = agenceReq();
+  const open = S.missions.filter((m) => c.has(m.client_id) && isOpen(m) && m.status !== 'requested');
+  const row = (m) => missionRow(m);
+  return `<div class="card"><h2>L'Agence Image</h2>
+    <p class="lbl" style="margin-top:6px">Clients, scripts, factures, messages et statistiques : tout l'espace client, connecté avec ton compte Minima.</p>
+    <button class="btn pri" data-act="agenceopen" style="margin-top:14px">Ouvrir l'espace agence ↗</button></div>
+  <div class="card" style="margin-top:14px"><div class="lbl">Reels à lancer</div>
+    <p class="lbl" style="margin:6px 0 10px">Chaque reel prévu dans l'espace client arrive ici. Ouvre-le pour fixer le budget et choisir le monteur : le prix habituel est proposé.</p>
+    ${req.length ? req.map(row).join('') : '<div class="empty">Aucun reel en attente.</div>'}</div>
+  ${open.length ? `<div class="card" style="margin-top:14px"><div class="lbl">En cours</div>${open.map(row).join('')}</div>` : ''}`;
+}
 const toolsRoute = () => (window.MSTools ? [['tools', 'Outils', I.gauge, 0, 0, 0]] : []);
 const derushRoute = () => (window.MSDerush ? [['derush', 'Dérush', I.cut, 0, 0, 0]] : []);
 
@@ -757,6 +787,7 @@ function page() {
     case 'team': return teamPage();
     case 'derush': return window.MSDerush ? window.MSDerush.page() : '';
     case 'tools': return window.MSTools ? window.MSTools.page() : '';
+    case 'agence': return isAdmin() ? agencePage() : '';
     case 'apps': if (!isAdmin()) return ''; if (!S.apps && !S.appsLoading) queueMicrotask(() => loadApps()); return appsPage();
     default: return '';
   }
@@ -2279,6 +2310,7 @@ async function setStatus(m, s) {
   await offerNotifyClient(m, s);
 }
 const ACTIONS = {
+  agenceopen() { openAgence(); },
   async panelcode() {
     const { data, error } = await sb.rpc('create_premiere_code'); if (error) return toast('Impossible de créer le code');
     S.panelCode = data; renderSheet(true);

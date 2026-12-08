@@ -234,7 +234,10 @@ struct BrandBar: View {
     var height: CGFloat = 4
     var body: some View {
         HStack(spacing: 0) {
-            Theme.brandY; Theme.brandR; Theme.brandV; Theme.brandG
+            Theme.brandY
+            Theme.brandR
+            Theme.brandV
+            Theme.brandG
         }
         .frame(width: width, height: height)
         .clipShape(Capsule())

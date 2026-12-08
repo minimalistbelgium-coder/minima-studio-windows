@@ -332,6 +332,16 @@ function routesFor() {
 // Onglet du haut qui s'allume pour la page affichée (les sous-pages allument leur onglet parent).
 const activeTab = () => (S.route === 'projects' && S.projView === 'cal' ? 'agenda' : S.route);
 // Sous-onglets en haut de page (Clients : Minimalist / Agence Image ; Finances : Finances / Marques).
+// Petit logo de chargement Minima (le même qu'à l'ouverture), pour tous les chargements.
+const LOADER = (txt = '') => `<div class="mload" role="status" aria-live="polite"><span class="mload-w"><b>minima</b><i class="cbar"><i></i><i></i><i></i><i></i></i></span>${txt ? `<span class="lbl">${esc(txt)}</span>` : ''}</div>`;
+// Chargement en arrière-plan (requêtes réseau en cours depuis plus de 0,4 s) : petit logo dans le coin.
+(function netLoader() {
+  let n = 0, t = null; const el = document.createElement('div'); el.className = 'mload-float'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = '<span class="mload-w"><b>minima</b><i class="cbar"><i></i><i></i><i></i><i></i></i></span>';
+  const upd = () => { clearTimeout(t); if (n > 0) t = setTimeout(() => { if (document.querySelector('.mload, .splash')) return; if (!el.isConnected) document.body.appendChild(el); el.classList.add('on'); }, 400); else el.classList.remove('on'); };
+  const f0 = window.fetch.bind(window);
+  window.fetch = (...a) => { const u = String(a[0]?.url || a[0] || ''); const quiet = window.__msQuiet > 0 || /realtime|\/presence|heartbeat|\.woff2|\/fonts\//.test(u); if (!quiet) { n++; upd(); } return f0(...a).finally(() => { if (!quiet) { n = Math.max(0, n - 1); upd(); } }); };
+})();
 function subSeg(items) { return `<div class="seg subseg" style="margin-bottom:16px">${items.map(([k, t]) => `<button class="${S.route === k ? 'on' : ''}" data-go="${k}">${t}</button>`).join('')}</div>`; }
 // Clients : d'abord la liste, puis la fiche du client (missions ou reels, factures, statistiques).
 function clientRows(ids) {
@@ -1758,7 +1768,7 @@ function teamPage() {
         return `<div class="item" role="button" tabindex="0" data-client-open="${c.id}"><span class="dot" style="background:${clientColor(c)};width:12px;height:12px"></span><div class="grow"><div class="t">${esc(c.name)}</div><div class="s">${ms.filter((m) => isOpen(m)).length} en cours · ${ms.length} au total · ${acc ? `${acc} accès à l'espace client` : "pas encore d'accès client"}</div></div><span class="lbl">Modifier</span></div>`; }).join('') || '<div class="empty">Aucun client.</div>'}</div></div>`;
   } else if (S.teamTab === 'connect') {
     if (!S.apps && !S.appsLoading) queueMicrotask(() => loadApps());
-    body = S.apps ? connectCard() : '<div class="card"><div class="empty">Chargement des connexions…</div></div>';
+    body = S.apps ? connectCard() : `<div class="card">${LOADER('Chargement des connexions')}</div>`;
   } else if (S.teamTab === 'account') {
     body = `<div style="max-width:640px">${accountBody()}</div>`;
   } else if (S.teamTab === 'settings') {
@@ -1920,7 +1930,7 @@ function commentsCard(m) {
   return `<div class="card"><div class="card-head" style="margin-bottom:8px"><h2>Échanges</h2>
       ${team ? `<div class="seg mini" role="tablist" aria-label="Fil de discussion"><button role="tab" aria-selected="${aud === 'all'}" class="${aud === 'all' ? 'on' : ''}" data-thread="${m.id}:all">Avec le client${count('all') ? ` · ${count('all')}` : ''}</button><button role="tab" aria-selected="${aud === 'team'}" class="${aud === 'team' ? 'on' : ''}" data-thread="${m.id}:team">Équipe${count('team') ? ` · ${count('team')}` : ''}</button></div>` : ''}</div>
     ${team ? `<p class="lbl" style="margin:0 0 8px">${esc(seenBy)}</p>` : ''}
-    ${list == null ? '<div class="empty">Chargement…</div>' : list.map((c) => `<div class="msg ${c.author === S.me.id ? 'me' : ''}"><div class="row" style="gap:8px"><b style="font-size:13px">${esc(who(c))}</b>${tag(c)}<span class="lbl" style="font-size:11.5px">${relative(d(c.created_at))}</span>${canDel(c) ? `<button class="x sm msg-del" data-act="delcomment" data-id="${c.id}" data-m="${m.id}" aria-label="Supprimer ce message" title="Supprimer ce message">×</button>` : ''}</div><div class="msg-b">${esc(c.body)}</div></div>`).join('') || `<div class="empty">${aud === 'team' ? 'Aucun message d\'équipe pour l\'instant.' : 'Aucun message pour l\'instant.'}</div>`}
+    ${list == null ? LOADER() : list.map((c) => `<div class="msg ${c.author === S.me.id ? 'me' : ''}"><div class="row" style="gap:8px"><b style="font-size:13px">${esc(who(c))}</b>${tag(c)}<span class="lbl" style="font-size:11.5px">${relative(d(c.created_at))}</span>${canDel(c) ? `<button class="x sm msg-del" data-act="delcomment" data-id="${c.id}" data-m="${m.id}" aria-label="Supprimer ce message" title="Supprimer ce message">×</button>` : ''}</div><div class="msg-b">${esc(c.body)}</div></div>`).join('') || `<div class="empty">${aud === 'team' ? 'Aucun message d\'équipe pour l\'instant.' : 'Aucun message pour l\'instant.'}</div>`}
     <form data-comment="${m.id}" data-aud="${aud}" style="display:flex;gap:8px;margin-top:12px"><input class="in" name="body" placeholder="${aud === 'team' ? 'Message à l\'équipe…' : 'Écrire un message…'}" aria-label="Message" style="min-height:42px" autocomplete="off"><button class="btn" type="submit" style="min-height:42px">Envoyer</button></form></div>`;
 }
 function versionsList(m, skipLast) {
@@ -2479,7 +2489,7 @@ function postsCard(compact) {
       <span class="post-st" style="--s:${sc}">${esc(r.status)}</span></button>`;
   };
   const head = `<div class="card-head flat"><h2>Prochaines publications</h2>${late.length ? pill(`${late.length} pas encore vu${late.length > 1 ? 's' : ''} en ligne`, '#C9A400') : ''}${compact ? `<button class="link-btn" ${jump('apps', 'apps-sched')}>Tout le programme</button>` : ''}</div>`;
-  const body = S.posts === undefined && !S.apps?.sched ? '<div class="lbl">Chargement du programme…</div>'
+  const body = S.posts === undefined && !S.apps?.sched ? LOADER('Chargement du programme')
     : list.length ? `<div class="post-strip">${list.map(tile).join('')}</div>` : '<div class="lbl">Rien de programmé pour l\'instant.</div>';
   return `<div class="card posts-card">${head}${body}</div>`;
 }
@@ -2573,7 +2583,7 @@ function appsPage() {
   const right = `<button class="btn" data-act="appsrefresh" ${S.appsLoading ? 'disabled' : ''}>${S.appsLoading ? 'Chargement…' : 'Actualiser'}</button>`;
   const tab = S.appsTab || 'summary';
   const tabs = `<div class="tabs-bar" role="tablist">${[['summary', 'Résumé'], ['apps', 'Apps'], ['pubs', 'Publications'], ['site', 'Sites']].map(([k, l]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-set="appsTab:${k}">${l}</button>`).join('')}</div>`;
-  if (!A) return `${header('Comment vont tes apps, tes comptes et ton site', 'Marques', right)}${tabs}<div class="tab-body" key="${tab}">${tab === 'pubs' ? `${postCalendar()}${postsCard(false)}<div id="apps-sched">${schedSection()}</div>` : '<div class="card"><div class="empty">Chargement des statistiques…</div></div>'}</div>`;
+  if (!A) return `${header('Comment vont tes apps, tes comptes et ton site', 'Marques', right)}${tabs}<div class="tab-body" key="${tab}">${tab === 'pubs' ? `${postCalendar()}${postsCard(false)}<div id="apps-sched">${schedSection()}</div>` : `<div class="card">${LOADER('Chargement des statistiques')}</div>`}</div>`;
   const dl30 = store ? store.apps.reduce((a, x) => a + x.downloads, 0) : null;
   const proc30 = store ? store.apps.reduce((o, x) => { Object.entries(x.proceeds).forEach(([c, v]) => { o[c] = (o[c] || 0) + v; }); return o; }, {}) : null;
   const tiles = `<div class="grid">
@@ -3160,8 +3170,10 @@ let syncing = false;
 async function sync() {
   if (!S.me || !S.me.active || S.me.role === 'none' || syncing) return;
   syncing = true;
+  // Synchro de fond toutes les 30 s : silencieuse (pas de logo de chargement).
+  window.__msQuiet = (window.__msQuiet || 0) + 1;
   try { await loadAll(); softRender(); } catch (err) { console.warn(err); }
-  syncing = false;
+  window.__msQuiet--; syncing = false;
 }
 function goLive() {
   if (S.channel) sb.removeChannel(S.channel);

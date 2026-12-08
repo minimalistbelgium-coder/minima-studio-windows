@@ -1218,3 +1218,17 @@ main{max-width:1320px;width:100%;margin:0 auto;padding:22px 28px 60px}
 @media (max-width:1140px){.tn-ag{padding:0 11px}.tn-ag i,.tn-ag b{font-size:13.5px}}
 .acc-theme{display:none}
 @media (max-width:1180px){.topnav{gap:3px}.topnav .tn-sep{margin:0 2px!important}.topnav .tgl{display:none}.acc-theme{display:flex}.topnav .tn-tabs .nav{padding-left:9px;padding-right:9px}.tn-ag{padding:0 10px}}
+/* Logo de chargement Minima : « minima » et la petite barre aux 4 couleurs qui se remplit en boucle */
+.mload{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:34px 10px}
+.mload-w{display:inline-flex;flex-direction:column;align-items:center;gap:7px;animation:mlBreath 1.6s ease-in-out infinite}
+.mload-w b{font-family:var(--fh);font-weight:700;font-size:19px;letter-spacing:-.02em;color:var(--text)}
+.mload-w .cbar{display:flex;width:40px;height:4px;border-radius:99px;overflow:hidden}
+.mload-w .cbar i{flex:1;transform-origin:left;animation:mlFill 1.6s cubic-bezier(.2,.8,.2,1) infinite}
+.mload-w .cbar i:nth-child(1){background:#FFE600}.mload-w .cbar i:nth-child(2){background:#FF1A1A;animation-delay:.12s}.mload-w .cbar i:nth-child(3){background:#6F5FBF;animation-delay:.24s}.mload-w .cbar i:nth-child(4){background:#064F00;animation-delay:.36s}
+@keyframes mlFill{0%{transform:scaleX(0)}45%,75%{transform:scaleX(1)}100%{transform:scaleX(0);transform-origin:right}}
+@keyframes mlBreath{50%{opacity:.75}}
+.mload-float{position:fixed;right:18px;bottom:18px;z-index:80;padding:10px 14px;border-radius:16px;background:color-mix(in srgb,var(--card) 88%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--glass-edge);box-shadow:0 10px 30px rgba(10,10,10,.14);opacity:0;transform:translateY(8px) scale(.96);transition:opacity .2s,transform .2s;pointer-events:none}
+.mload-float.on{opacity:1;transform:none}
+.mload-float .mload-w b{font-size:13px}.mload-float .mload-w .cbar{width:28px;height:3px}
+@media (max-width:820px){.mload-float{bottom:86px}}
+@media (prefers-reduced-motion:reduce){.mload-w,.mload-w .cbar i{animation:none}}

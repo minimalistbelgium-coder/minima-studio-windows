@@ -2194,9 +2194,33 @@ async function loadApps(refresh = false) {
   S.appsLoading = false; if (S.route === 'apps') render();
 }
 const nfmt = (n) => Math.round(n || 0).toLocaleString('fr-BE');
-function miniBars(list, val, label) {
-  const max = Math.max(1, ...list.map(val));
-  return `<div class="mini-bars">${list.map((x) => `<span style="height:${Math.max(3, (100 * val(x)) / max)}%" title="${esc(label(x))}"></span>`).join('')}</div>`;
+// Graphique en barres lisible : 30 jours complets (les jours vides comptent), axe des valeurs, dates,
+// résumé (total, moyenne, pic, tendance) et infobulle au survol avec la date et la valeur exacte.
+function miniBars(list, val, label, unit = '', opts = {}) {
+  const pts = (list || []).map((x) => ({ d: x.d, v: Number(val(x)) || 0 }));
+  let series = pts;
+  if (pts.length && pts.every((x) => /^\d{4}-\d{2}-\d{2}$/.test(x.d || ''))) {
+    const m = new Map(pts.map((x) => [x.d, x.v]));
+    const end = opts.end ? fromYmd(opts.end) : fromYmd(pts.map((x) => x.d).sort().slice(-1)[0] > ymd(new Date()) ? pts.map((x) => x.d).sort().slice(-1)[0] : ymd(new Date()));
+    const n = opts.days || Math.max(30, pts.length);
+    series = Array.from({ length: n }, (_, i) => { const x = new Date(end); x.setDate(end.getDate() - (n - 1 - i)); const k = ymd(x); return { d: k, v: m.get(k) || 0 }; });
+    // Suivi récent (ex. un site mis en ligne il y a 2 jours) : on montre à partir du premier jour suivi, sur 14 jours minimum.
+    const first = series.findIndex((x) => x.v > 0);
+    if (first > series.length / 2) { opts.since = series[first].d; series = series.slice(Math.min(first, series.length - 14)); }
+  }
+  if (!series.length) return '<div class="empty">Pas encore de données.</div>';
+  const vals = series.map((x) => x.v); const total = vals.reduce((a, b) => a + b, 0);
+  const max = Math.max(...vals); const peakI = vals.indexOf(max);
+  const step = (m) => { if (m <= 5) return Math.max(1, Math.ceil(m)); const p = 10 ** Math.floor(Math.log10(m)); const f = m / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+  const top = step(max || 1);
+  const half = Math.floor(series.length / 2); const a1 = vals.slice(0, half).reduce((a, b) => a + b, 0), a2 = vals.slice(half).reduce((a, b) => a + b, 0);
+  const trend = a1 >= 5 ? Math.round(((a2 - a1) / a1) * 100) : null;
+  const fd = (k) => { const x = fromYmd(k); return x.toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }).replace('.', ''); };
+  const u = (n) => (unit ? ` ${unit}${n > 1 && !/s$/.test(unit) ? 's' : ''}` : '');
+  const bars = series.map((x, i) => `<span class="cb${i === series.length - 1 ? ' last' : ''}${i === peakI && max > 0 ? ' peak' : ''}" style="--h:${max ? Math.max(x.v ? 2 : 0, (x.v / top) * 100) : 0}%" data-cb="${esc(x.d ? `${cap(fromYmd(x.d).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${nfmt(x.v)}${u(x.v)}` : label(list[i]))}" tabindex="0">${i === peakI && max > 0 ? `<em>${nfmt(max)}</em>` : ''}</span>`).join('');
+  const ticks = series.map((x, i) => (i === series.length - 1 || ((series.length - 1 - i) % 7 === 0) || (i === 0 && (series.length - 1) % 7 > 2)) && x.d ? `<span style="left:${((i + 0.5) / series.length) * 100}%">${esc(fd(x.d))}</span>` : '').join('');
+  const sum = opts.noSummary ? '' : `<div class="cb-sum"><span><b>${nfmt(total)}</b>${u(total)} au total</span><span><b>${nfmt(Math.round((total / series.length) * 10) / 10)}</b> par jour en moyenne</span>${max ? `<span>Pic : <b>${nfmt(max)}</b> le ${esc(fd(series[peakI].d || ''))}</span>` : ''}${trend != null ? `<span class="${trend >= 0 ? 'up' : 'down'}">${trend >= 0 ? '▲' : '▼'} ${Math.abs(trend)} % sur les ${series.length - half} derniers jours</span>` : ''}${opts.since ? `<span>Suivi depuis le ${esc(fd(opts.since))}</span>` : ''}</div>`;
+  return `${sum}<div class="cbars${opts.small ? ' sm' : ''}"><div class="cb-y"><span>${nfmt(top)}</span><span>${nfmt(top / 2)}</span><span>0</span></div><div class="cb-plot"><i class="g" style="top:0"></i><i class="g" style="top:calc((100% - 20px) / 2)"></i><div class="cb-bars">${bars}</div><div class="cb-x">${ticks}</div></div></div>`;
 }
 const topList = (list, fmt = (k) => k) => (list || []).length ? `<div class="kv-list">${list.map((x) => `<div class="kv"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(fmt(x.k))}</span><span class="mono">${nfmt(x.n)}</span></div>`).join('')}</div>` : '<div class="lbl">Pas encore de données.</div>';
 // Revenus App Store en euros si possible (sinon dans chaque devise)
@@ -2244,7 +2268,7 @@ function phBlock(name) {
       ${tile('Fidélité', ret, a.cohort ? `revenus après 7 j (${nfmt(a.back)} sur ${nfmt(a.cohort)})` : 'pas encore assez de recul')}
       ${tile('Installations', nfmt(a.installs), 'premières ouvertures')}
     </div>
-    ${a.days.length > 1 ? `<div class="lbl" style="margin:12px 0 4px">Utilisateurs actifs par jour</div>${miniBars(a.days, (x) => x.n, (x) => `${x.d} : ${x.n}`)}` : ''}
+    ${a.days.length > 1 ? `<div class="lbl" style="margin:12px 0 4px">Utilisateurs actifs par jour</div>${miniBars(a.days, (x) => x.n, (x) => `${x.d} : ${x.n}`, 'utilisateur')}` : ''}
     <div class="ph-lists">${list('Écrans les plus vus', a.screens)}${list('Actions', a.actions)}${list('Versions', a.versions.map((v) => ({ k: `v${v.k}`, n: v.n })))}</div></div>`;
 }
 function connectCard() {
@@ -2305,7 +2329,7 @@ function storeDetail(a) {
   const top = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => ({ k, n }));
   const color = /agora/i.test(a.name) ? '#6F5FBF' : /clap|minimatime/i.test(a.name) ? '#C9A400' : '#6F5FBF';
   return `<div class="store-app" style="--c:${color}"><div class="row" style="gap:10px;align-items:center">${a.icon ? `<img class="store-ic" src="${esc(a.icon)}" alt="" loading="lazy">` : ''}<div style="min-width:0;flex:1"><b>${esc(appName(a.name))}</b><div class="lbl">${a.version ? `Version ${esc(a.version)}${a.released ? ` · ${esc(dshort(d(a.released)))}` : ''}` : ''}${a.url ? ` · <a href="${esc(a.url)}" target="_blank" rel="noopener">App Store</a>` : ''}</div></div><div style="text-align:right"><div class="mono" style="font-size:18px;font-weight:700">${nfmt(a.downloads)}</div><div class="lbl">téléch. 30 j</div></div></div>
-    ${miniBars(a.daily || [], (x) => x.n, (x) => `${x.d} : ${x.n}`)}
+    ${miniBars(a.daily || [], (x) => x.n, (x) => `${x.d} : ${x.n}`, 'téléchargement', { small: true, end: S.apps?.store?.lastDay })}
     <div class="site-cols"><div><div class="sub-h" style="padding-left:0">Pays</div>${topList(top(a.countries), (k) => COUNTRY[k] || k)}</div><div><div class="sub-h" style="padding-left:0">Appareils</div>${topList(top(a.devices))}</div><div><div class="sub-h" style="padding-left:0">En plus</div><div class="kv-list"><div class="kv"><span>Retéléchargements</span><span class="mono">${nfmt(a.redownloads)}</span></div><div class="kv"><span>Mises à jour</span><span class="mono">${nfmt(a.updates)}</span></div><div class="kv"><span>Achats et abonnements</span><span class="mono">${nfmt(a.iapUnits)}</span></div></div></div></div></div>`;
 }
 // ---------- Programme de publication Instagram ----------
@@ -2561,7 +2585,7 @@ function appsPage() {
     ${(() => { const sub = A?.subs?.ok ? A.subs : null; const paid = sub ? sub.plans.reduce((a, p) => a + p.paid, 0) : null; const trial = sub ? sub.plans.reduce((a, p) => a + p.trial, 0) : 0; return stat('Abonnements actifs', sub ? nfmt(paid) : '–', sub ? `${trial ? `+ ${nfmt(trial)} en essai` : 'App Store'}` : 'App Store à connecter', sub ? 'var(--muted)' : '#C9A400', sub ? '' : 'data-jump="apps#apps-connect"'); })()}
   </div>`;
   const revenue = store ? `<div class="card" style="margin-top:16px"><div class="card-head" style="padding:0 0 10px"><h2>App Store · 30 derniers jours</h2><span class="lbl">Revenus nets ${esc(procText(proc30))}${store.lastDay ? ` · dernier rapport Apple : ${esc(dshort(fromYmd(store.lastDay)))}` : ''}</span></div>
-    ${miniBars(store.daily, (x) => x.n, (x) => `${x.d} : ${x.n} téléchargement${x.n > 1 ? 's' : ''}`)}
+    ${miniBars(store.daily, (x) => x.n, (x) => `${x.d} : ${x.n}`, 'téléchargement', { end: store.lastDay })}
     <div class="store-apps">${store.apps.filter((a) => a.appleId).sort((a, b) => b.downloads - a.downloads).map(storeDetail).join('') || '<div class="lbl">Aucune vente sur la période.</div>'}</div></div>` : '';
   const apps = base ? `<div class="apps-grid">
     ${appCard('FastSign', '#6F5FBF', 'FastSign', { total: base.users.total, new30: base.users.new30, active7: base.users.active7, active30: base.users.active30 }, [nfmt(base.fastsign.signatures30 || 0), `signature(s) · ${nfmt(base.fastsign.projects30 || 0)} projet(s)`])}
@@ -2572,11 +2596,11 @@ function appsPage() {
   const siteKey = S.siteSel === 'ag' ? 'ag' : 'mb'; const cur = siteKey === 'ag' ? agsite : site;
   const siteSeg = `<div class="seg" style="margin-bottom:14px"><button class="${siteKey === 'mb' ? 'on' : ''}" data-set="siteSel:mb">minimalistbelgium.com</button><button class="${siteKey === 'ag' ? 'on' : ''}" data-set="siteSel:ag">agenceimage.be</button></div>`;
   const siteCard = cur ? `${siteSeg}<div class="card${siteKey === 'ag' ? ' ag-site' : ''}"><div class="card-head" style="padding:0 0 10px"><h2 class="h2t" style="--c:${siteKey === 'ag' ? '#253244' : 'var(--v)'}">${siteKey === 'ag' ? 'agenceimage.be' : 'minimalistbelgium.com'} · 30 jours</h2><span class="lbl">${nfmt(cur.days.reduce((a, x) => a + x.visits, 0))} visites · ${nfmt(cur.days.reduce((a, x) => a + x.views, 0))} pages vues · 7 derniers jours : ${nfmt(cur.week?.visits || 0)} visites</span></div>
-    ${cur.days.length ? miniBars(cur.days, (x) => x.visits, (x) => `${x.d} : ${x.visits} visites`) : '<div class="empty">Pas encore de visite enregistrée.</div>'}
+    ${cur.days.length ? miniBars(cur.days, (x) => x.visits, (x) => `${x.d} : ${x.visits}`, 'visite') : '<div class="empty">Pas encore de visite enregistrée.</div>'}
     <div class="site-cols"><div><div class="sub-h" style="padding-left:0">Pages les plus vues</div>${topList(cur.pages, (k) => (k === '/' ? 'Accueil' : k))}</div><div><div class="sub-h" style="padding-left:0">Pays</div>${topList(cur.countries)}</div><div><div class="sub-h" style="padding-left:0">Provenance</div>${topList(cur.refs)}</div></div></div>`
     : (site || agsite ? `${siteSeg}<div class="card"><div class="empty">${esc((siteKey === 'ag' ? A?.agsite?.error : A?.site?.error) || 'Statistiques indisponibles pour ce site.')}</div></div>` : '');
-  const dlCard = store ? `<div class="card"><div class="card-head flat"><h2>Téléchargements · 30 jours</h2><span class="lbl">${nfmt(dl30)} au total${store.lastDay ? ` · dernier rapport Apple : ${esc(dshort(fromYmd(store.lastDay)))}` : ''}</span></div>${miniBars(store.daily, (x) => x.n, (x) => `${x.d} : ${x.n} téléchargement${x.n > 1 ? 's' : ''}`)}</div>` : '';
-  const visCard = site ? `<div class="card"><div class="card-head flat"><h2>Visites du site · 30 jours</h2><span class="lbl">${nfmt(site.days.reduce((a, x) => a + x.visits, 0))} visites</span></div>${miniBars(site.days, (x) => x.visits, (x) => `${x.d} : ${x.visits} visites`)}</div>` : '';
+  const dlCard = store ? `<div class="card"><div class="card-head flat"><h2>Téléchargements · 30 jours</h2><span class="lbl">${nfmt(dl30)} au total${store.lastDay ? ` · dernier rapport Apple : ${esc(dshort(fromYmd(store.lastDay)))}` : ''}</span></div>${miniBars(store.daily, (x) => x.n, (x) => `${x.d} : ${x.n}`, 'téléchargement', { end: store.lastDay, noSummary: false })}</div>` : '';
+  const visCard = site ? `<div class="card"><div class="card-head flat"><h2>minimalistbelgium.com · 30 jours</h2><span class="lbl">${nfmt(site.days.reduce((a, x) => a + x.visits, 0))} visites</span></div>${miniBars(site.days, (x) => x.visits, (x) => `${x.d} : ${x.visits}`, 'visite')}</div>` : '';
   let body;
   if (tab === 'apps') body = `${apps}${subsCard()}${revenue}`;
   else if (tab === 'pubs') body = `${postCalendar()}${postsCard(false)}<div id="apps-sched">${schedSection()}</div><div id="apps-ig">${igSection()}</div>`;

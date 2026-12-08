@@ -1,6 +1,6 @@
 [package]
 name = "minima-studio"
-version = "1.5.35"
+version = "1.5.36"
 description = "Minima Studio pour Windows"
 authors = ["Minimalist Belgium"]
 edition = "2021"

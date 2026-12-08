@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><title>Chrono</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@500&display=swap">
+<style>@font-face{font-family:Satoshi;src:url(/fonts/Satoshi-500.woff2) format("woff2");font-weight:400 600;font-display:swap}@font-face{font-family:Satoshi;src:url(/fonts/Satoshi-700.woff2) format("woff2");font-weight:700;font-display:swap}</style>
 <style>
 /* Mini chrono : mêmes couleurs que l'app, en sombre ou en clair */
-:root{--card:#131417;--brd:rgba(255,255,255,.1);--text:#EDEEF0;--muted:#8F929A;--chip:rgba(255,255,255,.06);--btn:#1F2025;--green:#3DD68C;--amber:#F5A524;--spec:inset 0 1px 0 rgba(255,255,255,.1)}
-:root[data-theme="light"]{--card:#F7F8FB;--brd:rgba(17,24,39,.12);--text:#12141A;--muted:#5F6676;--chip:rgba(17,24,39,.05);--btn:#FFFFFF;--green:#0A8050;--amber:#A85D00;--spec:inset 0 1px 0 #fff}
-html,body{margin:0;height:100%;background:transparent;font-family:'Geist',system-ui,sans-serif;color:var(--text);user-select:none;overflow:hidden}
+:root{--card:#F5F4F0;--brd:rgba(10,10,10,.1);--text:#0A0A0A;--muted:#5E5C57;--chip:rgba(10,10,10,.05);--btn:#FFFFFF;--green:#1F8A4C;--amber:#C9A400;--spec:inset 0 1px 0 #fff}
+:root[data-theme="dark"]{--card:#141414;--brd:rgba(255,255,255,.1);--text:#F5F4F0;--muted:#9A978F;--chip:rgba(255,255,255,.06);--btn:#1E1E1E;--green:#1F8A4C;--amber:#E0C200;--spec:inset 0 1px 0 rgba(255,255,255,.1)}
+html,body{margin:0;height:100%;background:transparent;font-family:'Satoshi',system-ui,sans-serif;color:var(--text);user-select:none;overflow:hidden}
 .box{height:100%;box-sizing:border-box;background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;cursor:grab;box-shadow:var(--spec);transition:background-color .3s,border-color .3s,color .3s}
 .head{display:flex;align-items:center;gap:8px}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0}
@@ -14,7 +14,7 @@ html,body{margin:0;height:100%;background:transparent;font-family:'Geist',system
 button{background:var(--btn);border:1px solid var(--brd);color:var(--muted);border-radius:8px;width:26px;height:24px;cursor:pointer;font-size:13px;transition:color .15s,transform .15s}
 button:hover{color:var(--text)}
 button:active{transform:scale(.94)}
-.clock{font-family:'Geist Mono',ui-monospace,Consolas,monospace;font-size:30px;font-weight:500;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.clock{font-family:'Satoshi',system-ui,sans-serif;font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .clock.run{color:var(--green)}
 .stats{display:flex;gap:6px}
 .stats div{flex:1;min-width:0;background:var(--chip);border-radius:8px;padding:4px 8px}
@@ -34,10 +34,10 @@ button:active{transform:scale(.94)}
 <script>
 const eur = (n) => new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
 const clock = (sec) => { sec = Math.floor(sec); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return [h, m, s].map((x) => String(x).padStart(2, '0')).join(':'); };
-// Même thème que la grande fenêtre : choix mémorisé, sinon celui du système.
+// Même thème que la grande fenêtre : choix mémorisé, sinon le crème.
 function applyTheme() {
-  let t = null; try { t = localStorage.getItem('msTheme'); } catch {}
-  if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  let t = null; try { t = localStorage.getItem('msTheme2'); } catch {}
+  if (t !== 'light' && t !== 'dark') t = 'light';
   if (document.documentElement.dataset.theme !== t) document.documentElement.dataset.theme = t;
 }
 function draw() {

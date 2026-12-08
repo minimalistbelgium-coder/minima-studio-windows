@@ -79,9 +79,9 @@ function dialog({ title, body = '', ok = 'Confirmer', cancel = 'Annuler', danger
 }
 
 const STATUS = {
-  requested: ['Demande', '#F472B6'], assigned: ['Assignée', '#8B8D94'], editing: ['En montage', '#C6FF00'],
-  v1_delivered: ['V1 livrée', '#2DD4BF'], revisions: ['Retouches', '#F5A524'], fix_delivered: ['Corrections livrées', '#C084FC'],
-  validated: ['Validée', '#3DD68C'], paid: ['Client payé', '#8B8D94'],
+  requested: ['Demande', '#E0C200'], assigned: ['Assignée', '#8B8D94'], editing: ['En montage', '#1F8A4C'],
+  v1_delivered: ['V1 livrée', '#6F5FBF'], revisions: ['Retouches', '#FF1A1A'], fix_delivered: ['Corrections livrées', '#6F5FBF'],
+  validated: ['Validée', '#064F00'], paid: ['Client payé', '#8B8D94'],
 };
 const CLIENT_STATUS = {
   requested: 'Demande envoyée', assigned: 'Projet lancé', editing: 'En montage', v1_delivered: 'À valider',
@@ -119,8 +119,8 @@ const isClient = () => S.me?.role === 'client' && S.me.active;
 const isEditor = () => S.me?.role === 'editor' && S.me.active;
 const team = () => S.profiles.filter((p) => p.active && (p.role === 'editor' || p.role === 'admin'));
 const isMine = (m) => memberIds(m.id).includes(S.me.id);
-const AV = ['#A78BFA', '#34D399', '#F5A524', '#F472B6', '#2DD4BF', '#4C8DFF'];
-const COLORS = ['#F472B6', '#2DD4BF', '#F5A524', '#A78BFA', '#34D399', '#4C8DFF', '#FB7185', '#FACC15'];
+const AV = ['#6F5FBF', '#1F8A4C', '#C9A400', '#E0C200', '#6F5FBF', '#6F5FBF'];
+const COLORS = ['#6F5FBF', '#E0C200', '#FF1A1A', '#064F00', '#0A0A0A', '#8B8D94', '#5A4BAA', '#B8860B'];
 function avatar(p, size = 26) {
   if (!p) return '';
   const ini = (p.full_name || p.email || '?').split(/\s+/).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
@@ -193,9 +193,9 @@ function payState(m, u) {
   if (!mo) return ['Pas encore livrée', '#8B8D94', 'payée avec la facture du mois de sa livraison'];
   const st = statement(u, mo);
   if (!st.rows.some((r) => r.m.id === m.id && r.amount > 0)) return null;
-  if (st.pay && st.rest <= 0.01) return ['Payée', '#3DD68C', `le ${paidDay(st.pay)}`];
-  if (st.pay) return ['Payée en partie', '#F5A524', `facture ${deMois(mo)}`];
-  return ['Pas encore payée', '#F5A524', `facture ${deMois(mo)}${st.sent ? ' · envoyée' : ''}`];
+  if (st.pay && st.rest <= 0.01) return ['Payée', '#1F8A4C', `le ${paidDay(st.pay)}`];
+  if (st.pay) return ['Payée en partie', '#C9A400', `facture ${deMois(mo)}`];
+  return ['Pas encore payée', '#C9A400', `facture ${deMois(mo)}${st.sent ? ' · envoyée' : ''}`];
 }
 // Prix habituels des missions récurrentes (LRDP, COVER, HTAG…) : les plus fréquents des dernières missions de la série.
 const seriesKey = (t) => { const k = (String(t || '').toUpperCase().split(/[\s\-–:·#]+/).filter(Boolean)[0] || ''); return k.length >= 2 ? k : ''; };
@@ -304,6 +304,9 @@ const I = {
   copy: svg('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>'),
   trash: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
   apps: svg('<rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 13.5v7.5M13.5 17.25H21"/>'),
+  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+  tools: svg('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>'),
+  chev: svg('<path d="m6 9 6 6 6-6"/>'),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   left: svg('<path d="M15 5l-7 7 7 7"/>'),
   right: svg('<path d="M9 5l7 7-7 7"/>'),
@@ -312,15 +315,35 @@ const small = (ic) => ic.replace('<svg', '<svg width="16" height="16"');
 const NEW_BTN = `<button class="btn pri" data-act="newmission">${small(I.plus)}Nouvelle mission</button>`;
 
 const unread = () => S.notifs.filter((n) => !n.read_at).length;
-// [clé, titre, icône, compteur, pastille, visible dans la barre du téléphone]
+// [clé, titre, icône, compteur, pastille, visible dans la barre du téléphone, place : 'tab' en haut, 'icon' à droite, '' caché (sous-page)]
 function routesFor() {
   if (isAdmin()) {
     const req = S.missions.filter((m) => m.status === 'requested').length;
-    return [['home', 'Accueil', I.home, 0, 0, 1], ['projects', 'Missions', I.film, S.missions.filter((m) => isOpen(m) && m.status !== 'requested').length, req, 1],
-      ['finance', 'Finances', I.euro, 0, 0, 1], ['apps', 'Marques', I.apps, 0, 0, 1], ['agence', 'Agence Image', I.film, 0, agenceReq().length, 0], ...derushRoute(), ...toolsRoute(), ['team', 'Réglages', I.team, 0, 0, 1]];
+    return [['home', 'Accueil', I.home, 0, 0, 1, 'tab'], ['projects', 'Missions', I.film, 0, req, 1, 'tab'], ['agenda', 'Agenda', I.cal, 0, 0, 0, 'tab'],
+      ['clients', 'Clients', I.team, 0, agenceReq().length, 0, 'tab'], ['finance', 'Finances', I.euro, 0, 0, 1, 'tab'],
+      ['apps', 'Marques', I.apps, 0, 0, 0, ''], ['agence', 'Agence Image', I.film, 0, 0, 0, ''], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), '']),
+      ['team', 'Réglages', I.gear, 0, 0, 1, 'icon']];
   }
-  if (isClient()) return [['projects', 'Projets', I.home, 0, S.missions.filter((m) => awaitsClient(m) && m.delivery_url).length, 1], ...(S.me.client_sees_prices ? [['billing', 'Dépenses', I.euro, 0, 0, 1]] : [])];
-  return [['home', 'Accueil', I.home, 0, 0, 1], ['projects', 'Missions', I.film, S.missions.filter(isOpen).length, 0, 1], ['earnings', 'Revenus', I.euro, 0, 0, 1], ...derushRoute(), ...toolsRoute()];
+  if (isClient()) return [['projects', 'Projets', I.home, 0, S.missions.filter((m) => awaitsClient(m) && m.delivery_url).length, 1, 'tab'], ...(S.me.client_sees_prices ? [['billing', 'Dépenses', I.euro, 0, 0, 1, 'tab']] : [])];
+  return [['home', 'Accueil', I.home, 0, 0, 1, 'tab'], ['projects', 'Mes missions', I.film, 0, S.missions.filter((m) => isOpen(m) && isMine(m)).length, 1, 'tab'], ['agenda', 'Agenda', I.cal, 0, 0, 0, 'tab'],
+    ['earnings', 'Revenus', I.euro, 0, 0, 1, 'tab'], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), ''])];
+}
+// Onglet du haut qui s'allume pour la page affichée (les sous-pages allument leur onglet parent).
+const activeTab = () => (S.route === 'projects' && S.projView === 'cal' ? 'agenda' : S.route === 'agence' ? 'clients' : S.route === 'apps' ? 'finance' : S.route);
+// Sous-onglets en haut de page (Clients : Minimalist / Agence Image ; Finances : Finances / Marques).
+function subSeg(items) { return `<div class="seg subseg" style="margin-bottom:16px">${items.map(([k, t]) => `<button class="${S.route === k ? 'on' : ''}" data-go="${k}">${t}</button>`).join('')}</div>`; }
+const CLIENT_SUB = [['clients', 'Minimalist'], ['agence', 'Agence Image']];
+const FIN_SUB = [['finance', 'Finances'], ['apps', 'Marques']];
+function clientsPage() {
+  const ag = agenceClients();
+  const rows = S.clients.filter((c) => !ag.has(c.id)).map((c) => {
+    const ms = S.missions.filter((m) => m.client_id === c.id); const open = ms.filter((m) => isOpen(m) && m.status !== 'requested').length;
+    const billed = ms.reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0);
+    return { c, n: ms.length, open, billed };
+  }).sort((a, b) => b.open - a.open || b.n - a.n || String(a.c.name).localeCompare(b.c.name));
+  return `${subSeg(CLIENT_SUB)}${header('Clients Minimalist', 'Clients', '')}
+  <div class="card flush"><div class="mt"><div class="mt-h" style="grid-template-columns:2fr 1fr 1fr 1fr"><span>Client</span><span>Missions</span><span>En cours</span><span>Facturé</span></div>
+  ${rows.map((r) => `<div class="mt-r" role="button" tabindex="0" data-client-open="${r.c.id}" style="grid-template-columns:2fr 1fr 1fr 1fr"><span class="t"><span class="dot" style="background:${clientColor(r.c)};margin-right:8px"></span>${esc(r.c.name)}</span><span class="c">${r.n}</span><span class="c">${r.open || '·'}</span><span class="b">${r.billed ? eur(Math.round(r.billed)) : '·'}</span></div>`).join('') || '<div class="empty">Aucun client.</div>'}</div></div>`;
 }
 // Dérush : seulement dans l'app PC (le moteur tourne sur l'ordinateur)
 // Outils (débit internet partout ; disques et USB dans l'app PC)
@@ -346,22 +369,22 @@ function agencePage() {
   const c = agenceClients(); const req = agenceReq();
   const open = S.missions.filter((m) => c.has(m.client_id) && isOpen(m) && m.status !== 'requested');
   const row = (m) => missionRow(m);
-  return `<div class="card"><h2>L'Agence Image</h2>
-    <p class="lbl" style="margin-top:6px">Clients, scripts, factures, messages et statistiques : tout l'espace client, connecté avec ton compte Minima.</p>
-    <button class="btn pri" data-act="agenceopen" style="margin-top:14px">Ouvrir l'espace agence ↗</button></div>
-  <div class="card" style="margin-top:14px"><div class="lbl">Reels à lancer</div>
-    <p class="lbl" style="margin:6px 0 10px">Chaque reel prévu dans l'espace client arrive ici. Ouvre-le pour fixer le budget et choisir le monteur : le prix habituel est proposé.</p>
-    ${req.length ? req.map(row).join('') : '<div class="empty">Aucun reel en attente.</div>'}</div>
-  ${open.length ? `<div class="card" style="margin-top:14px"><div class="lbl">En cours</div>${open.map(row).join('')}</div>` : ''}`;
+  return `<div class="ag ag-card" style="padding:22px 24px"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:14px"><div><span class="ag-word" style="font-size:30px"><i>agence</i> <b>image</b></span>
+    <p style="margin:8px 0 0;opacity:.75;font-size:14px">Clients, scripts, factures, messages et statistiques : tout l'espace client, connecté avec ton compte Minima.</p></div>
+    <button class="btn" data-act="agenceopen">Ouvrir l'espace agence ↗</button></div></div>
+  <div class="card" style="margin-top:14px"><div class="card-head"><h2 class="h2t" style="--c:#253244">Reels à lancer</h2><span class="ag-chip"><i>agence</i><b>image</b></span></div>
+    <p class="lbl" style="margin:0 0 10px">Chaque reel prévu dans l'espace client arrive ici. Ouvre-le pour fixer le budget et choisir le monteur : le prix habituel est proposé.</p>
+    <div class="list">${req.length ? req.map(row).join('') : '<div class="empty">Aucun reel en attente.</div>'}</div></div>
+  ${open.length ? `<div class="card" style="margin-top:14px"><div class="card-head"><h2 class="h2t" style="--c:#253244">En cours</h2></div><div class="list">${open.map(row).join('')}</div></div>` : ''}`;
 }
 const toolsRoute = () => (window.MSTools ? [['tools', 'Outils', I.gauge, 0, 0, 0]] : []);
 const derushRoute = () => (window.MSDerush ? [['derush', 'Dérush', I.cut, 0, 0, 0]] : []);
 
 // ---------- thème clair / sombre ----------
-const THEME_BG = { dark: '#0A0B0E', light: '#ECEEF3' };
+const THEME_BG = { dark: '#0A0A0A', light: '#F5F4F0' };
 const sysTheme = () => (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 // Choix mémorisé sur l'appareil, sinon celui du système.
-const theme = () => { const t = store.get('msTheme'); return t === 'light' || t === 'dark' ? t : sysTheme(); };
+const theme = () => { const t = store.get('msTheme2'); return t === 'light' || t === 'dark' ? t : 'light'; };
 function applyTheme() {
   const t = theme();
   document.documentElement.dataset.theme = t;
@@ -370,14 +393,14 @@ function applyTheme() {
 }
 function toggleTheme() {
   const root = document.documentElement;
-  store.set('msTheme', theme() === 'dark' ? 'light' : 'dark');
+  store.set('msTheme2', theme() === 'dark' ? 'light' : 'dark');
   root.classList.add('theming'); clearTimeout(toggleTheme.t); toggleTheme.t = setTimeout(() => root.classList.remove('theming'), 420);
   applyTheme();
 }
 const themeToggle = (id) => `<button class="tgl" type="button" data-act="theme" role="switch" aria-checked="${theme() === 'dark'}" aria-label="Thème sombre" title="Thème clair ou sombre"><span class="tgl-knob"><svg viewBox="0 0 24 24" aria-hidden="true"><mask id="tgm-${id}"><rect x="-8" y="-8" width="40" height="40" fill="#fff"/><circle class="tgl-bite" cx="27" cy="3" r="6.5" fill="#000"/></mask><circle class="tgl-core" cx="12" cy="12" r="4.6" fill="currentColor" mask="url(#tgm-${id})"/><path class="tgl-rays" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2.2v2.2M12 19.6v2.2M2.2 12h2.2M19.6 12h2.2M5.1 5.1l1.5 1.5M17.4 17.4l1.5 1.5M5.1 18.9l1.5-1.5M17.4 6.6l1.5-1.5"/></svg></span></button>`;
 applyTheme();
 if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener?.('change', applyTheme);
-window.addEventListener('storage', (e) => { if (e.key === 'msTheme') applyTheme(); });
+window.addEventListener('storage', (e) => { if (e.key === 'msTheme2') applyTheme(); });
 
 // ---------- pastille glissante (segments, navigation, onglets) ----------
 // Le rendu reconstruit la page : on retient la dernière position de chaque pastille pour la faire glisser vers la nouvelle.
@@ -742,7 +765,7 @@ function statementText(u, mo) {
 }
 // ---------- rendu ----------
 function render(anim = false) {
-  closeStMenu();
+  closeStMenu(); closePop();
   if (S.loading) return;
   hideTip();
   if (!S.session) return renderLogin();
@@ -751,20 +774,31 @@ function render(anim = false) {
   const routes = routesFor();
   if (S.route === 'agenda') { S.route = 'projects'; S.projView = 'cal'; }
   if (!S.route || !(routes.some((r) => r[0] === S.route) || S.route === 'notifs' || (S.route === 'new' && isClient()))) S.route = routes[0][0];
-  const nav = routes.map(([k, t, ic, count, badge]) => `<button class="nav ${S.route === k ? 'on' : ''}" data-go="${k}">${ic}${t}${badge ? `<span class="badge">${badge}</span>` : count ? `<span class="count">${count}</span>` : ''}</button>`).join('');
-  const tabs = routes.filter((r) => r[5]).map(([k, t, ic, , badge]) => `<button class="${S.route === k ? 'on' : ''}" data-go="${k}" aria-label="${t}">${ic}<span>${t}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('');
+  const at = activeTab();
+  const nav = routes.filter((r) => r[6] === 'tab').map(([k, t, ic, count, badge]) => `<button class="nav ${at === k ? 'on' : ''}" data-go="${k}" data-tab="1">${ic}${t}${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('');
+  const tabs = routes.filter((r) => r[5]).map(([k, t, ic, , badge]) => `<button class="${at === k ? 'on' : ''}" data-go="${k}" data-tab="1" aria-label="${t}">${ic}<span>${t}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('');
+  const hasTools = routes.some((r) => r[0] === 'tools' || r[0] === 'derush');
+  const toolsOn = S.route === 'tools' || S.route === 'derush';
+  const cta = isAdmin() ? `<button class="btn pri sm tn-cta" data-act="newmission">${small(I.plus)}Nouvelle mission</button>` : isClient() ? `<button class="btn pri sm tn-cta" data-go="new">${small(I.plus)}Nouvelle demande</button>` : '';
   const role = isAdmin() ? 'Admin' : isClient() ? esc(myClientLabel() || 'Client') : 'Monteur';
   const y = window.scrollY;
   app.innerHTML = `
   <div class="shell">
-    <nav class="side" aria-label="Navigation">
-      <div class="brand"><div class="logo">${LOGO}</div><div><b>Minima Studio</b><span class="lbl">${role}</span></div></div>
-      <div class="navs">${nav}</div>
-      <div class="side-foot"><button class="foot" data-act="account" aria-label="Mon compte">${avatar(S.me, 30)}<span style="flex:1;min-width:0;text-align:left"><span class="foot-name">${esc(firstName(S.me))}</span><span class="lbl foot-mail">${esc(S.me.email)}</span></span></button>${themeToggle('s')}</div>
+    <nav class="topnav" aria-label="Navigation">
+      <button class="wordmark" data-go="${routes[0][0]}" data-tab="1" aria-label="Accueil"><b>minima</b><span>studio</span><span class="cbar" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+      <span class="tn-sep"></span>
+      <div class="navs tn-tabs">${nav}</div>
+      <span style="flex:1"></span>
+      ${hasTools ? `<button class="tn-ic ${toolsOn ? 'on' : ''}" data-act="toolsmenu" aria-label="Outils" aria-haspopup="menu" title="Outils">${I.tools}</button>` : ''}
+      <button class="tn-ic ${S.route === 'notifs' ? 'on' : ''}" data-go="notifs" aria-label="Activité" title="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
+      ${isAdmin() ? `<button class="tn-ic ${S.route === 'team' ? 'on' : ''}" data-go="team" aria-label="Réglages" title="Réglages">${I.gear}</button>` : ''}
+      ${themeToggle('s')}
+      ${cta ? `<span class="tn-sep" style="margin:0 6px"></span>${cta}` : ''}
+      <button class="tn-av" data-act="account" aria-label="Mon compte" title="${esc(firstName(S.me))} · ${role}">${avatar(S.me, 38)}</button>
     </nav>
     <main class="${anim ? 'enter' : ''}">
-      <div class="mobile-head"><div class="row"><div class="logo">${LOGO}</div><div><b style="font-size:14.5px">Minima Studio</b><div class="lbl" style="font-size:11.5px">${role}</div></div></div>
-        <div class="row">${themeToggle('m')}<button class="bell ${S.route === 'notifs' ? 'on' : ''}" data-go="notifs" aria-label="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
+      <div class="mobile-head"><div class="row"><span class="wordmark"><b>minima</b><span>studio</span><span class="cbar" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></div>
+        <div class="row">${hasTools ? `<button class="bell plain" data-act="toolsmenu" aria-label="Outils">${I.tools}</button>` : ''}<button class="bell ${S.route === 'notifs' ? 'on' : ''}" data-go="notifs" aria-label="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
         <button class="bell plain" data-act="account" aria-label="Mon compte">${avatar(S.me, 36)}</button></div></div>
       ${page()}
     </main>
@@ -779,7 +813,7 @@ function page() {
     case 'home': return isAdmin() ? homeAdmin() : homeEditor();
     case 'projects': return S.projView === 'cal' ? agendaPage() : isClient() ? clientHome() : projectsPage();
     case 'agenda': return agendaPage();
-    case 'finance': return financePage();
+    case 'finance': return isAdmin() ? subSeg(FIN_SUB) + financePage() : financePage();
     case 'earnings': return earningsPage();
     case 'new': return newProjectPage();
     case 'billing': return clientBillingPage();
@@ -787,8 +821,9 @@ function page() {
     case 'team': return teamPage();
     case 'derush': return window.MSDerush ? window.MSDerush.page() : '';
     case 'tools': return window.MSTools ? window.MSTools.page() : '';
-    case 'agence': return isAdmin() ? agencePage() : '';
-    case 'apps': if (!isAdmin()) return ''; if (!S.apps && !S.appsLoading) queueMicrotask(() => loadApps()); return appsPage();
+    case 'agence': return isAdmin() ? subSeg(CLIENT_SUB) + agencePage() : '';
+    case 'clients': return isAdmin() ? clientsPage() : '';
+    case 'apps': if (!isAdmin()) return ''; if (!S.apps && !S.appsLoading) queueMicrotask(() => loadApps()); return subSeg(FIN_SUB) + appsPage();
     default: return '';
   }
 }
@@ -804,7 +839,8 @@ function viewSeg() {
 // nav : attributs de navigation (jump(), data-open…) qui rendent la carte cliquable
 function stat(label, value, foot = '', color = 'var(--muted)', nav = '') {
   const size = value.length > 13 ? ' xlong' : value.length > 8 ? ' long' : '';
-  return `<div class="card stat${nav ? ' link' : ''}" ${nav ? `role="button" tabindex="0" ${nav}` : ''}><div class="lbl" title="${esc(label)}">${esc(label)}</div><div class="big${size}">${esc(value)}</div><div class="foot-note" style="color:${color}">${foot ? esc(foot) : '&nbsp;'}</div></div>`;
+  const dot = color && color !== 'var(--muted)' ? `<i class="kd" style="--c:${color}"></i>` : '<i class="kd" style="--c:var(--faint)"></i>';
+  return `<div class="card stat${nav ? ' link' : ''}" ${nav ? `role="button" tabindex="0" ${nav}` : ''}><div class="lbl" title="${esc(label)}">${dot}<span style="overflow:hidden;text-overflow:ellipsis">${esc(label)}</span></div><div class="big${size}">${esc(value)}</div><div class="foot-note muted">${foot ? esc(foot) : '&nbsp;'}</div></div>`;
 }
 // Aller sur une page, éventuellement un mois / filtre, et faire défiler jusqu'à un bloc.
 const jump = (route, anchor = '', o = {}) => `data-jump="${route}${anchor ? `#${anchor}` : ''}"${o.month ? ` data-jmonth="${ymd(o.month)}"` : ''}${o.filter ? ` data-jfilter="${o.filter}"` : ''}${o.client !== undefined ? ` data-jclient="${o.client}"` : ''}${o.toBill ? ' data-jtobill="1"' : ''}`;
@@ -839,6 +875,49 @@ function statusBtn(m) {
   return `<button class="st-btn" data-act="stmenu" data-id="${m.id}" aria-haspopup="menu" aria-label="Statut : ${esc(label)}. Changer le statut">${pillFor(m).replace('</span>', '<svg class="st-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></span>')}</button>`;
 }
 function closeStMenu() { document.getElementById('st-menu')?.remove(); document.removeEventListener('pointerdown', stMenuOutside, true); window.removeEventListener('scroll', closeStMenu, true); }
+// Petit menu en verre réutilisable (outils, listes déroulantes) : même style que le menu des statuts.
+let popEl = null, popAnchor = null;
+function closePop() { if (popAnchor) popAnchor.setAttribute('aria-expanded', 'false'); popEl?.remove(); popEl = null; popAnchor = null; document.removeEventListener('pointerdown', popOutside, true); window.removeEventListener('scroll', popScroll, true); }
+function popOutside(e) { if (popEl && !popEl.contains(e.target) && !(popAnchor && popAnchor.contains(e.target))) closePop(); }
+function popScroll(e) { if (popEl && popEl.contains(e.target)) return; closePop(); }
+function popMenu(anchor, items, { title = '', align = 'right', width = 0 } = {}) {
+  const same = popAnchor === anchor; closePop(); closeStMenu(); if (same) return;
+  const el = document.createElement('div'); el.className = 'st-menu pop'; el.setAttribute('role', 'menu');
+  el.innerHTML = (title ? `<div class="st-menu-h">${esc(title)}</div>` : '') + items.map((x, i) => x.sep ? '<div class="sep"></div>' : `<button type="button" role="menuitemradio" aria-checked="${!!x.on}" class="${x.on ? 'on' : ''}" data-i="${i}">${x.dot ? `<span class="dot" style="background:${x.dot}"></span>` : x.icon || ''}<span class="grow">${esc(x.label)}${x.sub ? `<span class="lbl" style="display:block;font-size:11.5px">${esc(x.sub)}</span>` : ''}</span>${x.on ? `<span class="ck" aria-hidden="true">${small(I.check)}</span>` : ''}</button>`).join('');
+  document.body.appendChild(el); popEl = el; popAnchor = anchor; anchor.setAttribute('aria-expanded', 'true');
+  if (width) el.style.minWidth = `${width}px`;
+  const r = anchor.getBoundingClientRect(); const w = el.offsetWidth; const vw = innerWidth; const vh = innerHeight; const h = Math.min(el.offsetHeight, vh - 16);
+  el.style.left = `${Math.max(8, Math.min(vw - w - 8, align === 'left' ? r.left : r.right - w))}px`;
+  el.style.top = `${r.bottom + 6 + h <= vh - 8 ? r.bottom + 6 : r.top - 6 - h >= 8 ? r.top - 6 - h : Math.max(8, vh - h - 8)}px`;
+  el.addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (!b) return; const it = items[+b.dataset.i]; closePop(); it.run?.(); });
+  el.addEventListener('keydown', (e) => {
+    const bs = [...el.querySelectorAll('button')]; const k = bs.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown') { e.preventDefault(); bs[(k + 1) % bs.length]?.focus(); } else if (e.key === 'ArrowUp') { e.preventDefault(); bs[(k - 1 + bs.length) % bs.length]?.focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); const a = popAnchor; closePop(); a?.focus(); }
+  });
+  (el.querySelector('button.on') || el.querySelector('button'))?.focus({ preventScroll: true });
+  const on = el.querySelector('button.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+  setTimeout(() => { document.addEventListener('pointerdown', popOutside, true); window.addEventListener('scroll', popScroll, true); });
+}
+// Listes déroulantes : la liste native reste dans le formulaire (valeur, envoi), un bouton dans la DA la remplace à l'écran.
+function fancySelect(sel) {
+  if (sel.dataset.fancy || sel.multiple || sel.size > 1 || !sel.classList.contains('in')) return;
+  sel.dataset.fancy = '1';
+  const btn = document.createElement('button'); btn.type = 'button'; btn.className = `${sel.className.replace(/\bsel-native\b/, '')} sel-btn`; btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false');
+  if (sel.id) { btn.id = `${sel.id}-btn`; document.querySelectorAll(`label[for="${sel.id}"]`).forEach((l) => l.setAttribute('for', btn.id)); }
+  if (sel.getAttribute('style')) btn.setAttribute('style', sel.getAttribute('style'));
+  const sync = () => { const o = sel.options[sel.selectedIndex]; btn.innerHTML = `<span>${esc(o ? o.textContent : '')}</span>${I.chev.replace('<svg', '<svg width="16" height="16"')}`; btn.classList.toggle('ph', !!o?.disabled || !sel.value); btn.disabled = sel.disabled; btn.setAttribute('aria-label', (sel.getAttribute('aria-label') || '') + (o ? ` : ${o.textContent}` : '')); };
+  sync(); sel.classList.add('sel-native'); sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true'); sel.after(btn);
+  sel.addEventListener('change', sync);
+  new MutationObserver(sync).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+  btn.addEventListener('click', () => {
+    const items = [...sel.options].filter((o) => !o.hidden && !(o.disabled && o.value === '')).map((o) => ({ label: o.textContent, on: o.selected && o.value !== '', run: () => { if (o.disabled) return; sel.value = o.value; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); sync(); btn.focus(); } }));
+    popMenu(btn, items, { align: 'left', width: btn.offsetWidth });
+  });
+  btn.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); btn.click(); } });
+}
+function fancyAll(root = document) { root.querySelectorAll?.('select.in:not([data-fancy])').forEach(fancySelect); }
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('select.in')) fancySelect(n); else fancyAll(n); } }).observe(document.documentElement, { childList: true, subtree: true });
 function stMenuOutside(e) { if (!e.target.closest('#st-menu,[data-act="stmenu"]')) closeStMenu(); }
 function openStMenu(btn, m) {
   const had = document.getElementById('st-menu')?.dataset.id === String(m.id); closeStMenu(); if (had) return;
@@ -876,13 +955,13 @@ function adminTodo() {
   const add = (rank, color, label, m) => out.push({ rank, color, label, m });
   S.missions.forEach((m) => {
     const f = S.finances[m.id]; const dl = d(m.deadline);
-    if (m.status === 'requested') add(0, '#F472B6', 'Demande à valider', m);
-    else if (isLate(m)) add(1, '#FF6B6B', 'En retard', m);
-    else if (awaitsClient(m)) add(2, '#2DD4BF', m.status === 'v1_delivered' ? 'V1 livrée : à vérifier et envoyer au client' : 'Corrections livrées : à vérifier et envoyer', m);
-    else if (isOpen(m) && !memberIds(m.id).length) add(3, '#F5A524', 'Aucun monteur assigné', m);
-    else if (isOpen(m) && isToday(dl)) add(4, '#F5A524', "Deadline aujourd'hui", m);
-    else if (m.status === 'assigned' && !m.rushes_url) add(5, '#C6FF00', 'Rushes manquants', m);
-    if (m.status === 'validated' && f?.client_price && !f.invoiced) add(6, '#A78BFA', `À facturer · ${eur(f.client_price)}`, m);
+    if (m.status === 'requested') add(0, '#E0C200', 'Demande à valider', m);
+    else if (isLate(m)) add(1, '#E01515', 'En retard', m);
+    else if (awaitsClient(m)) add(2, '#6F5FBF', m.status === 'v1_delivered' ? 'V1 livrée : à vérifier et envoyer au client' : 'Corrections livrées : à vérifier et envoyer', m);
+    else if (isOpen(m) && !memberIds(m.id).length) add(3, '#C9A400', 'Aucun monteur assigné', m);
+    else if (isOpen(m) && isToday(dl)) add(4, '#C9A400', "Deadline aujourd'hui", m);
+    else if (m.status === 'assigned' && !m.rushes_url) add(5, '#1F8A4C', 'Rushes manquants', m);
+    if (m.status === 'validated' && f?.client_price && !f.invoiced) add(6, '#6F5FBF', `À facturer · ${eur(f.client_price)}`, m);
   });
   return out.sort((a, b) => a.rank - b.rank);
 }
@@ -900,12 +979,19 @@ function homeAdmin() {
   const open = S.missions.filter((m) => isOpen(m) && m.status !== 'requested');
   const late = open.filter(isLate).length;
   const todo = adminTodo();
-  return `${header(fmtLong(now), `Bonjour ${firstName(S.me)}`, NEW_BTN)}
-  <div class="grid">
-    ${stat(`Facturé · ${now.toLocaleDateString('fr-BE', { month: 'long' })}`, eur(billed), `${month.length} mission${month.length > 1 ? 's' : ''}`, undefined, jump('finance', 'fin-missions', { month: startOfMonth(now) }))}
-    ${stat('Monteurs à payer', eur(Math.round(owed)), owed ? 'Mois terminés pas encore payés' : 'Tout le monde est payé', owed ? '#F5A524' : 'var(--green)', jump('finance', 'payouts', { month: owed ? (payees().flatMap((p) => unpaidMonths(p.id, 12).map((x) => x.mo)).filter(Boolean).sort((a, b) => a - b)[0] || prev) : prev }))}
-    ${stat('Ta marge', eur(Math.round(margin)), billed ? `${Math.round((margin / billed) * 100)} % du facturé` : '', margin >= 0 ? 'var(--green)' : 'var(--red)', jump('finance', 'fin-charts', { month: startOfMonth(now) }))}
-    ${stat('En cours', String(open.length), late ? `${late} en retard` : 'Tout est à l’heure', late ? 'var(--red)' : 'var(--green)', jump('projects', '', { filter: 'open', client: '' }))}
+  const agN = agenceReq().length;
+  return `${header(fmtLong(now), `Bonjour ${firstName(S.me)}`, '')}
+  ${liveBar()}
+  <div class="hgrid">
+    ${stat(`Facturé · ${now.toLocaleDateString('fr-BE', { month: 'long' })}`, eur(billed), `${month.length} mission${month.length > 1 ? 's' : ''}`, '#E0C200', jump('finance', 'fin-missions', { month: startOfMonth(now) }))}
+    ${stat('Monteurs à payer', eur(Math.round(owed)), owed ? 'Mois terminés pas encore payés' : 'Tout le monde est payé', '#6F5FBF', jump('finance', 'payouts', { month: owed ? (payees().flatMap((p) => unpaidMonths(p.id, 12).map((x) => x.mo)).filter(Boolean).sort((a, b) => a - b)[0] || prev) : prev }))}
+    ${stat('Ta marge', eur(Math.round(margin)), billed ? `${Math.round((margin / billed) * 100)} % du facturé` : '', '#064F00', jump('finance', 'fin-charts', { month: startOfMonth(now) }))}
+    ${stat('En cours', String(open.length), late ? `${late} en retard` : 'Tout est à l’heure', '#FF1A1A', jump('projects', '', { filter: 'open', client: '' }))}
+    <div class="card flush tbl">${missionTable()}</div>
+    <div class="card side1" style="display:flex;flex-direction:column"><div class="card-head" style="margin-bottom:0"><h2 class="h2t" style="--c:var(--y)">Chiffre d'affaires</h2><span class="lbl">6 mois</span></div>${caBars()}</div>
+    <div class="ag ag-card side2"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="ag-word" style="font-size:18px"><i>agence</i> <b>image</b></span><b style="font-size:12.5px">${agN ? `${agN} reel${agN > 1 ? 's' : ''} à assigner` : 'Rien à assigner'}</b></div>
+      <div style="font-size:12.5px;opacity:.75;margin-top:6px">${agN ? 'Le prix habituel est proposé à l’ouverture.' : 'Les nouveaux reels de l’espace client arrivent ici.'}</div>
+      <button class="btn sm" style="margin-top:auto;align-self:stretch;margin-top:14px" data-go="agence">${agN ? 'Assigner les reels' : 'Ouvrir l’espace agence'}</button></div>
   </div>
   <div class="cols">
     <div class="wide stack">${todoCard(todo)}</div>
@@ -914,10 +1000,48 @@ function homeAdmin() {
   ${postsCard(true)}
   ${teamFold()}`;
 }
+// Barre « En direct » : qui monte quoi, en un coup d'œil.
+function liveBar() {
+  const live = liveSessions();
+  const ppl = team().map((p) => { const sess = live.find((x) => x.user_id === p.id); return { p, sess }; }).sort((a, b) => (b.sess ? 1 : 0) - (a.sess ? 1 : 0));
+  const n = ppl.filter((x) => x.sess).length;
+  const items = ppl.map(({ p, sess }) => {
+    const m = sess && mission(sess.mission_id); const last = !sess && S.sessions.find((x) => x.user_id === p.id); const lm = last && mission(last.mission_id); const go = m || lm;
+    return `<button class="lv ${sess ? 'on' : 'off'}" ${go ? `data-open="${go.id}"` : ''} title="${esc(go ? go.title : '')}"><span class="av-w">${avatar(p, 24)}<i></i></span><b>${esc(p.id === S.me.id ? 'Moi' : firstName(p))}</b><span class="m">${m ? esc(m.title) : sess ? 'en montage' : 'hors ligne'}</span>${sess ? `<span class="t">${hm(sess.duration_sec)}</span>` : ''}</button>`;
+  }).join('');
+  return `<section class="livebar" aria-label="Équipe en direct"><span class="lv-h"><i style="${n ? '' : 'background:var(--faint);box-shadow:none'}"></i>En direct${n ? ` · ${n}` : ''}</span>${items}</section>`;
+}
+// Tableau des missions de l'accueil (En cours / Demandes / À livrer).
+function missionTable() {
+  const seg = S.homeSeg || 'open'; const ag = agenceClients();
+  const sets = {
+    open: S.missions.filter((m) => isOpen(m) && m.status !== 'requested'),
+    req: S.missions.filter((m) => m.status === 'requested'),
+    due: S.missions.filter((m) => isOpen(m) && m.status !== 'requested' && m.deadline && d(m.deadline) - Date.now() < 7 * 864e5),
+  };
+  const list = sets[seg].sort((a, b) => (d(a.deadline) || 9e15) - (d(b.deadline) || 9e15)).slice(0, 8);
+  const segB = [['open', 'En cours'], ['req', 'Demandes'], ['due', 'À livrer']].map(([k, t]) => `<button class="${seg === k ? 'on' : ''}" data-set="homeSeg:${k}">${t} <span class="n">${sets[k].length}</span></button>`).join('');
+  const row = (m) => {
+    const c = client(m.client_id); const ids = memberIds(m.id);
+    const cl = ag.has(m.client_id) ? '<span class="ag-chip"><i>agence</i><b>image</b></span>' : esc(c?.name || 'Sans client');
+    return `<div class="mt-r" role="button" tabindex="0" data-open="${m.id}"><span class="t">${esc(m.title)}</span><span class="c">${cl}</span><span class="e">${ids.length ? avatars(ids, 24) : '<span class="lbl">à assigner</span>'}</span><span class="st">${statusPill(m.status)}</span><span class="d">${m.deadline ? esc(dshort(d(m.deadline))) : '·'}</span><span class="b">${m.editor_budget ? eur(m.editor_budget) : '·'}</span></div>`;
+  };
+  return `<div class="card-head" style="margin:16px 0 8px"><h2 class="h2t" style="--c:var(--v)">Missions</h2><div class="seg mini">${segB}</div></div>
+    <div class="mt"><div class="mt-h"><span>Mission</span><span>Client</span><span>Équipe</span><span>Statut</span><span>Deadline</span><span>Budget</span></div>
+    ${list.map(row).join('') || `<div class="empty">${seg === 'req' ? 'Aucune demande en attente.' : 'Rien ici.'}</div>`}</div>
+    <button class="more-btn" data-go="projects" data-tab="1">Toutes les missions</button>`;
+}
+// Chiffre d'affaires facturé sur 6 mois : barres grises, le mois en cours en violet.
+function caBars() {
+  const now = new Date(); const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - 5 + i, 1));
+  const vals = months.map((mo) => S.missions.filter((m) => m.status !== 'requested' && workMonth(m) && sameMonth(workMonth(m), mo)).reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0));
+  const max = Math.max(1, ...vals);
+  return `<div class="cabars" role="img" aria-label="Chiffre d'affaires des 6 derniers mois">${months.map((mo, i) => `<div class="${i === 5 ? 'now' : ''}" title="${esc(monthName(mo))} : ${eur(Math.round(vals[i]))}"><i class="tr"><b style="height:${Math.max(3, Math.round((vals[i] / max) * 100))}%"></b></i><span>${esc(mo.toLocaleDateString('fr-BE', { month: 'short' }).replace('.', ''))}</span></div>`).join('')}</div>`;
+}
 // À faire : les 3 plus urgents, le reste derrière « voir les autres ».
 function todoCard(todo) {
   const all = S.todoAll === '1'; const shown = all ? todo : todo.slice(0, 3); const more = todo.length - shown.length;
-  return `<div class="card flush"><div class="card-head"><h2>À faire</h2>${pill(todo.length ? `${todo.length} action${todo.length > 1 ? 's' : ''}` : 'Rien en attente', todo.length ? '#F5A524' : '#3DD68C')}</div>
+  return `<div class="card flush"><div class="card-head"><h2>À faire</h2>${pill(todo.length ? `${todo.length} action${todo.length > 1 ? 's' : ''}` : 'Rien en attente', todo.length ? '#C9A400' : '#1F8A4C')}</div>
     <div class="list">${shown.map((t) => todoRow(t)).join('') || '<div class="empty">Tout est à jour. Rien ne demande ton attention.</div>'}</div>
     ${more > 0 ? `<button class="more-btn" data-set="todoAll:1">Voir ${more === 1 ? "l'autre action" : `les ${more} autres`}</button>` : all && todo.length > 3 ? '<button class="more-btn" data-set="todoAll:">Réduire</button>' : ''}</div>`;
 }
@@ -992,7 +1116,7 @@ function liveCard() {
     return `<div class="item" ${go ? `role="button" tabindex="0" data-open="${go.id}" title="${esc(go.title)}"` : ''}>${avatar(p, 28)}<div class="grow"><div class="t">${esc(firstName(p))}</div><div class="s">${sub}</div></div>
       <span class="mono" style="font-size:13px;color:${s ? 'var(--green)' : 'var(--muted)'}">${s ? hm(s.duration_sec) : ''}</span></div>`;
   }).join('');
-  return `<div class="card flush"><div class="card-head"><h2>En direct</h2>${pill(live.length ? `${live.length} actif${live.length > 1 ? 's' : ''}` : 'Personne', live.length ? '#3DD68C' : '#8B8D94')}</div><div class="list">${rows || '<div class="empty">Aucun membre.</div>'}</div></div>`;
+  return `<div class="card flush"><div class="card-head"><h2>En direct</h2>${pill(live.length ? `${live.length} actif${live.length > 1 ? 's' : ''}` : 'Personne', live.length ? '#1F8A4C' : '#8B8D94')}</div><div class="list">${rows || '<div class="empty">Aucun membre.</div>'}</div></div>`;
 }
 
 // --- Heures effectives par jour (temps mesuré dans Premiere)
@@ -1022,7 +1146,7 @@ function hoursCard(people, title) {
 // --- Accueil monteur
 function editorTodo() {
   const rank = (m) => (m.status === 'revisions' ? 0 : isLate(m) ? 1 : isToday(d(m.deadline)) ? 2 : m.status === 'editing' ? 3 : m.status === 'assigned' ? 4 : 9);
-  const label = (m) => (m.status === 'revisions' ? ['Retours à traiter', '#F5A524'] : isLate(m) ? ['En retard', '#FF6B6B'] : isToday(d(m.deadline)) ? ["À livrer aujourd'hui", '#F5A524'] : m.status === 'editing' ? ['En montage', '#C6FF00'] : ['À commencer', '#8B8D94']);
+  const label = (m) => (m.status === 'revisions' ? ['Retours à traiter', '#C9A400'] : isLate(m) ? ['En retard', '#E01515'] : isToday(d(m.deadline)) ? ["À livrer aujourd'hui", '#C9A400'] : m.status === 'editing' ? ['En montage', '#1F8A4C'] : ['À commencer', '#8B8D94']);
   return S.missions.filter((m) => isOpen(m) && !awaitsClient(m) && isMine(m)).sort((a, b) => rank(a) - rank(b) || (d(a.deadline) || 9e15) - (d(b.deadline) || 9e15))
     .map((m) => ({ m, label: label(m)[0], color: label(m)[1] }));
 }
@@ -1040,10 +1164,10 @@ function homeEditor() {
   return `${header(fmtLong(now), `Bonjour ${firstName(S.me)}`)}
   ${invoiceNudge()}
   <div class="grid">
-    ${stat('Cette semaine', hm(weekSecs), `${hm(todaySecs)} aujourd'hui`, undefined, jump('home', 'hours'))}
-    ${stat(`À facturer · ${now.toLocaleDateString('fr-BE', { month: 'long' })}`, eur(statement(S.me.id, startOfMonth(now)).total), 'Missions livrées ce mois-ci', undefined, jump('earnings', 'my-invoice', { month: startOfMonth(now) }))}
-    ${stat('Missions en cours', String(todo.length), waiting.length ? `${waiting.length} en attente du client` : '', undefined, jump('projects', '', { filter: 'open', client: '' }))}
-    ${stat('Prochaine deadline', next ? deadlineLabel(next.m) : '–', next ? next.m.title : 'Rien de prévu', next && isLate(next.m) ? 'var(--red)' : 'var(--muted)', next ? `data-open="${next.m.id}"` : '')}
+    ${stat('Cette semaine', hm(weekSecs), `${hm(todaySecs)} aujourd'hui`, '#1F8A4C', jump('home', 'hours'))}
+    ${stat(`À facturer · ${now.toLocaleDateString('fr-BE', { month: 'long' })}`, eur(statement(S.me.id, startOfMonth(now)).total), 'Missions livrées ce mois-ci', '#E0C200', jump('earnings', 'my-invoice', { month: startOfMonth(now) }))}
+    ${stat('Missions en cours', String(todo.length), waiting.length ? `${waiting.length} en attente du client` : '', '#6F5FBF', jump('projects', '', { filter: 'open', client: '' }))}
+    ${stat('Prochaine deadline', next ? deadlineLabel(next.m) : '–', next ? next.m.title : 'Rien de prévu', next && isLate(next.m) ? 'var(--red)' : '#FF1A1A', next ? `data-open="${next.m.id}"` : '')}
   </div>
   <div class="cols">
     <div class="wide stack">
@@ -1134,13 +1258,13 @@ function agendaBase() {
 const evState = (m) => (m.status === 'requested' ? 'req' : !isOpen(m) ? 'done' : isLate(m) ? 'late' : '');
 function evRow(m, compact) {
   const c = client(m.client_id); const st = evState(m);
-  return `<div class="ev-row ${st} ${compact === true ? 'compact' : ''}" role="button" tabindex="0" data-open="${m.id}" style="--c:${st === 'late' ? '#FF6B6B' : clientColor(c)}">
+  return `<div class="ev-row ${st} ${compact === true ? 'compact' : ''}" role="button" tabindex="0" data-open="${m.id}" style="--c:${st === 'late' ? '#E01515' : clientColor(c)}">
     <span class="tm mono">${d(m.deadline) ? fmtTime(d(m.deadline)) : '–'}</span>
     <div class="grow"><div class="t">${esc(m.title)}</div><div class="s">${esc(isClient() ? CLIENT_LINE[m.status] || '' : [c?.name, memberIds(m.id).map((u) => firstName(profile(u))).join(' + ')].filter(Boolean).join(' · '))}</div></div>
     ${isClient() ? '' : avatars(memberIds(m.id))}${pillFor(m)}${(() => { if (isAdmin() || isClient() || !billMonth(m)) return ''; const ps = payState(m, S.me.id); return ps ? pill(ps[0] === 'Payée' ? 'Payée' : 'À payer', ps[1]) : ''; })()}</div>`;
 }
 // Dates de sortie : affichées en violet dans l'agenda, à côté des livraisons
-const REL_C = '#C084FC';
+const REL_C = '#6F5FBF';
 function relRow(m) {
   const c = client(m.client_id);
   return `<div class="ev-row rel" role="button" tabindex="0" data-open="${m.id}" style="--c:${REL_C}">
@@ -1165,8 +1289,8 @@ function agendaPage() {
     const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i)).map((x) => {
       const k = ymd(x); const evs = byDay[k] || []; const rels = relDay[k] || []; const out = x.getMonth() !== from.getMonth();
       const relChips = rels.slice(0, 2).map((m) => `<div class="ev" role="button" tabindex="0" data-open="${m.id}" style="--c:${REL_C}" title="Sortie : ${esc(m.title)}"><span class="tm mono">Sortie</span><span class="tt">${esc(m.title)}</span></div>`).join('');
-      const chips = relChips + evs.slice(0, Math.max(0, 3 - Math.min(rels.length, 2))).map((m) => { const st = evState(m); return `<div class="ev ${st}" role="button" tabindex="0" data-open="${m.id}" style="--c:${st === 'late' ? '#FF6B6B' : clientColor(client(m.client_id))}" title="${esc(m.title)}"><span class="tm mono">${fmtTime(d(m.deadline))}</span><span class="tt">${st === 'done' ? '✓ ' : ''}${esc(m.title)}</span></div>`; }).join('');
-      const dots = rels.slice(0, 2).map(() => `<i style="background:${REL_C}"></i>`).join('') + evs.slice(0, 4).map((m) => `<i style="background:${evState(m) === 'late' ? '#FF6B6B' : clientColor(client(m.client_id))}"></i>`).join('');
+      const chips = relChips + evs.slice(0, Math.max(0, 3 - Math.min(rels.length, 2))).map((m) => { const st = evState(m); return `<div class="ev ${st}" role="button" tabindex="0" data-open="${m.id}" style="--c:${st === 'late' ? '#E01515' : clientColor(client(m.client_id))}" title="${esc(m.title)}"><span class="tm mono">${fmtTime(d(m.deadline))}</span><span class="tt">${st === 'done' ? '✓ ' : ''}${esc(m.title)}</span></div>`; }).join('');
+      const dots = rels.slice(0, 2).map(() => `<i style="background:${REL_C}"></i>`).join('') + evs.slice(0, 4).map((m) => `<i style="background:${evState(m) === 'late' ? '#E01515' : clientColor(client(m.client_id))}"></i>`).join('');
       return `<div class="cal-d ${out ? 'out' : ''} ${k === today ? 'today' : ''} ${k === S.agDay ? 'sel' : ''} ${x.getDay() % 6 === 0 ? 'we' : ''}" data-day="${k}" role="button" tabindex="0" aria-label="${esc(fmtLong(x))}, ${evs.length} mission${evs.length > 1 ? 's' : ''}">
         <span class="num">${x.getDate()}</span><div class="evs">${chips}${evs.length + Math.min(rels.length, 2) > 3 ? `<span class="more">+ ${evs.length + Math.min(rels.length, 2) - 3} autre${evs.length + Math.min(rels.length, 2) > 4 ? 's' : ''}</span>` : ''}</div><div class="dots">${dots}</div></div>`;
     }).join('');
@@ -1178,7 +1302,7 @@ function agendaPage() {
     body = `<div class="wk">${Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((x) => {
       const k = ymd(x); const evs = byDay[k] || []; const rels = relDay[k] || [];
       return `<div class="wk-col ${k === today ? 'today' : ''}"><div class="wk-h"><span>${x.toLocaleDateString('fr-BE', { weekday: 'short' })}</span><b>${x.getDate()}</b>${isAdmin() ? `<button class="wk-add" data-act="newmission" data-day="${k}" aria-label="Nouvelle mission le ${esc(fmtLong(x))}">+</button>` : ''}</div>
-        ${rels.map((m) => `<div class="wk-card" role="button" tabindex="0" data-open="${m.id}" style="--c:${REL_C}"><div class="wk-c" style="color:${REL_C}">Sortie</div><div class="wk-t">${esc(m.title)}</div></div>`).join('')}${evs.map((m) => { const st = evState(m); const c = client(m.client_id); const col = st === 'late' ? '#FF6B6B' : clientColor(c);
+        ${rels.map((m) => `<div class="wk-card" role="button" tabindex="0" data-open="${m.id}" style="--c:${REL_C}"><div class="wk-c" style="color:${REL_C}">Sortie</div><div class="wk-t">${esc(m.title)}</div></div>`).join('')}${evs.map((m) => { const st = evState(m); const c = client(m.client_id); const col = st === 'late' ? '#E01515' : clientColor(c);
           return `<div class="wk-card ${st}" role="button" tabindex="0" data-open="${m.id}" style="--c:${col}"><div class="wk-c">${esc(c?.name || '')}</div><div class="wk-t">${esc(m.title)}</div>
             <div class="wk-f"><span class="mono">${fmtTime(d(m.deadline))}</span>${isClient() ? '' : avatars(memberIds(m.id), 18)}</div>${pillFor(m)}</div>`; }).join('') || (rels.length ? '' : '<div class="wk-empty">Libre</div>')}</div>`;
     }).join('')}</div>`;
@@ -1243,7 +1367,7 @@ function financePage() {
     ${stat('Facturé aux clients', eur(Math.round(billed)), hist ? `${hist.n} facture${hist.n > 1 ? 's' : ''} · compta · HTVA` : `${list.length} mission${list.length > 1 ? 's' : ''} · HTVA`, undefined, jump('finance', 'fin-missions'))}
     ${stat('Pour les monteurs', eur(Math.round(payout)), billed ? `${Math.round((payout / billed) * 100)} % du facturé` : '', undefined, jump('finance', 'payouts'))}
     ${stat('Ta marge', eur(Math.round(billed - payout)), billed ? `${Math.round(((billed - payout) / billed) * 100)} % du facturé` : '', 'var(--green)', jump('finance', 'fin-charts'))}
-    ${hist ? stat('Pas encore payé', eur(Math.round(hist.unpaid.reduce((a, h) => a + Number(h.amount), 0))), hist.unpaid.length ? `${hist.unpaid.length} facture${hist.unpaid.length > 1 ? 's' : ''} en attente` : 'Tout est encaissé', hist.unpaid.length ? '#F5A524' : 'var(--green)', jump('finance', 'fin-compta')) : stat('À facturer', String(toBill.length), toBill.length ? `${eur(toBill.reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0))}${carry.length ? ` · dont ${carry.length} d'avant` : ''}` : 'Tout est facturé', undefined, jump('finance', 'fin-missions', { toBill: toBill.length > 0 }))}
+    ${hist ? stat('Pas encore payé', eur(Math.round(hist.unpaid.reduce((a, h) => a + Number(h.amount), 0))), hist.unpaid.length ? `${hist.unpaid.length} facture${hist.unpaid.length > 1 ? 's' : ''} en attente` : 'Tout est encaissé', hist.unpaid.length ? '#C9A400' : 'var(--green)', jump('finance', 'fin-compta')) : stat('À facturer', String(toBill.length), toBill.length ? `${eur(toBill.reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0))}${carry.length ? ` · dont ${carry.length} d'avant` : ''}` : 'Tout est facturé', undefined, jump('finance', 'fin-missions', { toBill: toBill.length > 0 }))}
   </div>${hist ? '' : cashCard(mo)}${financeCharts(mo, list, 'evo')}${financeCharts(mo, list, 'split')}`;
   else if (tab === 'missions') body = unbilledCard() + (hist ? histCard(mo, hist) : '') + `<div class="card flush" id="fin-missions"><div class="card-head"><div><h2>${only ? 'À facturer' : 'Missions'} · ${esc(mo.toLocaleDateString('fr-BE', { month: 'long' }))}</h2>${hist ? '<div class="lbl" style="margin-top:3px">Suivies dans l\'app, pas comptées dans les totaux de ce mois (la compta fait foi).</div>' : ''}</div>${only ? '<button class="btn sm" data-set="finToBill:">Tout afficher</button>' : toBill.length ? `<button class="btn sm" data-set="finToBill:1">Seulement à facturer (${toBill.length})</button>` : '<span class="lbl">Marge</span>'}</div><div class="list">${rows || '<div class="empty">Aucune mission ce mois-ci.</div>'}</div></div>`;
   else if (tab === 'payouts') body = payoutsSection(mo);
@@ -1305,7 +1429,7 @@ function financeAnalysis(mo) {
     ${stat('Coût monteur moyen', cur.n ? eur(Math.round(cur.payout / cur.n)) : '–', cur.billed ? `${pct(cur.payout, cur.billed)} % du facturé` : '')}
     ${stat('Marge par heure montée', hours >= 1800 ? `${Math.round(cur.margin / (hours / 3600))} €/h` : '–', hours >= 1800 ? `${hm(hours)} suivies par le chrono` : 'pas assez d\'heures suivies')}
     ${stat(`Cumul ${mo.getFullYear()}`, eur(Math.round(yB)), `marge ${eur(Math.round(yMa))}${yB ? ` · ${pct(yMa, yB)} %` : ''}`)}
-    ${stat('Encore en cours', eur(Math.round(openSum)), open.length ? `${open.length} mission${open.length > 1 ? 's' : ''} pas encore livrée${open.length > 1 ? 's' : ''}` : 'tout est livré', open.length ? '#F5A524' : 'var(--green)')}
+    ${stat('Encore en cours', eur(Math.round(openSum)), open.length ? `${open.length} mission${open.length > 1 ? 's' : ''} pas encore livrée${open.length > 1 ? 's' : ''}` : 'tout est livré', open.length ? '#C9A400' : 'var(--green)')}
     ${stat('Délai moyen jusqu\'à la V1', leadAvg == null ? '–' : `${leadAvg.toFixed(1).replace('.', ',')} j`, lead.length ? `sur ${lead.length} mission${lead.length > 1 ? 's' : ''} livrée${lead.length > 1 ? 's' : ''}` : 'aucune livraison sur la période')}
   </div>`;
   // Graphiques sur 12 mois (toujours 12 mois, pour garder la tendance sous les yeux)
@@ -1375,7 +1499,7 @@ function unbilledCard() {
 function histCard(mo, h) {
   const row = (x) => `<div class="item"><span class="dot" style="background:${x.kind === 'monteur' ? 'var(--s2)' : 'var(--s1)'}"></span>
     <div class="grow"><div class="t">${esc(x.label || x.party)}</div><div class="s">${esc(x.party)} · ${/^\d/.test(x.ref) ? `facture n°${esc(x.ref)}` : x.ref.startsWith('NC') ? 'note de crédit' : 'dépense compta'} · ${esc(dshort(fromYmd(String(x.doc_date).slice(0, 10))))}</div></div>
-    ${x.kind === 'vente' ? (x.paid ? '' : pill('Pas payée', '#F5A524')) : ''}<div class="mono" style="flex-shrink:0;font-weight:600;min-width:82px;text-align:right;${x.kind === 'monteur' ? 'color:var(--muted)' : ''}">${x.kind === 'monteur' ? `−${eur(Number(x.amount))}` : eur(Number(x.amount))}</div></div>`;
+    ${x.kind === 'vente' ? (x.paid ? '' : pill('Pas payée', '#C9A400')) : ''}<div class="mono" style="flex-shrink:0;font-weight:600;min-width:82px;text-align:right;${x.kind === 'monteur' ? 'color:var(--muted)' : ''}">${x.kind === 'monteur' ? `−${eur(Number(x.amount))}` : eur(Number(x.amount))}</div></div>`;
   return `<div class="card flush" id="fin-compta" style="margin-bottom:16px"><div class="card-head"><div><h2>Factures · ${esc(monthLong(mo))}</h2><div class="lbl" style="margin-top:3px">Reprises de ta compta (montants HTVA). Ce sont elles qui comptent dans les totaux de ce mois.</div></div></div>
     <div class="list">${h.ventes.map(row).join('')}</div>
     ${h.monteurs.length ? `<div class="sub-h">Sous-traitance montage</div><div class="list">${h.monteurs.map(row).join('')}</div>` : ''}</div>`;
@@ -1414,13 +1538,15 @@ function earningsPage() {
 }
 
 // --- Client : accueil
+const PLAY = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg>';
 function clientCard(m) {
   const col = statusColor(m.status); const ask = awaitsClient(m) && m.delivery_url;
-  return `<div class="pcard ${ask ? 'ask' : ''}" role="button" tabindex="0" data-open="${m.id}">
+  const vign = ask ? `<a class="vign" href="${esc(m.delivery_url)}" target="_blank" rel="noopener" aria-label="Regarder ${esc(m.title)} dans Frame.io"><span class="vign-play">${PLAY}</span><span class="vign-l">${m.status === 'fix_delivered' ? 'Corrections' : 'V1'} · ouvrir dans Frame.io ↗</span></a>` : '';
+  return `<div class="pcard ${ask ? 'ask' : ''}" role="button" tabindex="0" data-open="${m.id}">${vign}
     <div class="row" style="justify-content:space-between;gap:10px"><b class="t">${esc(m.title)}</b>${pillFor(m)}</div>
     <div class="s">${S.clients.length > 1 ? `<span style="color:${tint(clientColor(client(m.client_id)))}">${esc(client(m.client_id)?.name || '')}</span> · ` : ''}${esc(CLIENT_LINE[m.status] || '')}</div>
     <div class="thin" style="margin:12px 0 8px"><div style="width:${PROGRESS[m.status] || 0}%;background:${col}"></div></div>
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="lbl">${m.deadline ? `Livraison prévue · ${esc(deadlineLabel(m))}` : 'Date à définir'}${billOf(m.id) ? ` · ${eur(billOf(m.id).price)} HTVA` : ''}</span>${ask ? '<span class="cta">Regarder et valider →</span>' : ''}</div></div>`;
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap"><span class="lbl">${m.deadline ? `Livraison prévue · ${esc(deadlineLabel(m))}` : 'Date à définir'}${billOf(m.id) ? ` · ${eur(billOf(m.id).price)} HTVA` : ''}</span>${ask ? '<span class="cta">Valider ou envoyer tes retours →</span>' : ''}</div></div>`;
 }
 // Un compte client peut gérer plusieurs clients (client_id principal + client_access)
 function accessOf(p) { return [...new Set([p?.client_id, ...(S.access || []).filter((a) => a.user_id === p?.id).map((a) => a.client_id)].filter(Boolean))]; }
@@ -1433,9 +1559,9 @@ const checkedClients = (f) => [...f.querySelectorAll('input[name=clients]:checke
 // --- Dépenses (client autorisé à voir ses prix) : jamais de budget monteur, seulement le prix facturé.
 const billOf = (id) => (S.billing || []).find((b) => b.mission_id === id);
 function billState(b) {
-  if (b.paid) return ['Payée', b.paid_at ? `le ${dshort(d(b.paid_at))}` : '', '#3DD68C'];
-  if (b.invoiced) return ['Facture envoyée', b.invoiced_at ? `le ${dshort(d(b.invoiced_at))}` : '', '#C6FF00'];
-  if (b.delivered) return ['Facture à venir', 'Livrée', '#F5A524'];
+  if (b.paid) return ['Payée', b.paid_at ? `le ${dshort(d(b.paid_at))}` : '', '#1F8A4C'];
+  if (b.invoiced) return ['Facture envoyée', b.invoiced_at ? `le ${dshort(d(b.invoiced_at))}` : '', '#1F8A4C'];
+  if (b.delivered) return ['Facture à venir', 'Livrée', '#C9A400'];
   return ['En cours', 'Prix prévu', '#8A8F98'];
 }
 function clientBillingPage() {
@@ -1457,7 +1583,7 @@ function clientBillingPage() {
   <div class="grid">
     ${stat(cap(monthLong(mo)), eur(Math.round(sum(list))), `${list.length} projet${list.length > 1 ? 's' : ''} · HTVA`)}
     ${stat(`Année ${mo.getFullYear()}`, eur(Math.round(sum(yearL))), `${yearL.length} projet${yearL.length > 1 ? 's' : ''} · HTVA`)}
-    ${stat('Factures à régler', eur(Math.round(sum(due))), due.length ? `${due.length} facture${due.length > 1 ? 's' : ''} envoyée${due.length > 1 ? 's' : ''}` : 'Rien en attente', due.length ? '#F5A524' : 'var(--green)')}
+    ${stat('Factures à régler', eur(Math.round(sum(due))), due.length ? `${due.length} facture${due.length > 1 ? 's' : ''} envoyée${due.length > 1 ? 's' : ''}` : 'Rien en attente', due.length ? '#C9A400' : 'var(--green)')}
     ${stat('À venir', eur(Math.round(sum(all.filter((b) => !b.invoiced && !b.paid)))), 'Pas encore facturé')}
   </div>
   <div class="card flush" style="margin-bottom:16px"><div class="card-head"><h2>Projets · ${esc(monthLong(mo))}</h2><span class="lbl">Montants HTVA</span></div><div class="list">${rows || '<div class="empty">Aucun projet facturé sur ce mois.</div>'}</div></div>
@@ -1468,7 +1594,7 @@ function clientHome() {
   const c = { name: myClientLabel() };
   const ask = S.missions.filter((m) => awaitsClient(m) && m.delivery_url);
   const open = S.missions.filter((m) => isOpen(m) && !ask.includes(m)); const done = S.missions.filter((m) => !isOpen(m));
-  return `${header(c?.name || 'Espace client', `Bonjour ${firstName(S.me)}`, `${viewSeg()}<button class="btn pri" data-go="new">${small(I.plus)}Nouveau projet</button>`)}
+  return `${header(c?.name || 'Espace client', `Bonjour ${firstName(S.me)}`, viewSeg())}
   ${ask.length ? `<h2 class="sec">À toi de jouer</h2><div class="pgrid">${ask.map(clientCard).join('')}</div>` : ''}
   <h2 class="sec">En cours</h2>${open.length ? `<div class="pgrid">${open.map(clientCard).join('')}</div>` : `<div class="card"><div class="empty" style="padding:4px 0">${ask.length ? 'Aucun autre projet en cours.' : 'Aucun projet en cours. Propose-en un avec « Nouveau projet ».'}</div></div>`}
   ${done.length ? `<h2 class="sec">Terminés</h2>${listCard(done.map((m) => missionRow(m)).join(''))}` : ''}`;
@@ -1508,7 +1634,7 @@ function pushCard() {
   if (Notification.permission === 'denied') return '<div class="card" style="margin-bottom:16px"><b>Notifications bloquées</b><div class="lbl" style="margin-top:6px">Autorise-les dans les réglages de ton navigateur ou de ton iPhone pour Minima Studio.</div></div>';
   return '<div class="card" style="margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><div style="flex:1;min-width:200px"><b>Recevoir les notifications</b><div class="lbl" style="margin-top:4px">Nouvelle demande, V1 livrée, retours… directement sur ton téléphone.</div></div><button class="btn pri" data-act="push">Activer</button></div>';
 }
-const KIND_COLOR = { request: '#F472B6', comment: '#C6FF00', client: '#3DD68C', deadline: '#F5A524', rushes: '#2DD4BF', brief: '#A78BFA', status: '#8B8D94', member: '#A78BFA', payment: '#3DD68C', app: '#C084FC' };
+const KIND_COLOR = { request: '#E0C200', comment: '#1F8A4C', client: '#1F8A4C', deadline: '#C9A400', rushes: '#6F5FBF', brief: '#6F5FBF', status: '#8B8D94', member: '#6F5FBF', payment: '#1F8A4C', app: '#6F5FBF' };
 function notifsPage() {
   const groups = {}; const t0 = new Date(); t0.setHours(0, 0, 0, 0);
   S.notifs.forEach((n) => { const x = d(n.created_at); const k = x >= t0 ? "Aujourd'hui" : x >= addDays(t0, -1) ? 'Hier' : x >= addDays(t0, -7) ? 'Cette semaine' : 'Plus tôt'; (groups[k] ||= []).push(n); });
@@ -1521,7 +1647,7 @@ function notifsPage() {
 
 // --- Équipe (admin)
 const ROLE_LABEL = { admin: 'Admin', editor: 'Monteur', client: 'Client', none: 'Sans accès' };
-const ROLE_COLOR = { admin: '#C6FF00', editor: '#3DD68C', client: '#F472B6', none: '#8B8D94' };
+const ROLE_COLOR = { admin: '#1F8A4C', editor: '#1F8A4C', client: '#E0C200', none: '#8B8D94' };
 function teamPage() {
   const tabs = [['members', 'Équipe'], ['clients', 'Clients'], ['settings', 'Liens'], ['connect', 'Connexions'], ['account', 'Compte']].map(([k, t]) => `<button role="tab" aria-selected="${(S.teamTab || 'members') === k}" class="${(S.teamTab || 'members') === k ? 'on' : ''}" data-teamtab="${k}">${t}</button>`).join('');
   let body = '';
@@ -1678,7 +1804,7 @@ async function loadComments(id) {
 function commentsCard(m) {
   const all = S.comments[m.id];
   const who = (c) => (c.author === S.me.id ? 'Toi' : profile(c.author) ? firstName(profile(c.author)) : (isClient() ? 'Minimalist Belgium' : client(m.client_id)?.name || 'Client'));
-  const tag = (c) => (c.kind === 'approve' ? pill('Validé', '#3DD68C') : c.kind === 'changes' ? pill('Retours', '#F5A524') : '');
+  const tag = (c) => (c.kind === 'approve' ? pill('Validé', '#1F8A4C') : c.kind === 'changes' ? pill('Retours', '#C9A400') : '');
   // Deux fils : « Avec le client » (client + équipe) et « Équipe » (monteurs + admin, le client ne le voit pas).
   const team = !isClient();
   const aud = team ? (S.thread[m.id] || 'all') : 'all';
@@ -1698,7 +1824,7 @@ function commentsCard(m) {
 }
 function versionsList(m, skipLast) {
   const all = S.versions[m.id] || []; const list = (skipLast ? all.slice(0, -1) : all).slice().reverse();
-  return list.map((v, i) => `<div class="kv"><span class="row">${pill(v.label, !skipLast && i === 0 ? '#3DD68C' : '#8B8D94')}<span class="lbl">${fmtDay(d(v.created_at))} ${fmtTime(d(v.created_at))}${!isClient() && profile(v.created_by) ? ` · ${esc(firstName(profile(v.created_by)))}` : ''}</span></span><a href="${esc(v.url)}" target="_blank" rel="noopener">Ouvrir ↗</a></div>`).join('');
+  return list.map((v, i) => `<div class="kv"><span class="row">${pill(v.label, !skipLast && i === 0 ? '#1F8A4C' : '#8B8D94')}<span class="lbl">${fmtDay(d(v.created_at))} ${fmtTime(d(v.created_at))}${!isClient() && profile(v.created_by) ? ` · ${esc(firstName(profile(v.created_by)))}` : ''}</span></span><a href="${esc(v.url)}" target="_blank" rel="noopener">Ouvrir ↗</a></div>`).join('');
 }
 function stepsHtml(m, labels) {
   const cur = stepIndex(m.status);
@@ -1721,13 +1847,13 @@ function clientDetail(m) {
     ? `<div class="card next" style="--c:#F472B6"><b>Demande envoyée</b><div class="lbl" style="margin-top:6px">Gaston regarde ta demande et te confirme le lancement. Tu peux encore la modifier.</div>
         <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" data-act="edit" data-id="${m.id}">${small(I.edit)}Modifier ma demande</button><button class="btn danger" data-act="cancelrequest" data-id="${m.id}">Annuler la demande</button></div></div>`
     : stepsHtml(m, labels);
-  const video = m.delivery_url ? `<div class="card next" style="--c:#3DD68C"><div class="card-head" style="margin-bottom:4px"><h2>Ta vidéo${last ? ` · ${esc(last.label)}` : ''}</h2>${awaitsClient(m) ? pill('À toi de jouer', '#3DD68C') : ''}</div>
+  const video = m.delivery_url ? `<div class="card next" style="--c:#3DD68C"><div class="card-head" style="margin-bottom:4px"><h2>Ta vidéo${last ? ` · ${esc(last.label)}` : ''}</h2>${awaitsClient(m) ? pill('À toi de jouer', '#1F8A4C') : ''}</div>
     <a class="btn green full" href="${esc(m.delivery_url)}" target="_blank" rel="noopener" style="margin-top:10px">Regarder la version ↗</a>
     ${awaitsClient(m) ? `<form id="feedback-form" data-id="${m.id}" style="margin-top:14px"><label class="f" for="fb" style="margin-top:0">Tes retours (si tu en as)</label><textarea class="in" id="fb" name="msg" placeholder="Ex. à 2:14, couper la phrase… / changer la musique…" style="min-height:90px"></textarea>
       <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn green" type="submit" name="approve" value="1" style="flex:1">Valider la vidéo</button><button class="btn" type="submit" name="approve" value="0" style="flex:1">Envoyer mes retours</button></div></form>` : ''}
     ${vs.length > 1 ? `<div class="lbl" style="margin-top:16px">Versions précédentes</div>${versionsList(m, true)}` : ''}</div>` : '';
   return `<div class="stack">${top}${video}
-  <div class="cols" style="margin:0">${linkBlock('Tes rushes', m.rushes_url, 'Voir le lien', '#C6FF00', true, 'client_rushes', dep ? `<a class="lnk" href="${esc(dep)}" target="_blank" rel="noopener">Ou déposer mes fichiers ici ↗</a>` : '')}</div>
+  <div class="cols" style="margin:0">${linkBlock('Tes rushes', m.rushes_url, 'Voir le lien', '#1F8A4C', true, 'client_rushes', dep ? `<a class="lnk" href="${esc(dep)}" target="_blank" rel="noopener">Ou déposer mes fichiers ici ↗</a>` : '')}</div>
   ${m.brief ? `<div class="card"><h2 style="margin-bottom:10px">Brief</h2><div class="brief">${esc(m.brief)}</div></div>` : ''}
   ${m.status !== 'requested' ? commentsCard(m) : ''}</div>`;
 }
@@ -1807,9 +1933,9 @@ function timeStrip(m) {
   const rows = Object.values(by).sort((a, b) => b.secs - a.secs);
   const total = rows.reduce((a, r) => a + r.secs, 0);
   const cs = by.__claude ? claudeSaved(m) : null;
-  const pal = ['#A78BFA', '#34D399', '#F5A524', '#F472B6', '#2DD4BF', '#FB7185'];
+  const pal = ['#6F5FBF', '#1F8A4C', '#C9A400', '#E0C200', '#6F5FBF', '#E0C200'];
   const eds = rows.filter((r) => profile(r.u)?.role !== 'admin').map((r) => r.u);
-  const col = (u) => (u === '__claude' ? CLAUDE : profile(u)?.role === 'admin' ? '#C6FF00' : pal[eds.filter((x) => x !== '__claude').indexOf(u) % pal.length]);
+  const col = (u) => (u === '__claude' ? CLAUDE : profile(u)?.role === 'admin' ? '#1F8A4C' : pal[eds.filter((x) => x !== '__claude').indexOf(u) % pal.length]);
   const who = (u) => (u === '__claude' ? 'Claude' : u === S.me.id ? 'Toi' : profile(u) ? firstName(profile(u)) : 'Ancien membre');
   const last = (r) => (r.live ? 'en train de monter' : r.last ? (isToday(r.last) ? `dernière session aujourd'hui à ${fmtTime(r.last)}` : `dernière session ${relative(r.last)}`) : '');
   const entries = isAdmin() && m.claude_editor ? aiFor(m.id) : [];
@@ -1846,9 +1972,9 @@ function teamDetail(m) {
     : `<div class="lbl">Statut</div><div style="margin-top:8px">${statusPill(m.status)}</div>`;
   const me = rows.find((r) => r.u === S.me.id); const share = myShare(m);
   const right = isAdmin()
-    ? `<div class="card" style="border-color:rgba(198,255,0,.35)"><div class="card-head"><h2>Répartition</h2>${S.overrides?.[m.id] ? pill('Ajustée à la main', '#F5A524') : pill('Calcul auto', '#C6FF00')}</div>
+    ? `<div class="card" style="border-color:rgba(198,255,0,.35)"><div class="card-head"><h2>Répartition</h2>${S.overrides?.[m.id] ? pill('Ajustée à la main', '#C9A400') : pill('Calcul auto', '#1F8A4C')}</div>
         <div class="lbl">Budget montage</div><div class="big" style="margin:6px 0 14px">${eur(m.editor_budget)}</div>
-        ${rows.length ? `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:8px">${rows.map((r, i) => `<div style="width:${(100 * r.amount) / (rows.reduce((a, x) => a + x.amount, 0) || 1)}%;background:${profile(r.u)?.role === 'admin' ? '#4C8DFF' : AV[i % AV.length]}"></div>`).join('')}</div>` : '<div class="lbl">Pas encore de temps enregistré.</div>'}
+        ${rows.length ? `<div style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-bottom:8px">${rows.map((r, i) => `<div style="width:${(100 * r.amount) / (rows.reduce((a, x) => a + x.amount, 0) || 1)}%;background:${profile(r.u)?.role === 'admin' ? '#6F5FBF' : AV[i % AV.length]}"></div>`).join('')}</div>` : '<div class="lbl">Pas encore de temps enregistré.</div>'}
         ${rows.map((r) => { const ps = profile(r.u)?.role !== 'admin' ? payState(m, r.u) : null; return `<div class="kv"><span>${esc(r.u === S.me.id ? 'Toi' : firstName(profile(r.u)))} · ${Math.round(r.pct)} % <span class="lbl">${hm(r.secs)}</span></span><span class="row" style="gap:6px">${ps && billMonth(m) ? pill(ps[0], ps[1]) : ''}<span class="mono" style="font-weight:600">${eur(Math.round(r.amount * 100) / 100)}</span></span></div>`; }).join('')}
         ${adjustBlock(m, rows)}
         ${m.margin_split && rows.some((r) => profile(r.u)?.role === 'admin') && rows.some((r) => profile(r.u)?.role !== 'admin') ? `<p class="hint" style="margin:8px 0 4px">Ton temps compte ×${String(m.admin_weight || 1.2).replace('.', ',')} et se prend d'abord sur ta marge : la part du monteur ne baisse que si tu la dépasses.</p>` : ''}
@@ -1862,7 +1988,7 @@ function teamDetail(m) {
         ${(() => { const ps = payState(m, S.me.id); return ps ? `<div class="kv"><span>Paiement</span><span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">${pill(ps[0], ps[1])}<span class="lbl">${esc(ps[2])}</span></span></div>` : ''; })()}</div>`;
   const vs = S.versions[m.id] || [];
   const dep = S.settings.delivery_link;
-  const linksH = `    <div class="cols" style="margin:0">${linkBlock('Rushes', m.rushes_url, 'Télécharger les rushes', '#C6FF00', isAdmin(), 'rushes')}
+  const linksH = `    <div class="cols" style="margin:0">${linkBlock('Rushes', m.rushes_url, 'Télécharger les rushes', '#1F8A4C', isAdmin(), 'rushes')}
       <div class="card" style="flex:1 1 240px"><div class="card-head" style="margin-bottom:10px"><h2>Versions</h2><span class="lbl">${vs.length || ''}</span></div>
         ${versionsList(m) || '<div class="lbl" style="min-height:44px;display:flex;align-items:center">Aucune version livrée.</div>'}
         <form data-link="delivery" style="display:flex;gap:8px;margin-top:10px"><input class="in" name="url" type="url" placeholder="Lien d'une nouvelle version" aria-label="Lien d'une nouvelle version" style="min-height:40px"><button class="btn" type="submit" style="min-height:40px">OK</button></form>
@@ -1950,7 +2076,7 @@ function accountBody() {
   const pushable = !TAURI && 'serviceWorker' in navigator && 'PushManager' in window;
   return `<form class="card" id="account-form"><div class="row" style="gap:12px">${avatar(S.me, 48)}<div><b>${esc(S.me.full_name || firstName(S.me))}</b><div class="lbl">${esc(S.me.email)}</div></div></div>
     <label class="f" for="ac-name">Nom affiché</label><div class="row"><input class="in" id="ac-name" name="name" maxlength="60" value="${esc(S.me.full_name || '')}" placeholder="Prénom Nom"><button class="btn" type="submit">Enregistrer</button></div></form>
-  ${pushable ? `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>Notifications</b><div class="lbl" style="margin-top:4px">${S.pushOn && Notification.permission === 'granted' ? 'Activées sur cet appareil.' : Notification.permission === 'denied' ? 'Bloquées dans les réglages de ton navigateur.' : 'Reçois les nouvelles sur cet appareil.'}</div></div>${S.pushOn && Notification.permission === 'granted' ? pill('Actives', '#3DD68C') : Notification.permission === 'denied' ? '' : '<button class="btn pri" data-act="push">Activer</button>'}</div></div>` : ''}
+  ${pushable ? `<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between;gap:12px;flex-wrap:wrap"><div><b>Notifications</b><div class="lbl" style="margin-top:4px">${S.pushOn && Notification.permission === 'granted' ? 'Activées sur cet appareil.' : Notification.permission === 'denied' ? 'Bloquées dans les réglages de ton navigateur.' : 'Reçois les nouvelles sur cet appareil.'}</div></div>${S.pushOn && Notification.permission === 'granted' ? pill('Actives', '#1F8A4C') : Notification.permission === 'denied' ? '' : '<button class="btn pri" data-act="push">Activer</button>'}</div></div>` : ''}
   ${isAdmin() || isEditor() ? premiereCard() : ''}
   <button class="btn full danger" data-act="logout" style="margin-top:14px">${small(I.out)}Se déconnecter</button>`;
 }
@@ -2026,13 +2152,13 @@ function connectCard() {
   const cfOk = ['cf_api_token', 'cf_account_id', 'cf_site_tag'].every((k) => s[k]);
   const err = (x) => (x && !x.ok && x.error ? `<div class="lbl" style="color:#FF6B6B;margin-top:6px">${esc(x.error)}</div>` : '');
   return `<div class="card" id="apps-connect" style="margin-top:16px"><div style="padding:0 0 6px"><h2>Connexions</h2><div class="lbl" style="margin-top:4px">Tes clés sont enregistrées côté serveur et ne sont jamais réaffichées.</div></div>
-    <details class="conn" ${ascOk ? '' : 'open'}><summary><b>App Store Connect</b> ${ascOk ? pill('Connecté', '#3DD68C') : pill('À connecter', '#F5A524')}<span class="lbl"> · téléchargements et revenus</span></summary>${err(S.apps?.store)}
+    <details class="conn" ${ascOk ? '' : 'open'}><summary><b>App Store Connect</b> ${ascOk ? pill('Connecté', '#1F8A4C') : pill('À connecter', '#C9A400')}<span class="lbl"> · téléchargements et revenus</span></summary>${err(S.apps?.store)}
       <ol class="steps-ol"><li>Sur <b>appstoreconnect.apple.com</b> : Utilisateurs et accès, puis Intégrations, puis Clés de l'API App Store Connect.</li><li>Génère une clé avec l'accès <b>Ventes</b> (ou Finances). Note l'<b>ID de l'émetteur</b> et l'<b>ID de la clé</b>, et télécharge le fichier .p8 (une seule fois possible).</li><li>Ton <b>numéro de fournisseur</b> est en haut de Paiements et rapports financiers.</li><li>Colle tout ici. Pour la clé privée, ouvre le .p8 avec TextEdit et colle tout son contenu.</li></ol>
       <form class="conn-form" data-secrets="asc"><input class="in" name="asc_issuer_id" placeholder="ID de l'émetteur (Issuer ID)${s.asc_issuer_id ? ' · enregistré' : ''}" autocomplete="off"><input class="in" name="asc_key_id" placeholder="ID de la clé (Key ID)${s.asc_key_id ? ' · enregistré' : ''}" autocomplete="off"><input class="in" name="asc_vendor_number" placeholder="Numéro de fournisseur${s.asc_vendor_number ? ' · enregistré' : ''}" autocomplete="off" inputmode="numeric"><textarea class="in" name="asc_private_key" rows="3" placeholder="-----BEGIN PRIVATE KEY----- …${s.asc_private_key ? ' (enregistrée)' : ''}" autocomplete="off" spellcheck="false"></textarea><button class="btn pri" type="submit">Enregistrer</button></form></details>
-    <details class="conn" ${cfOk ? '' : 'open'}><summary><b>Cloudflare Web Analytics</b> ${cfOk ? pill('Connecté', '#3DD68C') : pill('À connecter', '#F5A524')}<span class="lbl"> · visites du site</span></summary>${err(S.apps?.site)}
+    <details class="conn" ${cfOk ? '' : 'open'}><summary><b>Cloudflare Web Analytics</b> ${cfOk ? pill('Connecté', '#1F8A4C') : pill('À connecter', '#C9A400')}<span class="lbl"> · visites du site</span></summary>${err(S.apps?.site)}
       <ol class="steps-ol"><li>Le site minimalistbelgium.com est déjà suivi par Web Analytics, il ne manque que l'accès en lecture.</li><li>Sur <b>dash.cloudflare.com</b> : Mon profil, puis Jetons d'API, puis Créer un jeton, puis « Jeton personnalisé ». Donne-lui la permission <b>Compte · Account Analytics · Lecture</b>.</li><li>Colle le jeton ici.</li></ol>
       <form class="conn-form" data-secrets="cf"><input class="in" name="cf_api_token" type="password" placeholder="Jeton d'API Cloudflare${s.cf_api_token ? ' · enregistré' : ''}" autocomplete="off">${s.cf_site_tag ? '' : '<input class="in" name="cf_site_tag" placeholder="Site tag Web Analytics" autocomplete="off">'}<button class="btn pri" type="submit">Enregistrer</button></form></details>
-    <details class="conn" ${s.ph_api_key ? '' : 'open'}><summary><b>PostHog</b> ${s.ph_api_key ? pill('Connecté', '#3DD68C') : pill('À connecter', '#F5A524')}<span class="lbl"> · utilisation dans les apps</span></summary>${err(S.apps?.ph)}
+    <details class="conn" ${s.ph_api_key ? '' : 'open'}><summary><b>PostHog</b> ${s.ph_api_key ? pill('Connecté', '#1F8A4C') : pill('À connecter', '#C9A400')}<span class="lbl"> · utilisation dans les apps</span></summary>${err(S.apps?.ph)}
       <ol class="steps-ol"><li>Ouvre <b>eu.posthog.com/settings/user-api-keys</b> (Settings, puis Personal API keys) et clique sur <b>Create personal API key</b>.</li><li>Nomme-la « Minima Studio », limite-la au projet <b>Minimalist Apps</b> et coche seulement le droit <b>Query : Read</b>.</li><li>Copie la clé tout de suite (PostHog ne la réaffiche plus) et colle-la ici.</li></ol>
       <form class="conn-form" data-secrets="ph"><input class="in" name="ph_api_key" type="password" placeholder="Clé API personnelle PostHog${s.ph_api_key ? ' · enregistrée' : ''}" autocomplete="off"><button class="btn pri" type="submit">Enregistrer</button></form></details></div>`;
 }
@@ -2047,7 +2173,7 @@ function igCard(a) {
   const rate = avgLikes != null && a.followers ? ((avgLikes + avgCom) / a.followers) * 100 : null;
   return `<div class="card ig-card"><div class="row" style="gap:12px">${a.avatar ? `<img class="ig-av" src="${esc(a.avatar)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="ig-av"></span>'}
       <div style="min-width:0;flex:1"><b>${esc(a.label || a.name)}</b><div class="lbl"><a href="https://instagram.com/${esc(a.handle)}" target="_blank" rel="noopener">@${esc(a.handle)}</a></div></div>
-      <div style="text-align:right"><div class="mono" style="font-size:20px;font-weight:700">${nfmt(a.followers)}</div><div class="lbl" style="color:${a.d7 > 0 ? '#3DD68C' : a.d7 < 0 ? '#FF6B6B' : 'var(--muted)'}">${a.d7 != null ? `${signed(a.d7)} sur 7 j` : 'abonnés'}</div></div></div>
+      <div style="text-align:right"><div class="mono" style="font-size:20px;font-weight:700">${nfmt(a.followers)}</div><div class="lbl" style="color:${a.d7 > 0 ? '#1F8A4C' : a.d7 < 0 ? '#E01515' : 'var(--muted)'}">${a.d7 != null ? `${signed(a.d7)} sur 7 j` : 'abonnés'}</div></div></div>
     <div class="ig-kpis"><div><span class="lbl">Posts</span><b>${nfmt(a.posts)}</b></div><div><span class="lbl">J'aime moy.</span><b>${avgLikes != null ? nfmt(avgLikes) : '–'}</b></div><div><span class="lbl">Comment.</span><b>${avgCom != null ? nfmt(avgCom) : '–'}</b></div><div><span class="lbl">Engagement</span><b>${rate != null ? `${rate.toFixed(1).replace('.', ',')} %` : '–'}</b></div></div>
     ${media.length ? `<div class="ig-grid">${media.map((m) => `<a class="ig-post" href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.caption || '')}">${m.img ? `<img src="${esc(m.img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}<span class="ig-meta">${m.likes != null ? `♥ ${nfmt(m.likes)}` : ''}${m.comments != null ? ` · ${nfmt(m.comments)}` : ''}<br>${esc(ago(m.at))}${m.type === 'VIDEO' ? ' · reel' : m.type === 'CAROUSEL_ALBUM' ? ' · carrousel' : ''}</span></a>`).join('')}</div>` : '<div class="lbl" style="margin-top:10px">Pas encore de publication.</div>'}
   </div>`;
@@ -2076,15 +2202,15 @@ function subsCard() {
 const COUNTRY = { BE: 'Belgique', FR: 'France', NL: 'Pays-Bas', LU: 'Luxembourg', DE: 'Allemagne', CH: 'Suisse', CA: 'Canada', US: 'États-Unis', GB: 'Royaume-Uni', ES: 'Espagne', IT: 'Italie', MA: 'Maroc', CD: 'RD Congo', SN: 'Sénégal', CI: 'Côte d\'Ivoire', DZ: 'Algérie', TN: 'Tunisie' };
 function storeDetail(a) {
   const top = (o) => Object.entries(o || {}).sort((x, y) => y[1] - x[1]).slice(0, 4).map(([k, n]) => ({ k, n }));
-  const color = /agora/i.test(a.name) ? '#C084FC' : /clap|minimatime/i.test(a.name) ? '#F5A524' : '#4C8DFF';
+  const color = /agora/i.test(a.name) ? '#6F5FBF' : /clap|minimatime/i.test(a.name) ? '#C9A400' : '#6F5FBF';
   return `<div class="store-app" style="--c:${color}"><div class="row" style="gap:10px;align-items:center">${a.icon ? `<img class="store-ic" src="${esc(a.icon)}" alt="" loading="lazy">` : ''}<div style="min-width:0;flex:1"><b>${esc(appName(a.name))}</b><div class="lbl">${a.version ? `Version ${esc(a.version)}${a.released ? ` · ${esc(dshort(d(a.released)))}` : ''}` : ''}${a.url ? ` · <a href="${esc(a.url)}" target="_blank" rel="noopener">App Store</a>` : ''}</div></div><div style="text-align:right"><div class="mono" style="font-size:18px;font-weight:700">${nfmt(a.downloads)}</div><div class="lbl">téléch. 30 j</div></div></div>
     ${miniBars(a.daily || [], (x) => x.n, (x) => `${x.d} : ${x.n}`)}
     <div class="site-cols"><div><div class="sub-h" style="padding-left:0">Pays</div>${topList(top(a.countries), (k) => COUNTRY[k] || k)}</div><div><div class="sub-h" style="padding-left:0">Appareils</div>${topList(top(a.devices))}</div><div><div class="sub-h" style="padding-left:0">En plus</div><div class="kv-list"><div class="kv"><span>Retéléchargements</span><span class="mono">${nfmt(a.redownloads)}</span></div><div class="kv"><span>Mises à jour</span><span class="mono">${nfmt(a.updates)}</span></div><div class="kv"><span>Achats et abonnements</span><span class="mono">${nfmt(a.iapUnits)}</span></div></div></div></div></div>`;
 }
 // ---------- Programme de publication Instagram ----------
-const IG_BRAND = { 'fastsign.app': ['FastSign', '#4C8DFF'], 'agora.app.be': ['Agora', '#C084FC'], 'agenceimage.be': ["L'Agence Image", '#F472B6'], 'minimalist.belgium': ['Minimalist', '#8B8D94'] };
+const IG_BRAND = { 'fastsign.app': ['FastSign', '#6F5FBF'], 'agora.app.be': ['Agora', '#6F5FBF'], 'agenceimage.be': ["L'Agence Image", '#E0C200'], 'minimalist.belgium': ['Minimalist', '#8B8D94'] };
 const SCHED_NEXT = { 'À poster': 'Programmé', 'Prêt': 'Programmé', 'Programmé': 'Publié', 'Publié': 'À poster', 'À créer': 'À poster' };
-const SCHED_COLOR = { 'À poster': '#3DD68C', 'Prêt': '#3DD68C', 'Programmé': '#A3A8B1', 'Publié': '#8B8D94', 'À créer': '#F5A524' };
+const SCHED_COLOR = { 'À poster': '#1F8A4C', 'Prêt': '#1F8A4C', 'Programmé': '#A3A8B1', 'Publié': '#8B8D94', 'À créer': '#C9A400' };
 function schedSection() {
   const sc = S.apps?.sched?.ok ? S.apps.sched : S.posts ? { ok: true, rows: S.posts, todo: S.posts.filter((r) => r.status === 'À créer') } : S.apps?.sched;
   if (!sc?.ok) return sc?.error ? `<div class="card"><div class="lbl">${esc(sc.error)}</div></div>` : '';
@@ -2128,7 +2254,7 @@ function postsCard(compact) {
       <span class="post-title">${esc(r.title)}</span>
       <span class="post-st" style="--s:${sc}">${esc(r.status)}</span></button>`;
   };
-  const head = `<div class="card-head flat"><h2>Prochaines publications</h2>${late.length ? pill(`${late.length} pas encore vu${late.length > 1 ? 's' : ''} en ligne`, '#F5A524') : ''}${compact ? `<button class="link-btn" ${jump('apps', 'apps-sched')}>Tout le programme</button>` : ''}</div>`;
+  const head = `<div class="card-head flat"><h2>Prochaines publications</h2>${late.length ? pill(`${late.length} pas encore vu${late.length > 1 ? 's' : ''} en ligne`, '#C9A400') : ''}${compact ? `<button class="link-btn" ${jump('apps', 'apps-sched')}>Tout le programme</button>` : ''}</div>`;
   const body = S.posts === undefined && !S.apps?.sched ? '<div class="lbl">Chargement du programme…</div>'
     : list.length ? `<div class="post-strip">${list.map(tile).join('')}</div>` : '<div class="lbl">Rien de programmé pour l\'instant.</div>';
   return `<div class="card posts-card">${head}${body}</div>`;
@@ -2227,20 +2353,20 @@ function appsPage() {
   const dl30 = store ? store.apps.reduce((a, x) => a + x.downloads, 0) : null;
   const proc30 = store ? store.apps.reduce((o, x) => { Object.entries(x.proceeds).forEach(([c, v]) => { o[c] = (o[c] || 0) + v; }); return o; }, {}) : null;
   const tiles = `<div class="grid">
-    ${stat('Comptes FastSign', base ? nfmt(base.users.total) : '–', base ? `+ ${base.users.new7} cette semaine` : 'indisponible', base?.users.new7 ? '#3DD68C' : 'var(--muted)')}
+    ${stat('Comptes FastSign', base ? nfmt(base.users.total) : '–', base ? `+ ${base.users.new7} cette semaine` : 'indisponible', base?.users.new7 ? '#1F8A4C' : 'var(--muted)')}
     ${stat('Actifs sur 7 jours', base ? nfmt(base.users.active7) : '–', base ? `${base.users.active30} sur 30 jours` : '')}
-    ${stat('Téléchargements 30 j', store ? nfmt(dl30) : '–', store ? 'toutes apps · App Store' : 'App Store à connecter', store ? 'var(--muted)' : '#F5A524', store ? '' : 'data-jump="apps#apps-connect"')}
-    ${stat('Visites du site 7 j', site ? nfmt(site.week.visits) : '–', site ? `${nfmt(site.week.views)} pages vues` : 'Cloudflare à connecter', site ? 'var(--muted)' : '#F5A524', site ? '' : 'data-jump="apps#apps-connect"')}
-    ${(() => { const ig = A?.ig?.ok ? A.ig.accounts.filter((a) => a.ok) : []; const tot = ig.reduce((x, a) => x + (a.followers || 0), 0); const d7 = ig.every((a) => a.d7 != null) && ig.length ? ig.reduce((x, a) => x + a.d7, 0) : null; return stat('Abonnés Instagram', ig.length ? nfmt(tot) : '–', ig.length ? (d7 != null ? `${signed(d7)} sur 7 jours` : `${ig.length} comptes`) : 'indisponible', d7 > 0 ? '#3DD68C' : 'var(--muted)', 'data-jump="apps#apps-ig"'); })()}
-    ${(() => { const sub = A?.subs?.ok ? A.subs : null; const paid = sub ? sub.plans.reduce((a, p) => a + p.paid, 0) : null; const trial = sub ? sub.plans.reduce((a, p) => a + p.trial, 0) : 0; return stat('Abonnements actifs', sub ? nfmt(paid) : '–', sub ? `${trial ? `+ ${nfmt(trial)} en essai` : 'App Store'}` : 'App Store à connecter', sub ? 'var(--muted)' : '#F5A524', sub ? '' : 'data-jump="apps#apps-connect"'); })()}
+    ${stat('Téléchargements 30 j', store ? nfmt(dl30) : '–', store ? 'toutes apps · App Store' : 'App Store à connecter', store ? 'var(--muted)' : '#C9A400', store ? '' : 'data-jump="apps#apps-connect"')}
+    ${stat('Visites du site 7 j', site ? nfmt(site.week.visits) : '–', site ? `${nfmt(site.week.views)} pages vues` : 'Cloudflare à connecter', site ? 'var(--muted)' : '#C9A400', site ? '' : 'data-jump="apps#apps-connect"')}
+    ${(() => { const ig = A?.ig?.ok ? A.ig.accounts.filter((a) => a.ok) : []; const tot = ig.reduce((x, a) => x + (a.followers || 0), 0); const d7 = ig.every((a) => a.d7 != null) && ig.length ? ig.reduce((x, a) => x + a.d7, 0) : null; return stat('Abonnés Instagram', ig.length ? nfmt(tot) : '–', ig.length ? (d7 != null ? `${signed(d7)} sur 7 jours` : `${ig.length} comptes`) : 'indisponible', d7 > 0 ? '#1F8A4C' : 'var(--muted)', 'data-jump="apps#apps-ig"'); })()}
+    ${(() => { const sub = A?.subs?.ok ? A.subs : null; const paid = sub ? sub.plans.reduce((a, p) => a + p.paid, 0) : null; const trial = sub ? sub.plans.reduce((a, p) => a + p.trial, 0) : 0; return stat('Abonnements actifs', sub ? nfmt(paid) : '–', sub ? `${trial ? `+ ${nfmt(trial)} en essai` : 'App Store'}` : 'App Store à connecter', sub ? 'var(--muted)' : '#C9A400', sub ? '' : 'data-jump="apps#apps-connect"'); })()}
   </div>`;
   const revenue = store ? `<div class="card" style="margin-top:16px"><div class="card-head" style="padding:0 0 10px"><h2>App Store · 30 derniers jours</h2><span class="lbl">Revenus nets ${esc(procText(proc30))}${store.lastDay ? ` · dernier rapport Apple : ${esc(dshort(fromYmd(store.lastDay)))}` : ''}</span></div>
     ${miniBars(store.daily, (x) => x.n, (x) => `${x.d} : ${x.n} téléchargement${x.n > 1 ? 's' : ''}`)}
     <div class="store-apps">${store.apps.filter((a) => a.appleId).sort((a, b) => b.downloads - a.downloads).map(storeDetail).join('') || '<div class="lbl">Aucune vente sur la période.</div>'}</div></div>` : '';
   const apps = base ? `<div class="apps-grid">
-    ${appCard('FastSign', '#4C8DFF', 'FastSign', { total: base.users.total, new30: base.users.new30, active7: base.users.active7, active30: base.users.active30 }, [nfmt(base.fastsign.signatures30 || 0), `signature(s) · ${nfmt(base.fastsign.projects30 || 0)} projet(s)`])}
-    ${appCard('MinimaClap', '#F5A524', 'clap', base.minimaclap.devices != null ? { total: base.minimaclap.devices, new30: base.minimaclap.devices_new30, active7: base.minimaclap.devices_active7, active30: base.minimaclap.devices_active30, note: 'MinimaClap n\'a pas de compte : un utilisateur = un iPhone.' } : null, [nfmt(base.minimaclap.projects30 ?? base.minimaclap.projects), `projet(s) · ${nfmt(base.minimaclap.joins30)} connexion(s) QR`])}
-    ${appCard('Agora', '#C084FC', 'Agora', null, [nfmt(base.agora.posts30 ?? base.agora.posts), `publications suivies · ${nfmt(base.agora.translations)} traductions`])}
+    ${appCard('FastSign', '#6F5FBF', 'FastSign', { total: base.users.total, new30: base.users.new30, active7: base.users.active7, active30: base.users.active30 }, [nfmt(base.fastsign.signatures30 || 0), `signature(s) · ${nfmt(base.fastsign.projects30 || 0)} projet(s)`])}
+    ${appCard('MinimaClap', '#C9A400', 'clap', base.minimaclap.devices != null ? { total: base.minimaclap.devices, new30: base.minimaclap.devices_new30, active7: base.minimaclap.devices_active7, active30: base.minimaclap.devices_active30, note: 'MinimaClap n\'a pas de compte : un utilisateur = un iPhone.' } : null, [nfmt(base.minimaclap.projects30 ?? base.minimaclap.projects), `projet(s) · ${nfmt(base.minimaclap.joins30)} connexion(s) QR`])}
+    ${appCard('Agora', '#6F5FBF', 'Agora', null, [nfmt(base.agora.posts30 ?? base.agora.posts), `publications suivies · ${nfmt(base.agora.translations)} traductions`])}
   </div>` : `<div class="card"><div class="empty">${esc(A?.base?.error || A?.error || 'Statistiques des apps indisponibles.')}</div></div>`;
   const siteCard = site ? `<div class="card" style="margin-top:16px"><div class="card-head" style="padding:0 0 10px"><h2>minimalistbelgium.com · 30 jours</h2><span class="lbl">${nfmt(site.days.reduce((a, x) => a + x.visits, 0))} visites · ${nfmt(site.days.reduce((a, x) => a + x.views, 0))} pages vues</span></div>
     ${miniBars(site.days, (x) => x.visits, (x) => `${x.d} : ${x.visits} visites`)}
@@ -2310,6 +2436,12 @@ async function setStatus(m, s) {
   await offerNotifyClient(m, s);
 }
 const ACTIONS = {
+  toolsmenu(t) {
+    const items = [];
+    if (window.MSDerush) items.push({ label: 'Dérush', sub: 'Synchro, multicam, nettoyage', icon: small(I.cut), on: S.route === 'derush', run: () => { S.route = 'derush'; render(true); window.scrollTo(0, 0); } });
+    if (window.MSTools) items.push({ label: 'Outils', sub: 'Débit internet, disques, USB', icon: small(I.gauge), on: S.route === 'tools', run: () => { S.route = 'tools'; render(true); window.scrollTo(0, 0); } });
+    popMenu(t, items, { title: 'Outils' });
+  },
   agenceopen() { openAgence(); },
   async panelcode() {
     const { data, error } = await sb.rpc('create_premiere_code'); if (error) return toast('Impossible de créer le code');
@@ -2515,7 +2647,7 @@ document.addEventListener('click', async (e) => {
     else if (D.jump) doJump(D);
     else if (D.go) {
       const hadSheet = !!S.sheet; closeSheet(); S.finToBill = ''; if (D.gomonth) S.month = fromYmd(D.gomonth);
-      if (D.go === 'agenda') { D.go = 'projects'; S.projView = 'cal'; }
+      if (D.go === 'agenda') { D.go = 'projects'; S.projView = 'cal'; } else if (D.go === 'projects' && D.tab) S.projView = 'list';
       const same = S.route === D.go; S.route = D.go; render(!same);
       // Re-toucher l'onglet de la page en cours remonte tout en haut (comme sur iOS).
       if (!same) window.scrollTo(0, 0); else if (!hadSheet && !D.gomonth) window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });

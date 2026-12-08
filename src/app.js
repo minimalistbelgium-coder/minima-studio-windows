@@ -2310,7 +2310,7 @@ function storeDetail(a) {
     <div class="site-cols"><div><div class="sub-h" style="padding-left:0">Pays</div>${topList(top(a.countries), (k) => COUNTRY[k] || k)}</div><div><div class="sub-h" style="padding-left:0">Appareils</div>${topList(top(a.devices))}</div><div><div class="sub-h" style="padding-left:0">En plus</div><div class="kv-list"><div class="kv"><span>Retéléchargements</span><span class="mono">${nfmt(a.redownloads)}</span></div><div class="kv"><span>Mises à jour</span><span class="mono">${nfmt(a.updates)}</span></div><div class="kv"><span>Achats et abonnements</span><span class="mono">${nfmt(a.iapUnits)}</span></div></div></div></div></div>`;
 }
 // ---------- Programme de publication Instagram ----------
-const IG_BRAND = { 'fastsign.app': ['FastSign', '#6F5FBF'], 'agora.app.be': ['Agora', '#6F5FBF'], 'agenceimage.be': ["L'Agence Image", '#E0C200'], 'minimalist.belgium': ['Minimalist', '#8B8D94'] };
+const IG_BRAND = { 'fastsign.app': ['FastSign', '#6F5FBF'], 'agora.app.be': ['Agora', '#6F5FBF'], 'agenceimage.be': ["L'Agence Image", '#253244'], 'minimalist.belgium': ['Minimalist', '#8B8D94'] };
 const SCHED_NEXT = { 'À poster': 'Programmé', 'Prêt': 'Programmé', 'Programmé': 'Publié', 'Publié': 'À poster', 'À créer': 'À poster' };
 const SCHED_COLOR = { 'À poster': '#1F8A4C', 'Prêt': '#1F8A4C', 'Programmé': '#A3A8B1', 'Publié': '#8B8D94', 'À créer': '#C9A400' };
 function schedSection() {
@@ -2341,16 +2341,42 @@ function schedSection() {
 }
 // Aperçu visuel des prochaines publications (Accueil et Marques › Publications).
 const POST_ICON = { Reel: '<path d="M4 5h16v14H4z"/><path d="M10 9l5 3-5 3z"/>', "Reel d'essai": '<path d="M4 5h16v14H4z"/><path d="M10 9l5 3-5 3z"/>', Story: '<circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/>', Carrousel: '<path d="M7 7h12v12H7z"/><path d="M4 4h12"/><path d="M4 4v12"/>', Post: '<path d="M4 4h16v16H4z"/><path d="M4 16l5-5 4 4 3-3 4 4"/>' };
+// Aperçu d'une publication : la vraie image si elle existe (Instagram, miniature ou vidéo déposée),
+// sinon une maquette dans la charte de la marque avec le titre, jamais une tuile vide.
+const postThumbs = {};
+function postVisual(r, m) {
+  if (m?.img) return `<img src="${esc(m.img)}" alt="" loading="lazy">`;
+  const files = r.files || [];
+  const img = files.find((f) => /^image\//.test(f.type || '') && /miniature|cover|couverture/i.test(f.name)) || files.find((f) => /^image\//.test(f.type || ''));
+  const vid = files.find((f) => /^video\//.test(f.type || ''));
+  const pick = img || vid;
+  if (pick && postThumbs[pick.path]) {
+    return img ? `<img src="${esc(postThumbs[pick.path])}" alt="" loading="lazy">`
+      : `<video src="${esc(postThumbs[pick.path])}#t=1" muted playsinline preload="metadata"></video><span class="post-play" aria-hidden="true"></span>`;
+  }
+  const parts = String(r.title || '').split(' · '); const sub = parts.length > 1 ? parts[0] : ''; const title = parts.length > 1 ? parts.slice(1).join(' · ') : parts[0];
+  const kind = r.handle === 'agenceimage.be' ? 'ag' : r.handle === 'agora.app.be' ? 'agora' : r.handle === 'fastsign.app' ? 'fs' : 'mb';
+  return `<span class="post-mock ${kind}"><span class="pm-sub">${esc(sub)}</span><span class="pm-t">${esc(title)}</span><span class="pm-h">@${esc(r.handle || '')}</span></span>`;
+}
+async function loadPostThumbs(rows) {
+  const want = [];
+  rows.forEach((r) => { const f = (r.files || []).find((x) => /^image\//.test(x.type || '') && /miniature|cover|couverture/i.test(x.name)) || (r.files || []).find((x) => /^image\//.test(x.type || '')) || (r.files || []).find((x) => /^video\//.test(x.type || '')); if (f && !(f.path in postThumbs)) { postThumbs[f.path] = ''; want.push(f.path); } });
+  if (!want.length) return;
+  const { data } = await sb.storage.from('posts').createSignedUrls(want, 6 * 3600);
+  let got = false; (data || []).forEach((x) => { if (x.signedUrl) { postThumbs[x.path] = x.signedUrl; got = true; } });
+  if (got) render();
+}
 function postsCard(compact) {
   const rows = postRows(); const today = ymd(new Date());
   const late = rows.filter((r) => r.format !== 'Story' && r.status !== 'Publié' && ymd(d(r.at)) < today);
   const next = rows.filter((r) => ymd(d(r.at)) >= today && r.status !== 'Publié').sort((a, b) => d(a.at) - d(b.at));
   const list = [...late, ...next.slice(0, compact ? 8 : 16)];
+  queueMicrotask(() => loadPostThumbs(list));
   const tile = (r) => {
     const [bn, bc] = IG_BRAND[r.handle] || [r.handle, '#8B8D94']; const m = igMediaFor(r); const isLate = late.includes(r); const sc = SCHED_COLOR[r.status] || '#8B8D94';
     const when = `${cap(d(r.at).toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))} · ${d(r.at).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
     return `<button class="post-tile${isLate ? ' late' : ''}" data-act="schedopen" data-id="${r.id}" style="--c:${bc}" aria-label="${esc(`${bn}, ${r.format}, ${when} : ${r.title}`)}">
-      <span class="post-thumb">${m?.img ? `<img src="${esc(m.img)}" alt="" loading="lazy">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${POST_ICON[r.format] || POST_ICON.Post}</svg>`}<span class="post-fmt">${esc(r.format)}</span></span>
+      <span class="post-thumb">${postVisual(r, m)}<span class="post-fmt">${esc(r.format)}</span></span>
       <span class="post-brand"><span class="dot" style="background:${bc}"></span>${esc(bn)}</span>
       <span class="post-when${isLate ? ' warn' : ''}">${esc(when)}</span>
       <span class="post-title">${esc(r.title)}</span>

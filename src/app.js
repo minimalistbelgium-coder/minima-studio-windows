@@ -1136,7 +1136,9 @@ function caBars() {
   // Mois repris de la compta (jusqu'à octobre 2026) : la compta fait foi, comme dans Finances.
   const vals = months.map((mo) => (isHistMonth(mo) ? histTotals(mo).billed : S.missions.filter((m) => m.status !== 'requested' && workMonth(m) && sameMonth(workMonth(m), mo)).reduce((a, m) => a + (S.finances[m.id]?.client_price || 0), 0)));
   const max = Math.max(1, ...vals);
-  return `<div class="cabars" role="img" aria-label="Chiffre d'affaires des 6 derniers mois">${months.map((mo, i) => `<div class="${i === 5 ? 'now' : ''}" title="${esc(monthName(mo))} : ${eur(Math.round(vals[i]))}"><i class="tr"><b style="height:${Math.max(3, Math.round((vals[i] / max) * 100))}%"></b></i><span>${esc(mo.toLocaleDateString('fr-BE', { month: 'short' }).replace('.', ''))}</span></div>`).join('')}</div>`;
+  const sel = S.caSel != null && Number(S.caSel) < 6 ? Number(S.caSel) : 5;
+  window._caHead = `<span class="ca-sel"><span>${esc(monthName(months[sel]))}</span><b>${eur(Math.round(vals[sel]))}</b></span>`;
+  return `<div class="ca-top">${window._caHead}</div><div class="cabars" role="group" aria-label="Chiffre d'affaires des 6 derniers mois">${months.map((mo, i) => `<button type="button" class="${i === 5 ? 'now' : ''} ${i === sel ? 'sel' : ''}" data-set="caSel:${i}" aria-pressed="${i === sel}" title="${esc(monthName(mo))} : ${eur(Math.round(vals[i]))}"><i class="tr"><b style="height:${Math.max(3, Math.round((vals[i] / max) * 100))}%"></b></i><span>${esc(mo.toLocaleDateString('fr-BE', { month: 'short' }).replace('.', ''))}</span></button>`).join('')}</div>`;
 }
 // À faire : les 3 plus urgents, le reste derrière « voir les autres ».
 function todoCard(todo) {

@@ -1,0 +1,18 @@
+evolution barres largeur 544 sombre: sans survol 1152x898, avec survol 1152x898, tailles identiques, pixels differents dans x 72...942, y 178...727
+evolution courbes largeur 544 sombre: sans survol 1152x898, avec survol 1152x898, tailles identiques, pixels differents dans x 72...942, y 178...727
+evolution barres largeur 760 sombre: sans survol 1584x898, avec survol 1584x898, tailles identiques, pixels differents dans x 72...1266, y 178...727
+evolution barres largeur 760 clair: sans survol 1584x898, avec survol 1584x898, tailles identiques, pixels differents dans x 72...1266, y 178...727
+evolution courbes largeur 760 sombre: sans survol 1584x898, avec survol 1584x898, tailles identiques, pixels differents dans x 72...1266, y 178...727
+evolution courbes largeur 760 clair: sans survol 1584x898, avec survol 1584x898, tailles identiques, pixels differents dans x 72...1266, y 178...727
+evolution barres largeur 1100 sombre: sans survol 2264x898, avec survol 2264x898, tailles identiques, pixels differents dans x 72...1674, y 178...727
+evolution courbes largeur 1100 sombre: sans survol 2264x898, avec survol 2264x898, tailles identiques, pixels differents dans x 72...1674, y 178...727
+repartition largeur 260: sans survol 584x662, avec survol 584x662, tailles identiques, pixels differents dans x 56...527, y 161...579
+repartition largeur 366: sans survol 796x662, avec survol 796x662, tailles identiques, pixels differents dans x 56...739, y 161...579
+repartition largeur 760: sans survol 1584x662, avec survol 1584x662, tailles identiques, pixels differents dans x 56...1527, y 161...579
+gains jour largeur 420: sans survol 904x848, avec survol 904x848, tailles identiques, pixels differents dans x 72...841, y 178...647
+gains cumul largeur 420: sans survol 904x848, avec survol 904x848, tailles identiques, pixels differents dans x 72...841, y 178...647
+gains jour largeur 544: sans survol 1152x848, avec survol 1152x848, tailles identiques, pixels differents dans x 72...1089, y 178...647
+gains cumul largeur 544: sans survol 1152x848, avec survol 1152x848, tailles identiques, pixels differents dans x 72...1089, y 178...647
+gains jour largeur 1100: sans survol 2264x818, avec survol 2264x818, tailles identiques, pixels differents dans x 72...2201, y 178...647
+gains cumul largeur 1100: sans survol 2264x818, avec survol 2264x818, tailles identiques, pixels differents dans x 72...2201, y 178...647
+captures: 159 fichiers

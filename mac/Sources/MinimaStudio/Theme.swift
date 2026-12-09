@@ -51,6 +51,8 @@ enum ThemeMode: String, CaseIterable, Identifiable {
 // MARK: - Couleurs (toutes dynamiques : elles suivent le thème clair ou sombre)
 
 enum Theme {
+    /// Espace unique entre les blocs d'une page (cartes, colonnes, grilles) : partout le même.
+    static let gap: CGFloat = 16
     // DA Minimalist Belgium : crème, noir et verre. Les 4 couleurs du logo en petites touches.
     static let bg = Color(light: "F5F4F0", dark: "0A0A0A")
     static let card = Color(light: "FFFFFF", dark: "1A1A1A")
@@ -480,7 +482,7 @@ struct Page<Content: View>: View {
         let pad: CGFloat = compact ? 20 : 36
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) { content() }
+                VStack(alignment: .leading, spacing: Theme.gap) { content() }
                     .layoutWidth(Swift.min(area - scrollerWidth, 1320) - 2 * pad)
                     .padding(.horizontal, pad).padding(.top, compact ? 26 : 34).padding(.bottom, 48)
                     .frame(maxWidth: 1320, alignment: .leading)

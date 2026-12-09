@@ -114,7 +114,7 @@ struct ScheduledPostsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                TitleWithTrait(text: "Prochaines publications", color: Theme.brandR)
+                TitleWithTrait(text: "Prochaines publications", color: Theme.brandG)
                 Spacer()
                 if loaded, !late.isEmpty {
                     Text("\(late.count) pas encore vu\(late.count > 1 ? "s" : "") en ligne")

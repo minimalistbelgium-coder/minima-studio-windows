@@ -108,7 +108,7 @@ struct StatGrid<Content: View>: View {
     var body: some View {
         // Pas de GlassEffectContainer (GlassGroup) ici : il dessine le verre par-dessus le contenu
         // des cartes (chiffres floutés). Chaque carte garde son propre verre en fond.
-        EqualGrid(minWidth: min, spacing: 14) { content() }
+        EqualGrid(minWidth: min, spacing: Theme.gap) { content() }
     }
 }
 
@@ -167,13 +167,14 @@ struct EqualGrid: Layout {
 }
 
 /// Titre de carte.
+/// Titre de carte : même style partout (titre + petit trait de couleur), pour des espacements identiques d'une carte à l'autre.
 struct CardTitle<Trailing: View>: View {
     let text: String
+    var color: Color = Theme.brandV
     @ViewBuilder var trailing: () -> Trailing
     var body: some View {
-        HStack(alignment: .center) {
-            Text(text).font(.mh(15)).foregroundStyle(Theme.text)
-                .lineLimit(2).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .top) {
+            TitleWithTrait(text: text, color: color)
             Spacer(minLength: 8)
             trailing().layoutPriority(1)
         }
@@ -181,7 +182,7 @@ struct CardTitle<Trailing: View>: View {
 }
 
 extension CardTitle where Trailing == EmptyView {
-    init(_ text: String) { self.init(text: text, trailing: { EmptyView() }) }
+    init(_ text: String, color: Color = Theme.brandV) { self.init(text: text, color: color, trailing: { EmptyView() }) }
 }
 
 struct Muted: View {
@@ -273,6 +274,7 @@ struct WeekAgenda: View {
     let missions: [Mission]
     var showPeople = true
     @State private var weekOffset = 0
+    @Environment(\.layoutWidth) private var width
 
     private var cal: Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -291,9 +293,9 @@ struct WeekAgenda: View {
         let weekend = days.suffix(2).filter { d in missions.contains { $0.deadlineDate.map { cal.isDate($0, inSameDayAs: d) } ?? false } }
         let shown = Array(days.prefix(5)) + weekend
         VStack(alignment: .leading, spacing: 16) {
-            CardTitle(text: weekOffset == 0 ? "Cette semaine" : (weekOffset == 1 ? "Semaine prochaine" : "Semaine")) {
+            CardTitle(text: weekOffset == 0 ? "Cette semaine" : (weekOffset == 1 ? "Semaine prochaine" : "Semaine"), color: Theme.brandG) {
                 HStack(spacing: 8) {
-                    Muted(rangeLabel(days)).lineLimit(1).fixedSize()
+                    if width >= 420 { Muted(rangeLabel(days)).lineLimit(1).fixedSize() }
                     navButton("chevron.left") { withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) { weekOffset -= 1 } }
                     if weekOffset != 0 {
                         Button("Aujourd'hui") { weekOffset = 0 }.buttonStyle(.plain).font(.ms(size: 12)).foregroundStyle(Theme.blue)
@@ -302,13 +304,42 @@ struct WeekAgenda: View {
                     navButton("chevron.right") { withAnimation(.spring(response: 0.32, dampingFraction: 0.85)) { weekOffset += 1 } }
                 }
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 128), spacing: 10, alignment: .top)], alignment: .leading, spacing: 14) {
-                ForEach(shown, id: \.self) { d in
-                    dayColumn(d)
+            if width < 420 {
+                // Carte étroite : une ligne par jour (jour à gauche, missions à droite), sans trous.
+                Muted(rangeLabel(days), size: 12).padding(.top, -8)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.offset) { i, d in
+                        if i > 0 { Rectangle().fill(Theme.line).frame(height: 1).padding(.vertical, 10) }
+                        dayRow(d)
+                    }
+                }
+            } else {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 128), spacing: 10, alignment: .top)], alignment: .leading, spacing: 14) {
+                    ForEach(shown, id: \.self) { d in
+                        dayColumn(d)
+                    }
                 }
             }
         }
         .card()
+    }
+
+    private func dayRow(_ d: Date) -> some View {
+        let list = missions.filter { $0.deadlineDate.map { cal.isDate($0, inSameDayAs: d) } ?? false }
+            .sorted { ($0.deadlineDate ?? .distantFuture) < ($1.deadlineDate ?? .distantFuture) }
+        let today = cal.isDateInToday(d)
+        return HStack(alignment: .top, spacing: 12) {
+            HStack(spacing: 5) {
+                Text(dayLabel(d)).font(.ms(size: 12.5, weight: .semibold)).foregroundStyle(today ? Theme.blue : Theme.text).lineLimit(1)
+                if today { Circle().fill(Theme.blue).frame(width: 5, height: 5) }
+            }
+            .frame(width: 62, alignment: .leading)
+            VStack(alignment: .leading, spacing: 8) {
+                if list.isEmpty { Muted("Rien de prévu", size: 12).lineLimit(1) }
+                ForEach(list) { m in chip(m) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private func dayColumn(_ d: Date) -> some View {

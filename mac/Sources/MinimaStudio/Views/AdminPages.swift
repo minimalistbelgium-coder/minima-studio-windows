@@ -285,7 +285,7 @@ struct AgenceTile: View {
             }
             .buttonStyle(.plain).padding(.top, 6)
         }
-        .padding(18)
+        .padding(20)
         .background(AgenceBackground(radius: 18))
     }
 }
@@ -366,7 +366,7 @@ struct ToDoCard: View {
     var body: some View {
         let items = todo()
         VStack(alignment: .leading, spacing: 12) {
-            CardTitle("À traiter")
+            CardTitle("À traiter", color: Theme.brandR)
             if items.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green)

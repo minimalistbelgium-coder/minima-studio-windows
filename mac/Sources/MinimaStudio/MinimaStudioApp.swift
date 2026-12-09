@@ -66,7 +66,7 @@ struct MinimaStudioApp: App {
 /// Taille minimale de la fenêtre principale. 700 points de large : la moitié de l'écran d'un
 /// MacBook 13 pouces (735 points) reste possible, et toutes les pages sont prévues pour cette largeur.
 enum MainWindow {
-    static let minSize = NSSize(width: 700, height: 540)
+    static let minSize = NSSize(width: 760, height: 540)
 }
 
 struct RootView: View {

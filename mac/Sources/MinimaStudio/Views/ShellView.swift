@@ -323,7 +323,10 @@ private struct TopBar: View {
     var body: some View {
         let iconsOnly = width < 1200
         let tight = width < 1380
-        HStack(spacing: 10) {
+        let compact = width < 1000   // fenêtre étroite : tout se resserre
+        let narrow = width < 880     // très étroite : le logo laisse sa place aux onglets
+        HStack(spacing: compact ? 6 : 10) {
+            if !narrow {
             HStack(spacing: 8) {
                 Text("minima").font(.mh(16)).tracking(-0.4).foregroundStyle(Theme.text)
                 if !tight { Text("studio").font(.ms(size: 13, weight: .medium)).foregroundStyle(Theme.muted) }
@@ -332,9 +335,10 @@ private struct TopBar: View {
             .padding(.leading, 6)
             .fixedSize()
             Rectangle().fill(Theme.line).frame(width: 1, height: 22)
+            }
 
             HStack(spacing: 2) {
-                ForEach(tabs) { t in tabButton(t, iconsOnly: iconsOnly) }
+                ForEach(tabs) { t in tabButton(t, iconsOnly: iconsOnly, compact: compact) }
             }
             .padding(3)
             .background(Theme.track, in: Capsule())
@@ -343,20 +347,32 @@ private struct TopBar: View {
             Spacer(minLength: 8)
 
             if app.isAdmin {
-                agenceButton
-                Rectangle().fill(Theme.line).frame(width: 1, height: 22)
+                agenceButton.fixedSize()
+                if !compact { Rectangle().fill(Theme.line).frame(width: 1, height: 22) }
             }
             if app.isTeam {
-                TrackerPill()
+                TrackerPill().fixedSize()
                 if !app.isClient { toolsButton }
             }
             NotificationBell()
             if app.isAdmin { iconButton("gearshape", help: "Réglages", on: route == .team) { go(.team) } }
             ThemeToggle(compact: true)
             if app.isAdmin || app.isClient {
-                Rectangle().fill(Theme.line).frame(width: 1, height: 22)
-                Button { presenter.open(.new) } label: { Label(app.isAdmin ? (tight ? "Mission" : "Nouvelle mission") : "Nouvelle demande", systemImage: "plus") }
-                    .buttonStyle(PrimaryButton())
+                if !compact { Rectangle().fill(Theme.line).frame(width: 1, height: 22) }
+                Group {
+                    if compact {
+                        Button { presenter.open(.new) } label: {
+                            Image(systemName: "plus").font(.ms(size: 14, weight: .bold)).foregroundStyle(Theme.onAccent)
+                                .frame(width: 34, height: 34).background(Theme.blue, in: Circle()).contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(app.isAdmin ? "Nouvelle mission" : "Nouvelle demande")
+                    } else {
+                        Button { presenter.open(.new) } label: { Label(app.isAdmin ? (tight ? "Mission" : "Nouvelle mission") : "Nouvelle demande", systemImage: "plus") }
+                            .buttonStyle(PrimaryButton())
+                    }
+                }
+                .fixedSize()
             }
             if let p = app.profile {
                 AccountButton(launchAtLogin: $launchAtLogin, label: AvatarView(profile: p, size: 32))
@@ -375,7 +391,7 @@ private struct TopBar: View {
 
     private func go(_ r: Route) { withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { route = r } }
 
-    private func tabButton(_ t: Tab, iconsOnly: Bool) -> some View {
+    private func tabButton(_ t: Tab, iconsOnly: Bool, compact: Bool = false) -> some View {
         let on = active == t.id
         return Button { go(t.id) } label: {
             HStack(spacing: 7) {
@@ -389,7 +405,7 @@ private struct TopBar: View {
                 }
             }
             .foregroundStyle(on ? Theme.onAccent : Theme.text2)
-            .padding(.horizontal, iconsOnly ? 12 : 15).frame(height: 34)
+            .padding(.horizontal, compact ? 9 : (iconsOnly ? 12 : 15)).frame(height: 34)
             .background {
                 if on { Capsule().fill(Theme.blue).shadow(color: .black.opacity(0.14), radius: 6, y: 3).matchedGeometryEffect(id: "tab", in: nav) }
             }
@@ -416,12 +432,20 @@ private struct TopBar: View {
     private var agenceButton: some View {
         let on = route == .agence
         return Button { go(.agence) } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 3) {
-                Text("agence").font(.agItalic(width < 1140 ? 13.5 : 15))
-                Text("image").font(.agBold(width < 1140 ? 13.5 : 15))
+            HStack(alignment: .firstTextBaseline, spacing: width < 1000 ? 0 : 3) {
+                if width < 1000 {
+                    // Fenêtre étroite : monogramme « ai » dans la charte de l'agence
+                    Text("a").font(.agItalic(16))
+                    Text("i").font(.agBold(16))
+                } else {
+                    Text("agence").font(.agItalic(width < 1140 ? 13.5 : 15))
+                    Text("image").font(.agBold(width < 1140 ? 13.5 : 15))
+                }
             }
+            .lineLimit(1).fixedSize()
             .foregroundStyle(on ? Theme.agBeige : Theme.agNavy)
-            .padding(.horizontal, width < 1140 ? 11 : 15).frame(height: 34)
+            .padding(.horizontal, width < 1000 ? 0 : (width < 1140 ? 11 : 15))
+            .frame(minWidth: width < 1000 ? 34 : nil).frame(height: 34)
             .background {
                 if on { Capsule().fill(Theme.agNavy) } else { AgenceBackground(radius: 17) }
             }

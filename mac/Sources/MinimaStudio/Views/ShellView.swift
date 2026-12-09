@@ -324,7 +324,7 @@ private struct TopBar: View {
     }
 
     var body: some View {
-        let iconsOnly = width < 1200
+        let iconsOnly = width < 1280
         let tight = width < 1380
         let compact = width < 1000   // fenêtre étroite : tout se resserre
         let narrow = width < 880     // très étroite : le logo laisse sa place aux onglets

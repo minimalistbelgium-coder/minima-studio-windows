@@ -401,6 +401,7 @@ struct TimeView: View {
         }
         .task {
             if SnapshotMode.on { sessions = data.sessions; loaded = true; return }
+            if !loaded, let s = Preload.sessions { sessions = s; loaded = true }
             do {
                 let list: [WorkSession] = try await supa.from("sessions").select().order("started_at", ascending: false).limit(5000).execute().value
                 sessions = list

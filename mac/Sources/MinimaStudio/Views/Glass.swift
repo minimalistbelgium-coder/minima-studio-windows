@@ -52,6 +52,26 @@ struct GlassBackground<S: InsettableShape>: View {
     }
 }
 
+/// Fond d'une carte de page : aplat + reflet + bordure + ombre douce, sans flou d'arrière-plan.
+struct CardBackground<S: InsettableShape>: View {
+    let shape: S
+    var tint: Color? = nil
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        let dark = scheme == .dark
+        shape.fill(Theme.bg)
+            .overlay(shape.fill(Color.white.opacity(dark ? 0.035 : 0.42)))
+            .overlay(shape.fill(Theme.card.opacity(0.55)))
+            .overlay(shape.fill(tint ?? Color.clear))
+            .overlay(shape.strokeBorder(Theme.line, lineWidth: 1))
+            .overlay(shape.strokeBorder(
+                LinearGradient(colors: [Theme.rim, Theme.rim.opacity(0)], startPoint: .top, endPoint: .center),
+                lineWidth: 1).opacity(dark ? 1 : 0.6))
+            .compositingGroup()
+            .shadow(color: .black.opacity(dark ? 0.30 : 0.07), radius: 16, y: 8)
+    }
+}
+
 /// Aplat translucide utilisé pour les cartes posées sur une surface déjà en verre.
 struct InsetBackground<S: InsettableShape>: View {
     let shape: S
@@ -113,7 +133,10 @@ private struct GlassCardModifier: ViewModifier {
                 if depth > 0 {
                     InsetBackground(shape: shape).overlay(shape.fill(tint ?? Color.clear))
                 } else {
-                    GlassBackground(shape: shape, tint: tint)
+                    // Cartes de page : même rendu que le verre (le fond derrière est un aplat calme),
+                    // mais dessiné sans flou en temps réel. Le vrai verre reste pour la barre du haut,
+                    // la fiche mission et les éléments qui flottent. C'est ce qui rend l'app fluide.
+                    CardBackground(shape: shape, tint: tint)
                 }
             }
     }

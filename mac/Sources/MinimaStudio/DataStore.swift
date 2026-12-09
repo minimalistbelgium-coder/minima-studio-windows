@@ -6,11 +6,36 @@ import Supabase
 /// Données partagées de l'app : clients, séries, missions, équipe.
 @MainActor
 final class DataStore: ObservableObject {
-    @Published var clients: [Client] = []
+    @Published var clients: [Client] = [] { didSet { clientIdx = nil } }
     @Published var series: [Series] = []
-    @Published var missions: [Mission] = []
-    @Published var members: [MissionMember] = []
-    @Published var profiles: [Profile] = []
+    @Published var missions: [Mission] = [] { didSet { missionIdx = nil } }
+    @Published var members: [MissionMember] = [] { didSet { memberIdx = nil } }
+    @Published var profiles: [Profile] = [] { didSet { profileIdx = nil } }
+
+    // Index par identifiant, refaits seulement quand la liste change : chaque recherche devient
+    // instantanée au lieu de parcourir toute la liste (des centaines de fois par affichage).
+    private var clientIdx: [String: Client]?
+    private var missionIdx: [String: Mission]?
+    private var memberIdx: [String: [String]]?
+    private var profileIdx: [String: Profile]?
+    private var clientsById: [String: Client] {
+        if let x = clientIdx { return x }
+        let x = Dictionary(clients.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); clientIdx = x; return x
+    }
+    private var missionsById: [String: Mission] {
+        if let x = missionIdx { return x }
+        let x = Dictionary(missions.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); missionIdx = x; return x
+    }
+    private var membersByMission: [String: [String]] {
+        if let x = memberIdx { return x }
+        var x: [String: [String]] = [:]
+        for m in members { x[m.mission_id, default: []].append(m.user_id) }
+        memberIdx = x; return x
+    }
+    private var profilesById: [String: Profile] {
+        if let x = profileIdx { return x }
+        let x = Dictionary(profiles.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }); profileIdx = x; return x
+    }
     @Published var finances: [String: MissionFinance] = [:]
     /// Montants ajustés à la main par l'admin : mission -> (personne -> montant).
     @Published var overrides: [String: [String: Double]] = [:]
@@ -179,12 +204,12 @@ final class DataStore: ObservableObject {
     // MARK: lookups
 
     var team: [Profile] { profiles.filter { $0.active && $0.role != "none" } }
-    func client(_ id: String?) -> Client? { clients.first { $0.id == id } }
-    func profile(_ id: String?) -> Profile? { profiles.first { $0.id == id } }
+    func client(_ id: String?) -> Client? { id.flatMap { clientsById[$0] } }
+    func profile(_ id: String?) -> Profile? { id.flatMap { profilesById[$0] } }
     func seriesItem(_ id: String?) -> Series? { series.first { $0.id == id } }
-    func memberIds(of missionId: String) -> [String] { members.filter { $0.mission_id == missionId }.map(\.user_id) }
+    func memberIds(of missionId: String) -> [String] { membersByMission[missionId] ?? [] }
     func memberProfiles(of missionId: String) -> [Profile] { memberIds(of: missionId).compactMap { profile($0) } }
-    func mission(_ id: String) -> Mission? { missions.first { $0.id == id } }
+    func mission(_ id: String) -> Mission? { missionsById[id] }
 
     // MARK: clients
 

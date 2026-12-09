@@ -62,7 +62,10 @@ struct AppsStatsView: View {
                 }
             }
         }
-        .task { await load(refresh: false) }
+        .task {
+            if stats == nil, let s = Preload.stats { stats = s; return }
+            await load(refresh: false)
+        }
         .sheet(item: $editing) { d in
             PostEditor(draft: d, media: igMedia(for: d.url), handles: igHandles) { Task { await load(refresh: false) } }
         }

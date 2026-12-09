@@ -63,7 +63,18 @@ enum DateFmt {
     }()
     private static let isoNoFrac = ISO8601DateFormatter()
 
-    static func parse(_ s: String) -> Date? { iso.date(from: s) ?? isoNoFrac.date(from: s) }
+    /// Les dates du serveur sont relues des milliers de fois par affichage (tris, filtres, mois) :
+    /// on garde le résultat en mémoire au lieu de redécoder le texte à chaque fois.
+    private static var parsed: [String: Date] = [:]
+    private static let parsedLock = NSLock()
+    static func parse(_ s: String) -> Date? {
+        parsedLock.lock(); defer { parsedLock.unlock() }
+        if let d = parsed[s] { return d }
+        guard let d = iso.date(from: s) ?? isoNoFrac.date(from: s) else { return nil }
+        if parsed.count > 50_000 { parsed.removeAll(keepingCapacity: true) }
+        parsed[s] = d
+        return d
+    }
 
     static func short(_ s: String) -> String {
         guard let d = parse(s) else { return "" }
@@ -147,15 +158,20 @@ struct Mission: Codable, Identifiable, Hashable {
     /// Date de sortie à minuit (heure locale).
     var releaseDate: Date? {
         guard let r = release_on?.prefix(10) else { return nil }
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
-        f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
-        return f.date(from: String(r))
+        return Mission.dayFmt.date(from: String(r))
     }
     var releaseLabel: String? {
         guard let d = releaseDate else { return nil }
-        let f = DateFormatter(); f.locale = Locale(identifier: "fr_BE"); f.dateFormat = "EEE d MMM"
-        return "Sortie le " + f.string(from: d)
+        return "Sortie le " + Mission.releaseFmt.string(from: d)
     }
+    // Formateurs créés une seule fois (en créer un à chaque affichage coûte cher).
+    private static let dayFmt: DateFormatter = {
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX")
+        f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"; return f
+    }()
+    private static let releaseFmt: DateFormatter = {
+        let f = DateFormatter(); f.locale = Locale(identifier: "fr_BE"); f.dateFormat = "EEE d MMM"; return f
+    }()
 
     var hasClaude: Bool { claude_editor ?? false }
     var isDelivered: Bool { ["v1_delivered", "revisions", "fix_delivered", "validated", "paid"].contains(status) }
@@ -286,11 +302,10 @@ enum MissionStatus {
 }
 
 extension DateFmt {
-    static func iso(_ d: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
-        return f.string(from: d)
-    }
+    private static let isoOut: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime]; return f
+    }()
+    static func iso(_ d: Date) -> String { isoOut.string(from: d) }
     static func deadline(_ d: Date?) -> String {
         guard let d else { return "Sans deadline" }
         let s = d.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute().locale(Locale(identifier: "fr_BE")))

@@ -28,9 +28,12 @@ struct ShellView: View {
     var body: some View {
         GeometryReader { g in
             // Tout découle de la largeur de la fenêtre : barre du haut, marges et dispositions des pages.
+            // La mise en page ne dépend que de paliers de 20 points : pendant un redimensionnement,
+            // les pages ne sont recalculées qu'à chaque palier et non à chaque pixel (fenêtre fluide).
             let area = g.size.width
+            let step = (area / 20).rounded(.down) * 20
             VStack(spacing: 0) {
-                TopBar(route: $route, width: area)
+                TopBar(route: $route, width: step)
                 UpdateBanner()
                 content
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -38,8 +41,8 @@ struct ShellView: View {
                     .transition(.opacity)
             }
             .frame(width: area)
-            .environment(\.compactLayout, area < 860)
-            .environment(\.layoutWidth, area)
+            .environment(\.compactLayout, step < 860)
+            .environment(\.layoutWidth, step)
         }
         .overlay { PanelHost() }
         .onAppear { route = initialRoute ?? defaultRoute }

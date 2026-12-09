@@ -147,7 +147,11 @@ struct ScheduledPostsCard: View {
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: fill ? .infinity : nil, alignment: .topLeading)
         .glassCard()
-        .task { await load() }
+        .task {
+            // Programme déjà chargé pendant l'écran de démarrage : affiché tout de suite, puis rafraîchi.
+            if !loaded, let p = Preload.posts { rows = p; loaded = true }
+            await load()
+        }
         .sheet(item: $editing) { d in
             PostEditor(draft: d, media: nil, handles: Self.handles) { Task { await load() } }
         }

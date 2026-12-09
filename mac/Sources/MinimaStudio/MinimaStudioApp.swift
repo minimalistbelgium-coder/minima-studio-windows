@@ -74,6 +74,9 @@ struct RootView: View {
     @EnvironmentObject var data: DataStore
     @EnvironmentObject var tracker: Tracker
     @EnvironmentObject var updater: Updater
+    /// L'app ne se montre qu'une fois tout préparé : données, programme, vignettes, statistiques,
+    /// et la première page déjà dessinée en coulisses. Jusque-là, l'écran Minima Studio reste affiché.
+    @State private var ready = false
 
     var body: some View {
         Group {
@@ -85,7 +88,17 @@ struct RootView: View {
             } else if !app.isMember {
                 PendingView()
             } else {
-                ShellView()
+                ZStack {
+                    ShellView()
+                        .opacity(ready ? 1 : 0)
+                        .allowsHitTesting(ready)
+                    if !ready {
+                        LoadingLogo()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background { AmbientBackground() }
+                            .transition(.opacity)
+                    }
+                }
             }
         }
         .foregroundStyle(Theme.text)
@@ -99,10 +112,26 @@ struct RootView: View {
 
     private func setup() async {
         guard let p = app.profile, app.isMember else {
+            ready = false
             tracker.configure(data: data, userId: nil, isAdmin: false, enabled: false)
             return
         }
+        if SnapshotMode.on { ready = true }
+        let t0 = Date()
         await data.load(admin: app.isAdmin)
+        // Préchargement de tout le reste, plafonné à quelques secondes si le réseau traîne.
+        final class Flag { var done = false }
+        let flag = Flag()
+        let admin = app.isAdmin
+        Task { @MainActor in await Preload.run(admin: admin, data: data); flag.done = true }
+        let deadline = Date().addingTimeInterval(Preload.timeout)
+        while !flag.done && Date() < deadline { try? await Task.sleep(nanoseconds: 100_000_000) }
+        // Laisse à la première page le temps de se dessiner derrière l'écran de chargement,
+        // et à l'animation Minima Studio le temps de se jouer.
+        try? await Task.sleep(nanoseconds: 400_000_000)
+        let minShown = 1.8 - Date().timeIntervalSince(t0)
+        if minShown > 0 { try? await Task.sleep(nanoseconds: UInt64(minShown * 1_000_000_000)) }
+        withAnimation(.easeOut(duration: 0.4)) { ready = true }
         data.startAutoRefresh()
         tracker.configure(data: data, userId: p.id, isAdmin: app.isAdmin, enabled: app.isTeam)
         updater.start()

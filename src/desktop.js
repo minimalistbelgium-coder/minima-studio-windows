@@ -60,6 +60,12 @@ function start() {
   window.addEventListener('ms-refresh', () => { notifyNew(); renderCard(); injectMissionButton(); });
   new MutationObserver(injectMissionButton).observe(document.getElementById('sheet-root'), { childList: true });
   document.getElementById('tracker-root').addEventListener('click', onCardClick);
+  // Pastille du chrono dans la barre du haut : remise en place après chaque affichage de page.
+  new MutationObserver(injectPill).observe(document.getElementById('app'), { childList: true });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-trk]')) { st.open = !st.open; placeCard(); injectPill(); return; }
+    if (st.open && !e.target.closest('#tracker-root') && !e.target.closest('#sheet-root, #dialog-root')) { st.open = false; placeCard(); injectPill(); }
+  });
   document.getElementById('tracker-root').addEventListener('change', onCardChange);
 
   invoke('plugin:app|version').then((v) => { st.version = v; checkUpdate(); });
@@ -264,7 +270,29 @@ function statusLine() {
   }
 }
 
+// La carte s'ouvre sous la pastille ; elle s'ouvre toute seule quand le chrono a besoin d'une réponse.
+function needsAnswer() { return st.status === 'askAway' || !!st.unlinked; }
+function placeCard() {
+  const root = document.getElementById('tracker-root'); if (!root) return;
+  root.classList.toggle('open', !!st.open || needsAnswer());
+}
+function injectPill() {
+  const nav = document.querySelector('.topnav'); if (!nav) return;
+  let b = nav.querySelector('[data-trk]');
+  if (!isTeam() || !window.MS.S.session) { if (b) b.remove(); return; }
+  if (!b) {
+    b = document.createElement('button'); b.dataset.trk = '1'; b.setAttribute('aria-label', 'Chrono');
+    const anchor = nav.querySelector('[data-act="toolsmenu"]') || nav.querySelector('[data-act="notifpop"]');
+    nav.insertBefore(b, anchor);
+  }
+  const t = st.mission ? st.mission.title.replace(/^.*? - /, '') : 'Chrono';
+  b.className = `tn-trk ${st.status === 'running' ? 'running' : ''} ${needsAnswer() || st.status === 'paused' ? 'alert' : ''} ${st.open ? 'on' : ''}`;
+  b.title = st.mission ? st.mission.title : 'Chrono';
+  b.innerHTML = `<span class="dot"></span><span class="chr">${clock(totalSeconds())}</span><span class="ttl">${window.MS.esc(t)}</span>`;
+}
+
 function renderCard() {
+  placeCard(); injectPill();
   const root = document.getElementById('tracker-root');
   if (!root) return;
   if (!isTeam() || !window.MS.S.session) { root.innerHTML = ''; return; }
@@ -351,6 +379,7 @@ function publishMini() {
 }
 function renderClockOnly() {
   const el = document.querySelector('#tracker-root .tr-clock'); if (el) el.textContent = clock(totalSeconds());
+  const pill = document.querySelector('[data-trk] .chr'); if (pill) pill.textContent = clock(totalSeconds());
   const chr = document.querySelector(`[data-start-chrono="${st.mission?.id}"] .chr`); if (chr) chr.textContent = clock(totalSeconds());
 }
 

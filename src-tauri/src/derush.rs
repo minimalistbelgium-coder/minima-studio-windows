@@ -60,14 +60,23 @@ pub fn derush_exec(app: tauri::AppHandle, id: String, args: Vec<String>, config:
     let tail = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
     let tail_w = tail.clone();
     let err_thread = std::thread::spawn(move || {
-        for l in BufReader::new(err).lines().map_while(Result::ok) {
+        // Lecture en octets, décodage tolérant : un caractère mal encodé ne doit jamais couper la lecture.
+        let mut r = BufReader::new(err);
+        let mut buf = Vec::new();
+        while r.read_until(b'\n', &mut buf).map(|n| n > 0).unwrap_or(false) {
+            let l = String::from_utf8_lossy(&buf).trim_end().to_string();
+            buf.clear();
             let mut t = tail_w.lock().unwrap();
             t.push(l);
             if t.len() > 12 { t.remove(0); }
         }
     });
     std::thread::spawn(move || {
-        for l in BufReader::new(out).lines().map_while(Result::ok) {
+        let mut r = BufReader::new(out);
+        let mut buf = Vec::new();
+        while r.read_until(b'\n', &mut buf).map(|n| n > 0).unwrap_or(false) {
+            let l = String::from_utf8_lossy(&buf).trim_end().to_string();
+            buf.clear();
             let _ = app.emit("derush-line", Line { id: id.clone(), line: Some(l), done: false, code: None });
         }
         let code = child.wait().ok().and_then(|s| s.code());

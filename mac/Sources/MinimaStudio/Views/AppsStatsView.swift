@@ -170,7 +170,11 @@ struct AppsStatsView: View {
         let iu = num(ios?["users"]), au = num(and?["users"])
         let tots = ((store?["totals"] as? [[String: Any]]) ?? []).filter { (($0["name"] as? String) ?? "").lowercased().contains(storeKey) }
         let dlAll: Double? = (store != nil && !tots.isEmpty) ? tots.map { num($0["downloads"]) }.reduce(0, +) : nil
-        if iu + au > 0 || dlAll != nil {
+        let play = stats?["play"] as? [String: Any]
+        let gpApps = ok(play).map { (($0["apps"] as? [[String: Any]]) ?? []).filter { (($0["pkg"] as? String) ?? "").lowercased().contains(storeKey) } }
+        let gpAll: Double? = (gpApps?.isEmpty == false) ? gpApps!.map { num($0["total"]) }.reduce(0, +) : nil
+        let gpNote = gpAll != nil ? nil : ((play?["missing"] as? Bool) == true ? "Google Play : à relier dans Connexions" : ok(play) != nil ? "Google Play : aucune donnée" : "Google Play : " + ((play?["error"] as? String) ?? "indisponible"))
+        if iu + au > 0 || dlAll != nil || gpAll != nil {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text("iPhone ou Android").font(.ms(size: 13, weight: .semibold))
@@ -191,11 +195,13 @@ struct AppsStatsView: View {
                         platSide("Android", and, 1 - pi, Color(hex: "3DDC84"))
                     }
                 }
-                if let dlAll {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("\(fmt(dlAll)) téléchargements au total sur l'App Store").font(.ms(size: 12.5))
+                if dlAll != nil || gpAll != nil {
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        Muted("Téléchargements au total", size: 11.5)
+                        Text("\(dlAll.map(fmt) ?? "–") sur l'App Store").font(.ms(size: 12.5))
+                        if let gpAll { Text("\(fmt(gpAll)) sur Google Play").font(.ms(size: 12.5)) }
                         Spacer()
-                        Muted("Google Play : pas encore relié", size: 11.5)
+                        if let gpNote { Muted(gpNote, size: 11.5).lineLimit(2) }
                     }
                 }
             }

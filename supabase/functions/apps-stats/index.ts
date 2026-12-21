@@ -50,8 +50,8 @@ const isRedownload = (t: string) => ['3', '3F', '3T', 'F3'].includes(t);
 const isUpdate = (t: string) => ['7', '7F', '7T', 'F7'].includes(t);
 const DEVICES: Record<string, string> = { iPhone: 'iPhone', iPad: 'iPad', Desktop: 'Mac', 'Apple TV': 'Apple TV', 'Apple Watch': 'Apple Watch', 'iPod touch': 'iPod' };
 
-async function salesReport(s: Record<string, string>, token: string, day: string) {
-  const u = `https://api.appstoreconnect.apple.com/v1/salesReports?filter[frequency]=DAILY&filter[reportDate]=${day}&filter[reportSubType]=SUMMARY&filter[reportType]=SALES&filter[vendorNumber]=${encodeURIComponent(s.asc_vendor_number)}`;
+async function salesReport(s: Record<string, string>, token: string, day: string, freq = 'DAILY') {
+  const u = `https://api.appstoreconnect.apple.com/v1/salesReports?filter[frequency]=${freq}&filter[reportDate]=${day}&filter[reportSubType]=SUMMARY&filter[reportType]=SALES&filter[vendorNumber]=${encodeURIComponent(s.asc_vendor_number)}`;
   const r = await fetch(u, { headers: { Authorization: `Bearer ${token}`, Accept: 'application/a-gzip' } });
   if (r.status === 404) return { status: 404 as const, rows: [] as Record<string, string>[] };
   if (!r.ok) return { status: r.status, error: `App Store ${r.status} : ${(await r.text()).slice(0, 160)}`, rows: [] as Record<string, string>[] };
@@ -113,9 +113,30 @@ async function appStore(s: Record<string, string>) {
       }
     } catch (_) { /* pas grave */ }
   }
+  // Total depuis le lancement : rapports mensuels (24 derniers mois) + jours du mois en cours.
+  // Si le rapport du mois dernier n'est pas encore publié par Apple, on prend ses jours dans les rapports quotidiens.
+  const months = Array.from({ length: 24 }, (_, i) => { const d = new Date(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1 - i); return d.toISOString().slice(0, 7); });
+  const totals: Record<string, { name: string; downloads: number }> = {}; const got = new Set<string>();
+  await Promise.all(months.map(async (m) => {
+    const rep = await salesReport(s, token, m, 'MONTHLY');
+    if (rep.status !== 200) return;
+    got.add(m);
+    for (const f of rep.rows) {
+      const t = f['Product Type Identifier'] || ''; if (!isDownload(t)) continue;
+      const k = f['SKU'] || f['Apple Identifier']; const o = (totals[k] ||= { name: f['Title'], downloads: 0 });
+      o.downloads += Number(f['Units'] || 0); if (f['Title']) o.name = f['Title'];
+    }
+  }));
+  const thisMonth = ymd(new Date()).slice(0, 7);
+  for (const [k, a] of Object.entries(apps)) {
+    for (const [d, n] of Object.entries(a.daily)) {
+      const m = d.slice(0, 7);
+      if (m === thisMonth || (m === months[0] && !got.has(m))) { const o = (totals[k] ||= { name: a.name, downloads: 0 }); o.downloads += n; }
+    }
+  }
   const order = days.slice().reverse();
   return {
-    ok: true, lastDay,
+    ok: true, lastDay, totals: Object.values(totals), totalsSince: months[months.length - 1],
     apps: Object.values(apps).map((a) => ({ ...a, daily: order.map((d) => ({ d, n: a.daily[d] || 0 })) })),
     daily: order.map((d) => ({ d, n: daily[d] || 0 })),
   };
@@ -287,6 +308,64 @@ async function website(s: Record<string, string>, host?: string) {
 }
 
 
+// ---------- Google Play : rapports de statistiques (bucket privé de la Play Console, lecture seule) ----------
+// Fichiers stats/installs/installs_<package>_<AAAAMM>_overview.csv, en UTF-16. Lus avec un compte de service Google.
+const splitCsv = (l: string) => { const out: string[] = []; let cur = '', q = false; for (const ch of l) { if (ch === '"') q = !q; else if (ch === ',' && !q) { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
+const parseCsv = (t: string) => {
+  const lines = t.replace(/^\uFEFF/, '').trim().split(/\r?\n/);
+  const head = splitCsv(lines.shift() || '').map((h) => h.trim());
+  return lines.filter((l) => l.trim()).map((l) => { const f = splitCsv(l); return Object.fromEntries(head.map((h, i) => [h, (f[i] ?? '').trim()])); });
+};
+async function gpToken(sa: any) {
+  const key = await importPKCS8(String(sa.private_key).replace(/\\n/g, '\n'), 'RS256');
+  const jwt = await new SignJWT({ scope: 'https://www.googleapis.com/auth/devstorage.read_only' })
+    .setProtectedHeader({ alg: 'RS256', typ: 'JWT' }).setIssuer(sa.client_email).setAudience('https://oauth2.googleapis.com/token')
+    .setIssuedAt().setExpirationTime('1h').sign(key);
+  const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
+  const j = await r.json().catch(() => ({}));
+  if (!j.access_token) throw new Error('Connexion Google refusée : ' + (j.error_description || j.error || r.status));
+  return j.access_token as string;
+}
+async function googlePlay(s: Record<string, string>) {
+  if (!s.gp_service_account || !s.gp_bucket) return { ok: false, missing: true };
+  let sa: any;
+  try { sa = JSON.parse(s.gp_service_account); } catch { return { ok: false, error: 'Le fichier JSON du compte de service est illisible.' }; }
+  const bucket = s.gp_bucket.trim().replace(/^gs:\/\//, '').replace(/\/.*$/, '');
+  const H = { Authorization: `Bearer ${await gpToken(sa)}` };
+  const lr = await fetch(`https://storage.googleapis.com/storage/v1/b/${bucket}/o?prefix=stats/installs/&maxResults=1000`, { headers: H });
+  if (!lr.ok) return { ok: false, error: lr.status === 403 || lr.status === 401
+    ? "Google Play refuse encore l'accès : vérifie l'autorisation du compte de service dans la Play Console (elle peut mettre jusqu'à 24 h à s'activer)."
+    : `Google Cloud ${lr.status}` };
+  const items: string[] = ((await lr.json()).items || []).map((x: any) => x.name).filter((n: string) => /_overview\.csv$/.test(n));
+  const byPkg: Record<string, string[]> = {};
+  for (const n of items) { const m = n.match(/installs_(.+)_(\d{6})_overview\.csv$/); if (m) (byPkg[m[1]] ||= []).push(n); }
+  const num = (v: unknown) => Number(String(v ?? '').replace(/[^0-9.-]/g, '')) || 0;
+  const since = ymd(daysAgo(30));
+  const apps = await Promise.all(Object.entries(byPkg).map(async ([pkg, files]) => {
+    const rows: Record<string, string>[] = [];
+    for (const f of files.sort()) {
+      const r = await fetch(`https://storage.googleapis.com/storage/v1/b/${bucket}/o/${encodeURIComponent(f)}?alt=media`, { headers: H });
+      if (!r.ok) continue;
+      const b = new Uint8Array(await r.arrayBuffer());
+      const utf16 = (b[0] === 0xFF && b[1] === 0xFE) || (b.length > 1 && b[1] === 0);
+      rows.push(...parseCsv(new TextDecoder(utf16 ? 'utf-16le' : 'utf-8').decode(b)));
+    }
+    rows.sort((a, b) => (a['Date'] || '').localeCompare(b['Date'] || ''));
+    const last = rows[rows.length - 1] || {};
+    const daily = (r: Record<string, string>) => num(r['Daily User Installs'] ?? r['Install events']);
+    const sum = rows.reduce((a, r) => a + daily(r), 0);
+    return {
+      pkg, lastDay: last['Date'] || null,
+      total: Math.max(num(last['Total User Installs']), sum),
+      active: num(last['Active Device Installs']),
+      installs30: rows.filter((r) => (r['Date'] || '') >= since).reduce((a, r) => a + daily(r), 0),
+      daily: rows.filter((r) => (r['Date'] || '') >= since).map((r) => ({ d: r['Date'], n: daily(r) })),
+    };
+  }));
+  return { ok: true, apps };
+}
+
 // ---------- PostHog (utilisation réelle dans les apps) ----------
 // Chaque app est reconnue par $app_name / $app_namespace envoyés par le SDK mobile.
 const phApp = (raw: string) => {
@@ -299,7 +378,8 @@ const phApp = (raw: string) => {
 async function posthog(s: Record<string, string>) {
   if (!s.ph_api_key) return { ok: false, missing: true };
   const pid = s.ph_project_id || '343981';
-  const APP = "coalesce(nullIf(toString(properties.$app_name), ''), nullIf(toString(properties.$app_namespace), ''), 'Inconnue')";
+  // FastSign envoie ses événements sans nom d'app (seule autre app avec PostHog) : on les lui rattache.
+  const APP = "coalesce(nullIf(toString(properties.$app_name), ''), nullIf(toString(properties.$app_namespace), ''), if(toString(properties.$lib) = 'posthog-react-native', 'FastSign', 'Inconnue'))";
   const q = async (query: string) => {
     const r = await fetch(`https://eu.posthog.com/api/projects/${pid}/query/`, {
       method: 'POST', headers: { Authorization: `Bearer ${s.ph_api_key}`, 'Content-Type': 'application/json' },
@@ -355,7 +435,7 @@ Deno.serve(async (req) => {
     if (c && Date.now() - new Date(c.at).getTime() < 3600_000) return json({ ...c.data, sched: await schedule(), cached: c.at });
   }
   const s = await secrets();
-  const [base, store, site, ig, subs, ph, agsite] = await Promise.all([
+  const [base, store, site, ig, subs, ph, agsite, play] = await Promise.all([
     fastsign(s.fastsign_stats_key).catch((e) => ({ ok: false, error: String(e) })),
     appStore(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
     website(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
@@ -363,9 +443,10 @@ Deno.serve(async (req) => {
     subscriptions(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
     posthog(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
     website(s, 'agenceimage.be').catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
+    googlePlay(s).catch((e) => ({ ok: false, error: String(e).slice(0, 200) })),
   ]);
   // Le programme se lit après Instagram (qui coche les posts publiés) et n'est jamais mis en cache
-  const out = { base, store, site, ig, subs, ph, agsite, at: new Date().toISOString() };
+  const out = { base, store, site, ig, subs, ph, agsite, play, at: new Date().toISOString() };
   await sb.from('app_stats_cache').upsert({ key: 'all', data: out, at: out.at });
   return json({ ...out, sched: await schedule() });
 });

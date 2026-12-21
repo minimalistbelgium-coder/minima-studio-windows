@@ -155,11 +155,64 @@ struct AppsStatsView: View {
             }
             if let n = users?.note { Muted(n, size: 12) }
             if users == nil { Muted("Utilisateurs non mesurés : l'app ne remonte pas encore cette info.", size: 12) }
+            platform(name, storeKey: storeKey)
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .glassCard()
         .overlay(alignment: .top) { RoundedRectangle(cornerRadius: 1).fill(color).frame(height: 2).padding(.horizontal, 16) }
+    }
+
+    // iPhone ou Android : personnes qui ont ouvert l'app (PostHog, 12 mois) + total des téléchargements App Store.
+    @ViewBuilder private func platform(_ name: String, storeKey: String) -> some View {
+        let o = ((ok(stats?["ph"])?["apps"] as? [String: Any])?[name] as? [String: Any])?["os"] as? [String: Any]
+        let ios = o?["ios"] as? [String: Any], and = o?["android"] as? [String: Any]
+        let iu = num(ios?["users"]), au = num(and?["users"])
+        let tots = ((store?["totals"] as? [[String: Any]]) ?? []).filter { (($0["name"] as? String) ?? "").lowercased().contains(storeKey) }
+        let dlAll: Double? = (store != nil && !tots.isEmpty) ? tots.map { num($0["downloads"]) }.reduce(0, +) : nil
+        if iu + au > 0 || dlAll != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("iPhone ou Android").font(.ms(size: 13, weight: .semibold))
+                    Spacer()
+                    Muted(iu + au > 0 ? "personnes sur 12 mois" : "pas encore mesuré dans l'app", size: 11.5)
+                }
+                if iu + au > 0 {
+                    let pi = iu / (iu + au)
+                    GeometryReader { g in
+                        HStack(spacing: 2) {
+                            Capsule().fill(Theme.text).frame(width: Swift.max(4, (g.size.width - 2) * pi))
+                            Capsule().fill(Color(hex: "3DDC84"))
+                        }
+                    }
+                    .frame(height: 8)
+                    HStack(alignment: .top, spacing: 12) {
+                        platSide("iPhone", ios, pi, Theme.text)
+                        platSide("Android", and, 1 - pi, Color(hex: "3DDC84"))
+                    }
+                }
+                if let dlAll {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("\(fmt(dlAll)) téléchargements au total sur l'App Store").font(.ms(size: 12.5))
+                        Spacer()
+                        Muted("Google Play : pas encore relié", size: 11.5)
+                    }
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func platSide(_ label: String, _ x: [String: Any]?, _ p: Double, _ c: Color) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            HStack(spacing: 5) {
+                Circle().fill(c).frame(width: 7, height: 7)
+                Text(label).font(.ms(size: 12)).foregroundStyle(Theme.muted)
+            }
+            Text(fmt(num(x?["users"]))).font(.ms(size: 20, weight: .bold)).monospacedDigit()
+            Text("\(Int((p * 100).rounded())) % · \(fmt(num(x?["active"]))) actifs sur 30 j").font(.ms(size: 11.5)).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func subsCard(_ sub: [String: Any]) -> some View {

@@ -247,20 +247,31 @@ struct DayBars: View {
                         HStack(alignment: .bottom, spacing: 2) {
                             ForEach(Array(s.list.enumerated()), id: \.offset) { i, p in
                                 let on = hover == i || (hover == nil && i == s.list.count - 1)
-                                VStack(spacing: 3) {
-                                    if i == peak && mx > 0 && hover != i { Text(n(mx)).font(.ms(size: 10.5, weight: .bold)).monospacedDigit().fixedSize() }
-                                    if hover == i {
-                                        Text("\(long(p.d)) · \(n(p.v))\(u(p.v))").font(.ms(size: 11.5, weight: .bold)).foregroundStyle(Theme.bg)
-                                            .padding(.horizontal, 8).padding(.vertical, 4).background(Theme.text, in: RoundedRectangle(cornerRadius: 7)).fixedSize()
+                                let bh: CGFloat = top > 0 ? Swift.max(p.v > 0 ? 2 : 0, h * p.v / top) : 0
+                                // La colonne garde toujours la même largeur : l'étiquette du survol et celle du pic
+                                // flottent au-dessus de la barre sans pousser les autres (avant, elles élargissaient la colonne).
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(on ? Theme.violet : Theme.text.opacity(0.82))
+                                    .frame(height: bh)
+                                    .scaleEffect(x: hover == i ? 1.25 : 1, anchor: .bottom)   // léger effet « dock », pas plus
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                                    .overlay(alignment: .bottom) {
+                                        Group {
+                                            if hover == i {
+                                                Text("\(long(p.d)) · \(n(p.v))\(u(p.v))").font(.ms(size: 11.5, weight: .bold)).foregroundStyle(Theme.bg)
+                                                    .padding(.horizontal, 8).padding(.vertical, 4).background(Theme.text, in: RoundedRectangle(cornerRadius: 7))
+                                            } else if i == peak && mx > 0 && hover == nil {
+                                                Text(n(mx)).font(.ms(size: 10.5, weight: .bold)).monospacedDigit()
+                                            }
+                                        }
+                                        .fixedSize()
+                                        .offset(y: -(bh + 4))
+                                        .allowsHitTesting(false)
                                     }
-                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                        .fill(on ? Theme.violet : Theme.text.opacity(0.82))
-                                        .frame(height: top > 0 ? Swift.max(p.v > 0 ? 2 : 0, h * p.v / top) : 0)
-                                }
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                                .contentShape(Rectangle())
-                                .onHover { hover = $0 ? i : (hover == i ? nil : hover) }
-                                .zIndex(hover == i ? 1 : 0)
+                                    .contentShape(Rectangle())
+                                    .onHover { hover = $0 ? i : (hover == i ? nil : hover) }
+                                    .zIndex(hover == i ? 1 : 0)
+                                    .animation(.easeOut(duration: 0.12), value: hover)
                             }
                         }
                     }

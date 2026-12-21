@@ -321,9 +321,9 @@ function routesFor() {
   if (isAdmin()) {
     const req = S.missions.filter((m) => m.status === 'requested').length;
     return [['home', 'Accueil', I.home, 0, 0, 1, 'tab'], ['projects', 'Missions', I.film, 0, req, 1, 'tab'], ['agenda', 'Agenda', I.cal, 0, 0, 0, 'tab'],
-      ['clients', 'Clients', I.team, 0, 0, 0, 'tab'], ['finance', 'Finances', I.euro, 0, 0, 1, 'tab'],
-      ['apps', 'Marques', I.apps, 0, 0, 0, 'tab'], ['agence', 'Agence Image', I.film, 0, 0, 0, ''], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), '']),
-      ['team', 'Réglages', I.gear, 0, 0, 1, 'icon']];
+      ['clients', 'Clients', I.team, 0, 0, 1, 'tab'], ['finance', 'Finances', I.euro, 0, 0, 1, 'tab'],
+      ['apps', 'Marques', I.apps, 0, 0, 1, 'tab'], ['agence', 'Agence Image', I.film, 0, 0, 0, ''], ...derushRoute().map((r) => [...r.slice(0, 6), '']), ...toolsRoute().map((r) => [...r.slice(0, 6), '']),
+      ['team', 'Réglages', I.gear, 0, 0, 0, 'icon']];
   }
   if (isClient()) return [['projects', 'Projets', I.home, 0, S.missions.filter((m) => awaitsClient(m) && m.delivery_url).length, 1, 'tab'], ...(S.me.client_sees_prices ? [['billing', 'Dépenses', I.euro, 0, 0, 1, 'tab']] : [])];
   return [['home', 'Accueil', I.home, 0, 0, 1, 'tab'], ['projects', 'Mes missions', I.film, 0, S.missions.filter((m) => isOpen(m) && isMine(m)).length, 1, 'tab'], ['agenda', 'Agenda', I.cal, 0, 0, 0, 'tab'],
@@ -835,7 +835,7 @@ function render(anim = false) {
     </nav>
     <main class="${anim ? 'enter' : ''}">
       <div class="mobile-head"><div class="row"><span class="wordmark"><b>minima</b><span>studio</span><span class="cbar" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></div>
-        <div class="row">${hasTools ? `<button class="bell plain" data-act="toolsmenu" aria-label="Outils">${I.tools}</button>` : ''}<button class="bell ${S.route === 'notifs' ? 'on' : ''}" data-go="notifs" aria-label="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
+        <div class="row">${isAdmin() ? `<button class="m-ag ${S.route === 'agence' ? 'on' : ''}" data-go="agence" aria-label="L'Agence Image"><i>a</i><b>i</b>${agenceReq().length ? `<span class="badge">${agenceReq().length}</span>` : ''}</button>` : ''}${hasTools ? `<button class="bell plain" data-act="toolsmenu" aria-label="Outils">${I.tools}</button>` : ''}${isAdmin() ? `<button class="bell plain ${S.route === 'team' ? 'on' : ''}" data-go="team" aria-label="Réglages">${I.gear}</button>` : ''}<button class="bell ${S.route === 'notifs' ? 'on' : ''}" data-go="notifs" aria-label="Activité">${I.bell}${unread() ? `<span class="badge">${unread()}</span>` : ''}</button>
         <button class="bell plain" data-act="account" aria-label="Mon compte">${avatar(S.me, 36)}</button></div></div>
       ${page()}
     </main>
@@ -2259,7 +2259,18 @@ function appCard(name, color, storeName, u, activity) {
       ${tile('Activité 30 j', esc(activity[0]), activity[1])}
       ${tile('Note App Store', !st.length ? null : st[0].rating ? `★ ${st[0].rating.toFixed(1).replace('.', ',')}` : '–', !st.length ? null : st[0].ratings ? `${nfmt(st[0].ratings)} avis` : 'pas encore de note')}
       ${tile('Retéléch. et MAJ 30 j', store ? nfmt(st.reduce((a, x) => a + (x.redownloads || 0), 0)) : null, store ? `retéléch. · ${nfmt(st.reduce((a, x) => a + (x.updates || 0), 0))} mises à jour` : null)}
-    </div>${u?.note ? `<div class="lbl" style="margin-top:10px">${esc(u.note)}</div>` : ''}${!u ? '<div class="lbl" style="margin-top:10px">Utilisateurs non mesurés : l\'app ne remonte pas encore cette info.</div>' : ''}${phBlock(name)}</div>`;
+    </div>${u?.note ? `<div class="lbl" style="margin-top:10px">${esc(u.note)}</div>` : ''}${!u ? '<div class="lbl" style="margin-top:10px">Utilisateurs non mesurés : l\'app ne remonte pas encore cette info.</div>' : ''}${platBlock(name)}${phBlock(name)}</div>`;
+}
+// iPhone ou Android : combien de personnes utilisent l'app sur chaque plateforme (PostHog, 12 mois)
+function platBlock(name) {
+  const o = S.apps?.ph?.ok ? S.apps.ph.apps?.[name]?.os : null;
+  if (!o || !(o.ios.users + o.android.users)) return '';
+  const tot = o.ios.users + o.android.users;
+  const pi = Math.round((100 * o.ios.users) / tot); const pa = 100 - pi;
+  const side = (lbl, x, pct, col) => `<div class="plat-side"><span class="plat-k"><i style="background:${col}"></i>${lbl}</span><b class="mono">${nfmt(x.users)}</b><span class="lbl">${pct} % · ${nfmt(x.active)} actifs sur 30 j${x.installs ? ` · ${nfmt(x.installs)} installations` : ''}</span></div>`;
+  return `<div class="plat"><div class="ph-head"><b>iPhone ou Android</b><span class="lbl">personnes sur 12 mois</span></div>
+    <div class="plat-bar" role="img" aria-label="iPhone ${pi} %, Android ${pa} %"><span style="width:${pi}%;background:#2F2F2F"></span><span style="width:${pa}%;background:#3DDC84"></span></div>
+    <div class="plat-sides">${side('iPhone', o.ios, pi, '#2F2F2F')}${side('Android', o.android, pa, '#3DDC84')}</div></div>`;
 }
 // Utilisation réelle dans l'app, mesurée par PostHog
 const dur = (sec) => (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${String(Math.round(sec % 60)).padStart(2, '0')}`);

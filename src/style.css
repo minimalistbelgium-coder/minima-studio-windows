@@ -1234,3 +1234,25 @@ main{max-width:1320px;width:100%;margin:0 auto;padding:22px 28px 60px}
 .mload-float .mload-w b{font-size:13px}.mload-float .mload-w .cbar{width:28px;height:3px}
 @media (max-width:820px){.mload-float{bottom:86px}}
 @media (prefers-reduced-motion:reduce){.mload-w,.mload-w .cbar i{animation:none}}
+/* Mobile : bouton L'Agence Image (monogramme « ai ») dans l'en-tête */
+.m-ag{position:relative;width:38px;height:38px;border-radius:50%;border:1px solid rgba(37,50,68,.14);background:radial-gradient(circle at 15% 0%,#DCE3F5,transparent 60%),radial-gradient(circle at 90% 110%,#F4D9DF,transparent 55%),#F4F1EC;color:#253244;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
+.m-ag i{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-size:16px}
+.m-ag b{font-family:'Playfair Display',Georgia,serif;font-weight:700;font-size:16px}
+.m-ag.on{background:#253244;color:#F4F1EC;border-color:#253244}
+.m-ag .badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;font-size:10px;line-height:17px;background:var(--red);color:var(--on-red);border-radius:999px;font-family:inherit;font-weight:600}
+@media (max-width:820px){
+  .mobile-head .row{gap:6px}
+  .mobile-head .bell,.m-ag{width:34px;height:34px}
+  .mobile-head .bell svg{width:17px;height:17px}
+}
+@media (max-width:430px){ .mobile-head .wordmark span:not(.cbar){display:none} }
+/* Marques : répartition iPhone / Android */
+.plat{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.plat-bar{display:flex;gap:2px;height:10px;border-radius:999px;overflow:hidden;margin:10px 0 12px;background:var(--card2)}
+.plat-bar span{display:block;height:100%;min-width:4px}
+.plat-sides{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.plat-side{display:flex;flex-direction:column;gap:2px}
+.plat-side b{font-size:22px}
+.plat-k{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text2)}
+.plat-k i{width:9px;height:9px;border-radius:50%;display:inline-block}
+[data-theme="dark"] .plat-bar span:first-child,[data-theme="dark"] .plat-k i[style*="2F2F2F"]{background:#E8E6E1 !important}

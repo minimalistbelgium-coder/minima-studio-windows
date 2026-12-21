@@ -310,17 +310,19 @@ async function posthog(s: Record<string, string>) {
     return (j.results || []) as any[][];
   };
   const W = 'timestamp > now() - interval 30 day';
-  const [kpi, days, screens, actions, versions, sess, ret] = await Promise.all([
-    q(`select ${APP} as app, uniqIf(person_id, timestamp > now() - interval 1 day), uniqIf(person_id, timestamp > now() - interval 7 day), uniq(person_id), uniq(properties.$session_id), countIf(event = 'Application installed'), count() from events where ${W} group by app`),
+  const [kpi, days, screens, actions, versions, sess, ret, plat] = await Promise.all([
+    q(`select ${APP} as app, uniqIf(person_id, timestamp > now() - interval 1 day), uniqIf(person_id, timestamp > now() - interval 7 day), uniq(person_id), uniq(properties.$session_id), countIf(event = 'Application Installed'), count() from events where ${W} group by app`),
     q(`select ${APP} as app, toDate(timestamp) as d, uniq(person_id) from events where ${W} group by app, d order by d`),
     q(`select ${APP} as app, toString(properties.$screen_name) as sc, count() as n from events where ${W} and event = '$screen' and sc != '' group by app, sc order by n desc limit 60`),
     q(`select ${APP} as app, event, count() as n from events where ${W} and event not like '$%' and event not like 'Application %' and event != 'Deep link opened' group by app, event order by n desc limit 60`),
     q(`select ${APP} as app, toString(properties.$app_version) as v, uniq(person_id) as n from events where ${W} and v != '' group by app, v order by n desc limit 30`),
     q(`select app, avg(dur) from (select ${APP} as app, properties.$session_id as sid, dateDiff('second', min(timestamp), max(timestamp)) as dur from events where ${W} and sid is not null and sid != '' group by app, sid) group by app`),
     q(`select app, countIf(f < now() - interval 7 day), countIf(f < now() - interval 7 day and l >= f + interval 7 day) from (select ${APP} as app, person_id, min(timestamp) as f, max(timestamp) as l from events where timestamp > now() - interval 60 day group by app, person_id) where f > now() - interval 37 day group by app`),
+    // iPhone / Android : utilisateurs sur 12 mois, actifs sur 30 jours, installations (événement de l'app)
+    q(`select ${APP} as app, toString(properties.$os) as os, uniq(person_id), uniqIf(person_id, ${W}), countIf(event = 'Application Installed') from events where timestamp > now() - interval 365 day and os in ('iOS', 'Android', 'iPadOS') group by app, os`),
   ]);
   const apps: Record<string, any> = {};
-  const A = (raw: string) => (apps[phApp(raw)] ||= { d1: 0, d7: 0, d30: 0, sessions: 0, installs: 0, events: 0, avgSession: 0, days: [], screens: [], actions: [], versions: [], cohort: 0, back: 0 });
+  const A = (raw: string) => (apps[phApp(raw)] ||= { d1: 0, d7: 0, d30: 0, sessions: 0, installs: 0, events: 0, avgSession: 0, days: [], screens: [], actions: [], versions: [], cohort: 0, back: 0, os: { ios: { users: 0, active: 0, installs: 0 }, android: { users: 0, active: 0, installs: 0 } } });
   for (const [a, d1, d7, d30, se, ins, ev] of kpi) { const o = A(a); o.d1 += d1; o.d7 += d7; o.d30 += d30; o.sessions += se; o.installs += ins; o.events += ev; }
   for (const [a, d, n] of days) A(a).days.push({ d, n });
   for (const [a, k, n] of screens) { const o = A(a); if (o.screens.length < 6) o.screens.push({ k, n }); }
@@ -328,6 +330,7 @@ async function posthog(s: Record<string, string>) {
   for (const [a, k, n] of versions) { const o = A(a); if (o.versions.length < 4) o.versions.push({ k, n }); }
   for (const [a, v] of sess) A(a).avgSession = Math.round(v || 0);
   for (const [a, c, b] of ret) { const o = A(a); o.cohort += c; o.back += b; }
+  for (const [a, os, u, act, ins] of plat) { const k = os === 'Android' ? 'android' : 'ios'; const o = A(a).os[k]; o.users += u; o.active += act; o.installs += ins; }
   return { ok: true, apps };
 }
 

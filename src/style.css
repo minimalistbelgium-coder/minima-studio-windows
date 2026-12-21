@@ -1256,3 +1256,5 @@ main{max-width:1320px;width:100%;margin:0 auto;padding:22px 28px 60px}
 .plat-k{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--text2)}
 .plat-k i{width:9px;height:9px;border-radius:50%;display:inline-block}
 [data-theme="dark"] .plat-bar span:first-child,[data-theme="dark"] .plat-k i[style*="2F2F2F"]{background:#E8E6E1 !important}
+.plat-dl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px;color:var(--text2)}
+.plat-dl b{font-size:15px;color:var(--text)}

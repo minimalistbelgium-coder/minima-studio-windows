@@ -2259,18 +2259,21 @@ function appCard(name, color, storeName, u, activity) {
       ${tile('Activité 30 j', esc(activity[0]), activity[1])}
       ${tile('Note App Store', !st.length ? null : st[0].rating ? `★ ${st[0].rating.toFixed(1).replace('.', ',')}` : '–', !st.length ? null : st[0].ratings ? `${nfmt(st[0].ratings)} avis` : 'pas encore de note')}
       ${tile('Retéléch. et MAJ 30 j', store ? nfmt(st.reduce((a, x) => a + (x.redownloads || 0), 0)) : null, store ? `retéléch. · ${nfmt(st.reduce((a, x) => a + (x.updates || 0), 0))} mises à jour` : null)}
-    </div>${u?.note ? `<div class="lbl" style="margin-top:10px">${esc(u.note)}</div>` : ''}${!u ? '<div class="lbl" style="margin-top:10px">Utilisateurs non mesurés : l\'app ne remonte pas encore cette info.</div>' : ''}${platBlock(name)}${phBlock(name)}</div>`;
+    </div>${u?.note ? `<div class="lbl" style="margin-top:10px">${esc(u.note)}</div>` : ''}${!u ? '<div class="lbl" style="margin-top:10px">Utilisateurs non mesurés : l\'app ne remonte pas encore cette info.</div>' : ''}${platBlock(name, storeName || name)}${phBlock(name)}</div>`;
 }
 // iPhone ou Android : combien de personnes utilisent l'app sur chaque plateforme (PostHog, 12 mois)
-function platBlock(name) {
+function platBlock(name, storeName) {
+  const tots = S.apps?.store?.ok ? (S.apps.store.totals || []).filter((a) => (a.name || '').toLowerCase().includes(storeName.toLowerCase())) : null;
+  const dlAll = tots && tots.length ? tots.reduce((a, x) => a + x.downloads, 0) : null;
+  const dlLine = dlAll != null ? `<div class="plat-dl"><span><b class="mono">${nfmt(dlAll)}</b> téléchargements au total sur l'App Store</span><span class="lbl">Google Play : pas encore relié</span></div>` : '';
   const o = S.apps?.ph?.ok ? S.apps.ph.apps?.[name]?.os : null;
-  if (!o || !(o.ios.users + o.android.users)) return '';
+  if (!o || !(o.ios.users + o.android.users)) return dlLine ? `<div class="plat"><div class="ph-head"><b>iPhone ou Android</b><span class="lbl">pas encore mesuré dans l'app</span></div>${dlLine}</div>` : '';
   const tot = o.ios.users + o.android.users;
   const pi = Math.round((100 * o.ios.users) / tot); const pa = 100 - pi;
   const side = (lbl, x, pct, col) => `<div class="plat-side"><span class="plat-k"><i style="background:${col}"></i>${lbl}</span><b class="mono">${nfmt(x.users)}</b><span class="lbl">${pct} % · ${nfmt(x.active)} actifs sur 30 j${x.installs ? ` · ${nfmt(x.installs)} installations` : ''}</span></div>`;
   return `<div class="plat"><div class="ph-head"><b>iPhone ou Android</b><span class="lbl">personnes sur 12 mois</span></div>
     <div class="plat-bar" role="img" aria-label="iPhone ${pi} %, Android ${pa} %"><span style="width:${pi}%;background:#2F2F2F"></span><span style="width:${pa}%;background:#3DDC84"></span></div>
-    <div class="plat-sides">${side('iPhone', o.ios, pi, '#2F2F2F')}${side('Android', o.android, pa, '#3DDC84')}</div></div>`;
+    <div class="plat-sides">${side('iPhone', o.ios, pi, '#2F2F2F')}${side('Android', o.android, pa, '#3DDC84')}</div>${dlLine}</div>`;
 }
 // Utilisation réelle dans l'app, mesurée par PostHog
 const dur = (sec) => (sec < 60 ? `${Math.round(sec)} s` : `${Math.floor(sec / 60)} min ${String(Math.round(sec % 60)).padStart(2, '0')}`);

@@ -356,7 +356,8 @@ async function googlePlay(s: Record<string, string>) {
     const daily = (r: Record<string, string>) => num(r['Daily User Installs'] ?? r['Install events']);
     const sum = rows.reduce((a, r) => a + daily(r), 0);
     return {
-      pkg, lastDay: last['Date'] || null,
+      // MinimaClap est publiee sous son ancien identifiant (minimatime) : on ajoute son nom pour que les apps la reconnaissent.
+      pkg: /minimatime/i.test(pkg) ? `${pkg} minimaclap` : pkg, lastDay: last['Date'] || null,
       total: Math.max(num(last['Total User Installs']), sum),
       active: num(last['Active Device Installs']),
       installs30: rows.filter((r) => (r['Date'] || '') >= since).reduce((a, r) => a + daily(r), 0),
